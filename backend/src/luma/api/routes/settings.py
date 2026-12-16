@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
@@ -7,22 +7,15 @@ from luma.api.common import ERROR_RESPONSES
 from luma.api.deps import get_ctx, require
 from luma.context import AppContext
 from luma.core.permissions import P, Principal
+from luma.core.settings_store import GENERAL_KEY, DisplaySettings
 
 router = APIRouter(prefix="/settings", tags=["impostazioni"], responses=ERROR_RESPONSES)
-
-GENERAL_KEY = "general"
 
 
 class Location(BaseModel):
     name: str | None = Field(None, max_length=64)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
-
-
-class DisplaySettings(BaseModel):
-    theme: Literal["light", "dark", "auto"] = "auto"
-    idle_brightness: int = Field(20, ge=0, le=100)
-    quiet_hours: dict[str, str] | None = Field(None, description='Per esempio {"from":"23:00","to":"07:00"}')
 
 
 class SettingsOut(BaseModel):
@@ -46,13 +39,12 @@ class PinSet(BaseModel):
 
 
 def _out(ctx: AppContext) -> SettingsOut:
-    general: dict[str, Any] = ctx.store.get(GENERAL_KEY, {})
     return SettingsOut(
         home_name=ctx.store.get("home_name"),
         language=ctx.store.get("language", "it"),
         timezone=ctx.settings.timezone,
         location=ctx.store.get("location"),
-        display=DisplaySettings(**(general.get("display") or {})),
+        display=ctx.store.display(),
         display_pin_set=ctx.auth.pin_set,
     )
 
@@ -82,7 +74,7 @@ async def patch_settings(
         general = ctx.store.get(GENERAL_KEY, {})
         general["display"] = fields["display"]
         await ctx.store.set(GENERAL_KEY, general)
-        ctx.state.set("system/display", fields["display"])
+        ctx.state.set("system/display", ctx.store.display().model_dump())
     await ctx.audit.record(principal, "settings.update", "hub", {"fields": sorted(fields)})
     return _out(ctx)
 

@@ -1,6 +1,7 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request, Response
+import httpx
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from luma.api.common import ERROR_RESPONSES
@@ -85,6 +86,37 @@ async def general(
 ) -> dict[str, Any]:
     await ctx.setup.set_general(body.language, body.home_name)
     return await ctx.setup.status()
+
+
+class Place(BaseModel):
+    name: str
+    region: str | None = None
+    latitude: float
+    longitude: float
+
+
+class PlacesOut(BaseModel):
+    items: list[Place]
+
+
+GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
+
+
+@router.get("/places", response_model=PlacesOut, summary="Cerca un comune per nome (geocodifica di Open-Meteo)")
+async def places(q: str = Query(min_length=2, max_length=64), _: Principal = Depends(_setup_principal)) -> PlacesOut:
+    try:
+        async with httpx.AsyncClient(timeout=8, headers={"User-Agent": "LUMA-hub"}) as http:
+            r = await http.get(GEOCODING_URL, params={"name": q, "count": 8, "language": "it", "format": "json"})
+            r.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise LumaError("upstream_unavailable", "Ricerca dei comuni non disponibile, serve internet") from exc
+    found = r.json().get("results") or []
+    return PlacesOut(
+        items=[
+            Place(name=p["name"], region=p.get("admin1"), latitude=p["latitude"], longitude=p["longitude"])
+            for p in found
+        ]
+    )
 
 
 @router.put("/location", response_model=SetupOut, summary="Posizione, per meteo e alba e tramonto")

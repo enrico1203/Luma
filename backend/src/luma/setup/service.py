@@ -82,4 +82,9 @@ class SetupService:
         self._publish()
 
     def _publish(self) -> None:
-        self._state.set("system/setup", {"completed": self.completed, "has_admin": self._has_admin})
+        steps = {
+            "admin": self._has_admin,
+            "location": self._store.get(LOCATION) is not None,
+            "tunnel": self._tunnel.configured,
+        }
+        self._state.set("system/setup", {"completed": self.completed, "has_admin": self._has_admin, "steps": steps})

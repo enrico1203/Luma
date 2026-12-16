@@ -1252,6 +1252,14 @@
             "title": "Idle Brightness",
             "type": "integer"
           },
+          "idle_s": {
+            "default": 120,
+            "description": "Secondi senza tocchi prima dello schermo a riposo (0 = mai)",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Idle S",
+            "type": "integer"
+          },
           "quiet_hours": {
             "anyOf": [
               {
@@ -3510,6 +3518,56 @@
           "pin"
         ],
         "title": "PinSet",
+        "type": "object"
+      },
+      "Place": {
+        "properties": {
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "required": [
+          "name",
+          "latitude",
+          "longitude"
+        ],
+        "title": "Place",
+        "type": "object"
+      },
+      "PlacesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PlacesOut",
         "type": "object"
       },
       "Point": {
@@ -14880,6 +14938,110 @@
           }
         },
         "summary": "Posizione, per meteo e alba e tramonto",
+        "tags": [
+          "prima accensione"
+        ]
+      }
+    },
+    "/api/v1/setup/places": {
+      "get": {
+        "operationId": "places_api_v1_setup_places_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Cerca un comune per nome (geocodifica di Open-Meteo)",
         "tags": [
           "prima accensione"
         ]

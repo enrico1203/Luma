@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 import structlog
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -181,6 +180,7 @@ class AppContext:
         self.history.start()
         self.nodes.start()
         self.state.set("system/version", self.system.version()["version"])
+        self.state.set("system/display", self.store.display().model_dump())
         self.state.set("system/mqtt", {"connected": False})
         self.system.start()
         await self.connectors.start()

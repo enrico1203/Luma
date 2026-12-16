@@ -44,6 +44,7 @@ def validate_token(token: str) -> dict[str, Any]:
 # Leggibile dal gruppo di cloudflared, che legge il token dal volume condiviso.
 TOKEN_FILE_MODE = 0o640
 
+
 class TunnelService:
     def __init__(self, token_file: Path, metrics_url: str | None) -> None:
         self._file = token_file

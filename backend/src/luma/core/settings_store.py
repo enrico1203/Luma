@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import copy
-from typing import Any
+from typing import Any, Literal
 
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from luma.storage.models import Setting
+
+GENERAL_KEY = "general"
+
+
+class DisplaySettings(BaseModel):
+    theme: Literal["light", "dark", "auto"] = "auto"
+    idle_s: int = Field(120, ge=0, le=3600, description="Secondi senza tocchi prima dello schermo a riposo (0 = mai)")
+    idle_brightness: int = Field(20, ge=0, le=100)
+    quiet_hours: dict[str, str] | None = Field(None, description='Per esempio {"from":"23:00","to":"07:00"}')
 
 
 class SettingsStore:
@@ -43,3 +53,6 @@ class SettingsStore:
                 await s.delete(row)
                 await s.commit()
         self._cache.pop(key, None)
+
+    def display(self) -> DisplaySettings:
+        return DisplaySettings(**(self.get(GENERAL_KEY, {}).get("display") or {}))
