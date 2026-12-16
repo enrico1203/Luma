@@ -16,3 +16,5 @@ export { default as Campo } from './componenti/Campo.svelte';
 export { default as Foglio } from './componenti/Foglio.svelte';
 export { icone } from './generati/icone';
 export { default as CodiceQr } from './componenti/CodiceQr.svelte';
+export { default as Dialogo } from './componenti/Dialogo.svelte';
+export { Conversazione } from './conversazione.svelte';

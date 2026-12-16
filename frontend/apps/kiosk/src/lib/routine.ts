@@ -1,6 +1,6 @@
 // Descrizioni a parole di trigger, condizioni e azioni delle routine.
 
-import type { Action, Condition, Device, State, Trigger } from '@luma/api-client';
+import type { Block, Device, State } from '@luma/api-client';
 import type { NomeIcona } from '@luma/ui';
 import { descrizione } from './effetti';
 import { nomiSensori, unitaSensori } from './sensori';
@@ -46,103 +46,115 @@ function nomeLuogo(s: State | null, d: Device | undefined): string {
   return stanza ?? d.name;
 }
 
-export function voceTrigger(s: State | null, t: Trigger): Voce {
-  switch (t.kind) {
-    case 'sensor': {
-      const x = t as Extract<Trigger, { kind: 'sensor' }>;
-      const d = dispositivo(s, x.device_id);
-      const nome = nomiSensori[x.capability] ?? x.capability;
-      const u = unitaSensori[x.capability] ?? '';
-      return {
-        icona: iconaCapacita[x.capability] ?? 'climate',
-        titolo: `${nome} ${inLuogo(nomeLuogo(s, d))}`,
-        dettaglio: `${x.op === 'lt' ? 'scende sotto' : 'sale sopra'} ${numero(x.value, x.value % 1 ? 1 : 0)}${u}`,
-      };
-    }
-    case 'time': {
-      const x = t as Extract<Trigger, { kind: 'time' }>;
-      return { icona: 'clock', titolo: 'Orario', dettaglio: `alle ${x.at}` };
-    }
-    case 'motion': {
-      const d = dispositivo(s, (t as { device_id?: string }).device_id);
+// I parametri arrivano dal backend, che li ha già validati (GET /routines/blocks).
+type Parametri = Record<string, any>;
+
+function voceSensore(s: State | null, p: Parametri, [sotto, sopra]: [string, string]): Voce {
+  return {
+    icona: iconaCapacita[p.capability] ?? 'climate',
+    titolo: `${nomiSensori[p.capability] ?? p.capability} ${inLuogo(nomeLuogo(s, dispositivo(s, p.device_id)))}`,
+    dettaglio: `${p.op === 'lt' ? sotto : sopra} ${numero(p.value, p.value % 1 ? 1 : 0)}${unitaSensori[p.capability] ?? ''}`,
+  };
+}
+
+const voceStato = (s: State | null, p: Parametri): Voce => ({
+  icona: 'check',
+  titolo: dispositivo(s, p.device_id)?.name ?? 'Dispositivo',
+  dettaglio: p.value === true ? 'acceso' : p.value === false ? 'spento' : String(p.value),
+});
+
+export function voceTrigger(s: State | null, { type, params }: Block): Voce {
+  const p: Parametri = params ?? {};
+  const d = dispositivo(s, p.device_id);
+  switch (type) {
+    case 'sensor_value':
+      return voceSensore(s, p, ['scende sotto', 'sale sopra']);
+    case 'device_state':
+      return voceStato(s, p);
+    case 'time':
+      return { icona: 'clock', titolo: 'Orario', dettaglio: `alle ${p.at}` };
+    case 'motion':
       return { icona: 'motion', titolo: 'Movimento', dettaglio: d ? alLuogo(nomeLuogo(s, d)) : 'rilevato' };
-    }
-    case 'sun': {
-      const x = t as Extract<Trigger, { kind: 'sun' }>;
-      return { icona: 'sun', titolo: 'Sole', dettaglio: x.event === 'sunset' ? 'al tramonto' : 'all’alba' };
-    }
-    case 'offline': {
-      const d = dispositivo(s, (t as { device_id?: string }).device_id);
-      return { icona: 'radio', titolo: d?.name ?? 'Dispositivo', dettaglio: 'smette di rispondere' };
-    }
-    case 'waste': {
-      const at = (t as { at?: string }).at;
-      return { icona: 'recycle', titolo: 'Raccolta', dettaglio: `la sera prima${at ? `, ${at}` : ''}` };
-    }
+    case 'sun':
+      return { icona: 'sun', titolo: 'Sole', dettaglio: p.event === 'sunrise' ? 'all’alba' : 'al tramonto' };
+    case 'device_unreachable':
+      return { icona: 'radio', titolo: d?.name ?? 'Un dispositivo', dettaglio: 'smette di rispondere' };
+    case 'waste':
+      return { icona: 'recycle', titolo: 'Raccolta', dettaglio: `la sera prima, ${p.at}` };
+    case 'calendar_event':
+      return { icona: 'calendar', titolo: 'Impegno', dettaglio: p.contains || 'qualsiasi evento' };
+    case 'telegram_message':
+      return { icona: 'chat', titolo: 'Telegram', dettaglio: p.contains || 'qualsiasi messaggio' };
     default:
-      return { icona: 'routine', titolo: 'Evento', dettaglio: String(t.kind) };
+      return { icona: 'routine', titolo: 'Evento', dettaglio: type };
   }
 }
 
-export function voceCondizione(s: State | null, c: Condition): Voce {
-  if (c.kind === 'time_range') {
-    const x = c as Extract<Condition, { kind: 'time_range' }>;
-    let dettaglio = 'tutto il giorno';
-    if (x.after && x.before) dettaglio = `tra le ${x.after} e le ${x.before}`;
-    else if (x.after) dettaglio = `dopo le ${x.after}`;
-    else if (x.before) dettaglio = `prima delle ${x.before}`;
-    return { icona: 'clock', titolo: 'Orario', dettaglio };
+export function voceCondizione(s: State | null, { type, params }: Block): Voce {
+  const p: Parametri = params ?? {};
+  switch (type) {
+    case 'time_range': {
+      let dettaglio = 'tutto il giorno';
+      if (p.after && p.before) dettaglio = `tra le ${p.after} e le ${p.before}`;
+      else if (p.after) dettaglio = `dopo le ${p.after}`;
+      else if (p.before) dettaglio = `prima delle ${p.before}`;
+      return { icona: 'clock', titolo: 'Orario', dettaglio };
+    }
+    case 'device_state':
+      return voceStato(s, p);
+    case 'sensor_value':
+      return voceSensore(s, p, ['sotto', 'sopra']);
+    case 'presence':
+      return { icona: 'motion', titolo: p.present ? 'Movimento recente' : 'Nessun movimento', dettaglio: `negli ultimi ${p.minutes} minuti` };
+    default:
+      return { icona: 'check', titolo: 'Condizione', dettaglio: type };
   }
-  if (c.kind === 'device_state') {
-    const x = c as Extract<Condition, { kind: 'device_state' }>;
-    const d = dispositivo(s, x.device_id);
-    return { icona: 'check', titolo: d?.name ?? 'Dispositivo', dettaglio: x.value ? 'acceso' : 'spento' };
-  }
-  return { icona: 'check', titolo: 'Condizione', dettaglio: String(c.kind) };
 }
 
 /** Le azioni consecutive sullo stesso dispositivo diventano una voce sola. */
-export function vociAzioni(s: State | null, azioni: Action[]): Array<Voce & { indici: number[] }> {
+export function vociAzioni(s: State | null, azioni: Block[]): Array<Voce & { indici: number[] }> {
   const out: Array<Voce & { indici: number[] }> = [];
   for (let i = 0; i < azioni.length; i++) {
-    const a = azioni[i];
-    if (a.kind === 'device') {
-      const x = a as Extract<Action, { kind: 'device' }>;
-      const gruppo: number[] = [i];
-      while (i + 1 < azioni.length && azioni[i + 1].kind === 'device' && (azioni[i + 1] as { device_id: string }).device_id === x.device_id) {
-        gruppo.push(++i);
-      }
-      const d = dispositivo(s, x.device_id);
-      const parti: string[] = [];
-      let effetto: string | undefined;
-      let colore = d?.state.color;
-      for (const k of gruppo) {
-        const y = azioni[k] as Extract<Action, { kind: 'device' }>;
-        if (y.capability === 'effect') effetto = String(y.value);
-        else if (y.capability === 'color') colore = y.value as typeof colore;
-        else if (y.capability === 'brightness') parti.push(`${y.value}%`);
-        else if (y.capability === 'switch') parti.push(y.value ? 'Accesa' : 'Spenta');
-      }
-      if (effetto) parti.unshift(descrizione(effetto, colore));
-      out.push({ icona: d?.kind === 'light' ? 'light' : 'settings', titolo: d?.name ?? 'Dispositivo', dettaglio: parti.join(', '), indici: gruppo });
-    } else if (a.kind === 'media') {
-      const x = a as Extract<Action, { kind: 'media' }>;
-      out.push({
-        icona: 'music',
-        titolo: 'Musica',
-        dettaglio: x.action === 'pause' ? 'Metti in pausa' : x.name ? `Playlist ${x.name}` : 'Riprendi la riproduzione',
-        indici: [i],
-      });
-    } else if (a.kind === 'notify') {
-      out.push({ icona: 'check', titolo: 'Avviso', dettaglio: String((a as { text?: string }).text ?? ''), indici: [i] });
-    } else if (a.kind === 'wait') {
-      out.push({ icona: 'clock', titolo: 'Attesa', dettaglio: `${(a as { seconds?: number }).seconds ?? 0} secondi`, indici: [i] });
-    } else out.push({ icona: 'routine', titolo: 'Azione', dettaglio: String(a.kind), indici: [i] });
+    const type = azioni[i].type;
+    const p: Parametri = azioni[i].params ?? {};
+    if (type !== 'device_command') {
+      out.push({ ...voceAzione(type, p), indici: [i] });
+      continue;
+    }
+    const indici = [i];
+    while (azioni[i + 1]?.type === 'device_command' && azioni[i + 1].params?.device_id === p.device_id) indici.push(++i);
+    out.push({ ...voceComandi(s, p.device_id, indici.map((k) => azioni[k].params as Parametri)), indici });
   }
   return out;
 }
 
-// Il backend riceve {type, params} per ogni blocco dell’editor.
-export function aBlocco({ kind, ...params }: { kind: string }) {
-  return { type: kind, params };
+function voceComandi(s: State | null, id: unknown, comandi: Parametri[]): Voce {
+  const d = dispositivo(s, id);
+  const valore = (c: string) => comandi.find((x) => x.capability === c)?.value;
+  const parti: string[] = [];
+  if (valore('effect')) parti.push(descrizione(String(valore('effect')), valore('color') ?? d?.state.color));
+  if (valore('switch') !== undefined) parti.push(valore('switch') ? 'Accesa' : 'Spenta');
+  if (valore('brightness') !== undefined) parti.push(`${valore('brightness')}%`);
+  return { icona: d?.kind === 'light' ? 'light' : 'settings', titolo: d?.name ?? 'Dispositivo', dettaglio: parti.join(', ') };
+}
+
+function voceAzione(type: string, p: Parametri): Voce {
+  switch (type) {
+    case 'music':
+      return {
+        icona: 'music',
+        titolo: 'Musica',
+        dettaglio: p.action === 'pause' ? 'Metti in pausa' : p.name ? `Playlist ${p.name}` : 'Riprendi la riproduzione',
+      };
+    case 'notify':
+      return { icona: 'bell', titolo: 'Avviso', dettaglio: p.text };
+    case 'telegram':
+      return { icona: 'chat', titolo: p.photo ? 'Telegram, con foto' : 'Telegram', dettaglio: p.text };
+    case 'record':
+      return { icona: 'camera', titolo: 'Registrazione', dettaglio: `${p.seconds} secondi` };
+    case 'wait':
+      return { icona: 'clock', titolo: 'Attesa', dettaglio: `${p.seconds} secondi` };
+    default:
+      return { icona: 'routine', titolo: 'Azione', dettaglio: p.command ?? type };
+  }
 }

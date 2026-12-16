@@ -221,7 +221,7 @@ def test_test_run_reports_conditions_and_failures(client: TestClient) -> None:
 def test_goals_draft(client: TestClient) -> None:
     admin = setup_admin(client)
     goals = {g["id"]: g for g in client.get("/api/v1/routines/goals", headers=admin).json()}
-    assert goals["dark"]["missing"] == ["illuminance"] and goals["silent_device"]["missing"] == []
+    assert goals["dark"]["missing"] == ["un sensore di luce"] and goals["silent_device"]["missing"] == []
     add_sensor(client, "n2", ("illuminance", "temperature"))
     for goal_id in ("dark", "frost", "silent_device"):
         draft = client.post(f"/api/v1/routines/goals/{goal_id}/draft", headers=admin).json()

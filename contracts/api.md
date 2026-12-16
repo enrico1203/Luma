@@ -45,3 +45,29 @@ Chiavi principali dello stato: `devices`, `rooms`, `nodes`, `connectors`, `routi
 ```
 
 Comando: `POST /devices/{id}/commands` con `{"capability":"brightness","value":70}`.
+
+## Routine
+
+`GET /routines/blocks` elenca trigger, condizioni e azioni con lo schema JSON dei parametri. Ogni blocco è `{"type","params"}`. Un errore nei parametri restituisce `routine_invalid` con `details.errors`, un elenco di `{"path","message"}`.
+
+`POST /routines/goals/{goal_id}/draft` compila una routine da un obiettivo senza salvarla. Se manca qualcosa, `missing` dice cosa e `definition` è nullo.
+
+## Connettori, notifiche e promemoria
+
+I connettori che esistono in un solo esemplare hanno per `id` il loro tipo: il meteo sta in `connectors.weather.data`. Lo stesso contenuto si legge da `GET /connectors/{id}/data`. Le azioni si chiamano con `POST /connectors/{id}/actions/{action}`.
+
+Ogni notifica arriva dal WebSocket come evento `notification` con `title`, `text` e `level`. `notifications_read` dice che sono state lette o cancellate. I promemoria da fare con una scadenza sono in `alarms.reminders`.
+
+## Luma Agent
+
+`system.agent.enabled` dice se l'agente si può usare. Una conversazione si crea con `POST /agent/conversations`, poi si scrive a `POST /agent/conversations/{id}/messages`. La risposta è `text/event-stream`, una riga `data: {...}` per evento:
+
+| `type` | Campi | Significato |
+|---|---|---|
+| `text` | `text` | pezzo della risposta, da aggiungere al precedente |
+| `tool` | `summary`, `status` | chiamata all'API: `running`, poi `done` o `failed` |
+| `confirm` | `id`, `summary`, `operation`, `method`, `path`, `body` | azione in attesa di conferma |
+| `error` | `code`, `message` | la risposta si è interrotta |
+| `done` | | fine |
+
+A `confirm` si risponde con `POST /agent/conversations/{id}/confirm` e `{"confirmation_id","approve"}`; la risposta è un'altra sequenza di eventi. Un nuovo messaggio annulla l'azione in attesa. Se il client si scollega, l'agente finisce comunque il lavoro e il risultato si legge dalla conversazione. Chi mostra una conferma deve far vedere `operation` e `path`, perché `summary` è scritto dal modello.

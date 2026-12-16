@@ -37,8 +37,8 @@ if (process.argv.includes('--verifica')) {
     console.error('src/generati/icone.ts non è aggiornato: eseguire npm run genera -w @luma/ui');
     process.exit(1);
   }
-  if (voci.length !== 32) {
-    console.error(`attese 32 icone, trovate ${voci.length}`);
+  if (voci.length !== 34) {
+    console.error(`attese 34 icone, trovate ${voci.length}`);
     process.exit(1);
   }
   console.log(`icone: ${voci.length} generate e aggiornate`);

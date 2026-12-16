@@ -316,6 +316,7 @@
       ['calendar', 'Impegni di oggi', 'large'],
       ['media', 'Musica', 'medium'],
       ['weather', 'Meteo', 'medium'],
+      ['news', 'Notizie', 'medium'],
       ['waste', 'Raccolta differenziata', 'small'],
       ['parcels', 'Pacchi', 'small'],
       ['alarm', 'Sveglia', 'small'],

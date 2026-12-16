@@ -51,13 +51,29 @@ test('configura un hub vuoto e salva dati sul backend', async ({ page, browser }
   await scrivi('Nome routine', 'Giardino');
   await premi('Aggiungi evento');
   await premi('Aggiungi azione');
-  const campi = page.getByLabel('Parametri (JSON)');
-  await campi.nth(0).fill(JSON.stringify({ device_id: 'n2', metric: 'illuminance', below: 20 }));
-  await campi.nth(1).fill(JSON.stringify({ device_id: 'led', capability: 'switch', value: true }));
+  const blocchi = page.locator('.blocco');
+  await blocchi.nth(0).getByLabel('Tipo').selectOption('device_state');
+  for (const i of [0, 1]) {
+    await blocchi.nth(i).getByLabel('Dispositivo').selectOption('led');
+    await blocchi.nth(i).getByLabel('Capacità').selectOption('switch');
+    await blocchi.nth(i).getByLabel('Valore').selectOption(i ? 'false' : 'true');
+  }
   await premi('Salva routine');
   await expect(page.getByText('Routine salvata.')).toBeVisible();
   await premi('Cronologia');
-  await expect(page.locator('pre')).toHaveText('[]');
+  await expect(page.getByText('La routine non è ancora partita.')).toBeVisible();
+  await vai('Luma Agent');
+  await page.getByLabel('Luma Agent attivo').check();
+  await scrivi('Indirizzo del provider (API compatibile con OpenAI)', 'http://sim-llm:8092');
+  await scrivi('Modello', 'sim-luma');
+  await premi('Salva configurazione');
+  await expect(page.getByText('Configurazione salvata.')).toBeVisible();
+  await scrivi('Messaggio', 'Crea una routine per la notte');
+  await premi('Invia');
+  await premi('Conferma');
+  await expect(page.getByText('Fatto.')).toBeVisible();
+  await vai('Routine');
+  await expect(page.getByRole('button', { name: 'Buonanotte' })).toBeVisible();
   await vai('Connettori');
   await expect(page.getByRole('heading', { name: 'Catalogo' })).toBeVisible();
   await vai('Persone');

@@ -20,6 +20,7 @@
   "dependencies": {
     "@fontsource/aboreto": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@luma/api-client": "*",
     "@luma/motion": "*",
     "qrcode": "^1.5.4"
   },

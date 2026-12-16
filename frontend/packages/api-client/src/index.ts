@@ -2,6 +2,8 @@ export * from './schema';
 export { ApiError, createHttp, newIdempotencyKey } from './http';
 export type { Auth, Http, HttpOptions, RequestOptions, Method } from './http';
 export { createClient, path } from './client';
+export { readAgentEvents } from './agent';
+export type { AgentEvent, AgentPending } from './agent';
 export { createApi } from './api';
 export type { Api } from './api';
 export type { LumaClient, S } from './client';

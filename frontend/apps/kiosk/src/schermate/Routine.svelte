@@ -2,12 +2,12 @@
   // Routine: elenco con interruttori e creazione SE/ALLORA, da un sensore o da
   // un obiettivo. Le scelte si fanno in fogli che salgono dal basso.
   import { Scheda, Interruttore, SelettoreSegmenti, SelettorePassi, Pulsante, Icon, Foglio, Tastiera, Campo } from '@luma/ui';
-  import type { Action, Capability, Condition, RoutineSummary, RoutineDraft, S, Trigger } from '@luma/api-client';
+  import type { Block, Capability, RoutineSummary, S } from '@luma/api-client';
 
   type Obiettivo = S<'GoalOut'>;
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
-  import { aBlocco, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
+  import { voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
   import { effetti } from '../lib/effetti';
   import { nomiSensori, unitaSensori } from '../lib/sensori';
   import { plurale } from '../lib/formato';
@@ -17,8 +17,16 @@
   }
   let { attiva }: Props = $props();
 
-  const nuova = (): RoutineDraft => ({ name: 'Nuova routine', enabled: true, mode: 'sensor', goal_id: null, triggers: [], conditions: [], actions: [] });
-  let bozza = $state<RoutineDraft>(nuova());
+  interface Bozza {
+    name: string;
+    mode: 'sensor' | 'goal';
+    goal: string | null;
+    triggers: Block[];
+    conditions: Block[];
+    actions: Block[];
+  }
+  const nuova = (): Bozza => ({ name: 'Nuova routine', mode: 'sensor', goal: null, triggers: [], conditions: [], actions: [] });
+  let bozza = $state<Bozza>(nuova());
   let salvataggio = $state(false);
   let prova = $state(false);
 
@@ -54,10 +62,21 @@
     if (attiva && bozza.mode === 'goal') caricaObiettivi();
   });
   let obiettivoScelto = $state<Obiettivo | null>(null);
-  function scegliObiettivo(g: Obiettivo) {
-    // Il backend non propone ancora i blocchi dell'obiettivo (fase 6): si parte vuoti.
-    obiettivoScelto = g;
-    bozza = { ...nuova(), name: g.name, mode: 'goal', goal_id: g.id };
+  async function scegliObiettivo(g: Obiettivo) {
+    try {
+      const { definition: d } = await luma.client.routines.draft(g.id);
+      obiettivoScelto = g;
+      bozza = {
+        name: g.name,
+        mode: 'goal',
+        goal: g.id,
+        triggers: d?.triggers ?? [],
+        conditions: d?.conditions ?? [],
+        actions: d?.actions ?? [],
+      };
+    } catch (e) {
+      luma.avviso((e as Error).message, 'errore');
+    }
   }
   function cambiaModo(m: string) {
     if (m === bozza.mode) return;
@@ -112,14 +131,14 @@
 
   function aggiungiSe() {
     if (seTipo === 'sensore' && seDispositivo) {
-      bozza.triggers = [...bozza.triggers, { kind: 'sensor', device_id: seDispositivo, capability: seCapacita, op: seOp, value: seValore }];
+      bozza.triggers = [...bozza.triggers, { type: 'sensor_value', params: { device_id: seDispositivo, capability: seCapacita, op: seOp, value: seValore } }];
     } else if (seTipo === 'orario') {
-      if (seOraModo === 'alle') bozza.triggers = [...bozza.triggers, { kind: 'time', at: hhmm(seMinuti) }];
-      else bozza.conditions = [...bozza.conditions, { kind: 'time_range', after: seOraModo === 'dopo' ? hhmm(seMinuti) : null, before: seOraModo === 'prima' ? hhmm(seMinuti) : null }];
+      if (seOraModo === 'alle') bozza.triggers = [...bozza.triggers, { type: 'time', params: { at: hhmm(seMinuti) } }];
+      else bozza.conditions = [...bozza.conditions, { type: 'time_range', params: { [seOraModo === 'dopo' ? 'after' : 'before']: hhmm(seMinuti) } }];
     } else if (seTipo === 'movimento' && conMovimento[0]) {
-      bozza.triggers = [...bozza.triggers, { kind: 'motion', device_id: seDispositivo ?? conMovimento[0].id }];
+      bozza.triggers = [...bozza.triggers, { type: 'motion', params: { device_id: seDispositivo ?? conMovimento[0].id } }];
     } else if (seTipo === 'sole') {
-      bozza.triggers = [...bozza.triggers, { kind: 'sun', event: seSole }];
+      bozza.triggers = [...bozza.triggers, { type: 'sun', params: { event: seSole } }];
     }
     fSe = false;
   }
@@ -143,15 +162,16 @@
   }
 
   function aggiungiAllora() {
-    const nuove: Action[] = [];
+    const comando = (capability: string, value: unknown): Block => ({
+      type: 'device_command',
+      params: { device_id: aLuce, capability, value },
+    });
+    const nuove: Block[] = [];
     if (aTipo === 'luce' && aLuce) {
-      if (!aAccendi) nuove.push({ kind: 'device', device_id: aLuce, capability: 'switch', value: false });
-      else {
-        nuove.push({ kind: 'device', device_id: aLuce, capability: 'effect', value: aEffetto });
-        nuove.push({ kind: 'device', device_id: aLuce, capability: 'brightness', value: aLuminosita });
-      }
-    } else if (aTipo === 'musica') nuove.push({ kind: 'media', action: aMusica });
-    else if (aTipo === 'avviso' && aTesto.trim()) nuove.push({ kind: 'notify', text: aTesto.trim() });
+      if (aAccendi) nuove.push(comando('effect', aEffetto), comando('brightness', aLuminosita));
+      else nuove.push(comando('switch', false));
+    } else if (aTipo === 'musica') nuove.push({ type: 'music', params: { action: aMusica } });
+    else if (aTipo === 'avviso' && aTesto.trim()) nuove.push({ type: 'notify', params: { text: aTesto.trim() } });
     bozza.actions = [...bozza.actions, ...nuove];
     fAllora = false;
   }
@@ -168,17 +188,8 @@
   let salvataId: string | null = null;
 
   function corpo(enabled: boolean): S<'RoutineIn'> {
-    const b = $state.snapshot(bozza) as RoutineDraft;
-    return {
-      name: b.name.trim(),
-      enabled,
-      definition: {
-        triggers: b.triggers.map(aBlocco),
-        conditions: b.conditions.map(aBlocco),
-        actions: b.actions.map(aBlocco),
-        goal: b.goal_id ?? null,
-      },
-    };
+    const { name, triggers, conditions, actions, goal } = $state.snapshot(bozza);
+    return { name: name.trim(), enabled, definition: { triggers, conditions, actions, goal } };
   }
 
   async function salvaBozza(enabled: boolean): Promise<string> {
@@ -193,7 +204,7 @@
       const r = await luma.client.routines.test(await salvaBozza(false));
       const azioni = r.actions as Array<{ status?: string }>;
       const condizioni = r.conditions as Array<{ met?: boolean }>;
-      const ok = azioni.filter((a) => a.status === 'confirmed' || a.status === 'sent').length;
+      const ok = azioni.filter((a) => a.status === 'done').length;
       const vere = condizioni.filter((c) => c.met).length;
       luma.avviso(
         `Prova: ${plurale(ok, 'azione eseguita', 'azioni eseguite')}${condizioni.length ? `, condizioni vere ${vere} su ${condizioni.length}` : ''}`,

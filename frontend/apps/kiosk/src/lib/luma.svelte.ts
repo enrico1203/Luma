@@ -77,6 +77,8 @@ export class StatoLuma {
   }
 
   avvisi = $state<Avviso[]>([]);
+  /** notifiche arrivate e non ancora lette */
+  nonLette = $state(0);
   /** comandi in attesa di conferma, per chiave "dispositivo/capacità" */
   inAttesa = $state<Record<string, number>>({});
 
@@ -97,11 +99,18 @@ export class StatoLuma {
       }
       if (m.type === 'event') {
         if (m.event.kind === 'display_locked') this.blocca(false);
+        if (m.event.kind === 'notification') {
+          const { title, text } = m.event as { title: string; text: string };
+          this.nonLette++;
+          this.avviso(title ? `${title}: ${text}` : text, 'info', 8000);
+        }
+        if (m.event.kind === 'notifications_read') this.nonLette = 0;
         if (m.event.kind === 'layout_changed' && m.event.layout_id === 'kiosk') void this.caricaSchede();
         return;
       }
       if (m.type === 'snapshot') {
         void this.caricaSchede();
+        void this.contaNotifiche();
         // una fotografia sostituisce tutto: si applica al prossimo fotogramma
         const copia = structuredClone(m.state);
         this.coda.enqueue('*', () => {
@@ -140,6 +149,14 @@ export class StatoLuma {
         this.versione = 0;
         this.dati = {};
       } else this.avviso('Disposizione delle schede non disponibile', 'errore');
+    }
+  }
+
+  private async contaNotifiche() {
+    try {
+      this.nonLette = (await this.client.notifications.list()).items.filter((n) => !n.read).length;
+    } catch {
+      // senza questo numero manca solo il pallino: alla prossima connessione si riprova
     }
   }
 

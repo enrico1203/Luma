@@ -7,6 +7,7 @@
 
 import type { components, paths } from './generati/api';
 import type { PathsWithMethod, SuccessResponseJSON } from 'openapi-typescript-helpers';
+import { readAgentEvents } from './agent';
 import { createHttp, type Http, type HttpOptions, type Method, type RequestOptions } from './http';
 
 /** Schema dell'API per nome, per esempio S<'SetupOut'>. */
@@ -71,6 +72,7 @@ export function createClient(options: HttpOptions | Http = {}) {
       remove: (id: string) => r('DELETE', '/api/v1/routines/{routine_id}', { routine_id: id }),
       test: (id: string) => r('POST', '/api/v1/routines/{routine_id}/test', { routine_id: id }, { idempotent: true }),
       goals: () => r('GET', '/api/v1/routines/goals'),
+      draft: (goalId: string) => r('POST', '/api/v1/routines/goals/{goal_id}/draft', { goal_id: goalId }),
     },
 
     nodes: {
@@ -95,6 +97,29 @@ export function createClient(options: HttpOptions | Http = {}) {
             body,
             idempotent: true,
           },
+        ),
+    },
+
+    notifications: {
+      list: () => r('GET', '/api/v1/notifications'),
+      markRead: () => r('POST', '/api/v1/notifications/read'),
+      clear: () => r('DELETE', '/api/v1/notifications'),
+    },
+
+    agent: {
+      create: () => r('POST', '/api/v1/agent/conversations'),
+      get: (id: string) => r('GET', '/api/v1/agent/conversations/{conversation_id}', { conversation_id: id }),
+      send: async (id: string, text: string) =>
+        readAgentEvents(
+          await http.stream('POST', path('/api/v1/agent/conversations/{conversation_id}/messages', { conversation_id: id }), {
+            body: { text } satisfies S<'MessageIn'>,
+          }),
+        ),
+      confirm: async (id: string, body: S<'DecisionIn'>) =>
+        readAgentEvents(
+          await http.stream('POST', path('/api/v1/agent/conversations/{conversation_id}/confirm', { conversation_id: id }), {
+            body,
+          }),
         ),
     },
 

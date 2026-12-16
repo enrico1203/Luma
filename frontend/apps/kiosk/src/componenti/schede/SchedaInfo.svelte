@@ -1,7 +1,7 @@
 <script lang="ts">
   // Schede di servizio: raccolta, pacchi, meteo, sveglia, routine, nodi.
   import { Icon, type NomeIcona } from '@luma/ui';
-  import type { CardKind, CardSize, ParcelsData, WasteData, WeatherData } from '@luma/api-client';
+  import type { CardKind, CardSize, NewsData, ParcelsData, WasteData, WeatherData } from '@luma/api-client';
   import { luma } from '../../lib/luma.svelte';
   import { orologio } from '../../lib/orologio.svelte';
   import { giornoRelativo, maiuscola, plurale, gradi } from '../../lib/formato';
@@ -48,6 +48,10 @@
         if (!w) return { icona: 'sun', etichetta: 'Meteo', valore: 'Non disponibile' };
         return { icona: 'sun', etichetta: w.place, valore: gradi(w.temperature_c, 0), nota: maiuscola(w.condition) };
       }
+      case 'news': {
+        const n = (conn?.news?.data as NewsData | undefined)?.items[0];
+        return { icona: 'radio', etichetta: n?.source ?? 'Notizie', valore: n?.title ?? 'Nessuna notizia' };
+      }
       case 'alarm': {
         const sveglie = Object.values(s?.alarms?.items ?? {}).filter((a) => a.enabled).sort((a, b) => a.time.localeCompare(b.time));
         if (!sveglie.length) return { icona: 'clock', etichetta: 'Sveglia', valore: 'Nessuna sveglia' };
@@ -79,7 +83,7 @@
     <span>{info.etichetta}</span>
   </div>
   <div>
-    <div class="valore">{info.valore}</div>
+    <div class="valore" class:titolo={tipo === 'news'}>{info.valore}</div>
     {#if info.nota && misura !== 'small'}<div class="nota">{info.nota}</div>{/if}
   </div>
 </div>
@@ -114,6 +118,19 @@
   .medium .valore {
     font-size: 22px;
     line-height: 28px;
+  }
+  .valore.titolo {
+    font-size: 16px;
+    line-height: 21px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    overflow: hidden;
+  }
+  .small .titolo {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .nota {
     margin-top: 4px;

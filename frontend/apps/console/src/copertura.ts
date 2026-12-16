@@ -4,6 +4,8 @@ export const pagineApi = {
   accesso: ['App.svelte', 'lib/api.svelte.ts', 'lib/avvio.ts', 'pagine/Accesso.svelte'],
   primaAccensione: ['pagine/PrimaAccensione.svelte', 'componenti/Rete.svelte'],
   casa: ['pagine/Casa.svelte'],
+  agente: ['pagine/Agente.svelte', 'componenti/ConfigurazioneAgente.svelte'],
+  avvisi: ['pagine/Avvisi.svelte'],
   nodi: ['pagine/Nodi.svelte'],
   routine: ['pagine/Routine.svelte'],
   connettori: ['pagine/Connettori.svelte'],

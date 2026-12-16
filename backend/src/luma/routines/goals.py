@@ -9,6 +9,16 @@ from typing import Any
 from luma.devices.registry import DeviceRegistry
 from luma.routines.models import RoutineDefinition
 
+NAMES = {
+    "motion": "una telecamera che rileva il movimento",
+    "illuminance": "un sensore di luce",
+    "brightness": "una luce regolabile",
+    "temperature": "un sensore di temperatura",
+    "waste": "il calendario della raccolta",
+    "weather": "il meteo",
+    "calendar": "il calendario",
+}
+
 
 @dataclass(frozen=True)
 class House:
@@ -99,7 +109,7 @@ class Goal:
             "name": self.name,
             "description": self.description,
             "requires": list(self.requires),
-            "missing": [r for r in self.requires if r not in house.available],
+            "missing": [NAMES[r] for r in self.requires if r not in house.available],
         }
 
     def draft(self, house: House) -> dict[str, Any]:

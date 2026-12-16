@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Icon } from '@luma/ui';
-  import type { CalendarData, CardSize } from '@luma/api-client';
+  import type { CardSize } from '@luma/api-client';
   import { luma } from '../../lib/luma.svelte';
   import { orologio } from '../../lib/orologio.svelte';
   import { dataLunga, giorniDa, ora } from '../../lib/formato';
+  import { impegni } from '../../lib/impegni';
 
   interface Props {
     misura: CardSize;
@@ -12,11 +13,9 @@
 
   const conn = $derived(luma.stato?.connectors?.calendar);
   const eventi = $derived.by(() => {
-    const d = conn?.data as CalendarData | undefined;
     const adesso = orologio.adesso;
-    return (d?.events ?? [])
-      .filter((e) => giorniDa(adesso, new Date(e.start)) === 0 && new Date(e.end ?? e.start).getTime() >= adesso.getTime() - 15 * 60000)
-      .sort((a, b) => a.start.localeCompare(b.start))
+    return impegni(luma.stato)
+      .filter((e) => giorniDa(adesso, e.inizio) <= 0 && e.fine.getTime() >= adesso.getTime() - 15 * 60000)
       .slice(0, misura === 'small' ? 1 : 3);
   });
 </script>
@@ -34,9 +33,9 @@
     <ul>
       {#each eventi as e (e.id)}
         <li>
-          <span class="ic"><Icon name={e.kind === 'reminder' ? 'clock' : 'calendar'} size={20} /></span>
-          <span class="ora">{ora(e.start)}</span>
-          <span class="titolo">{e.title}</span>
+          <span class="ic"><Icon name={e.promemoria ? 'clock' : 'calendar'} size={20} /></span>
+          <span class="ora">{e.tuttoIlGiorno ? 'Oggi' : ora(e.inizio)}</span>
+          <span class="titolo">{e.titolo}</span>
         </li>
       {/each}
     </ul>

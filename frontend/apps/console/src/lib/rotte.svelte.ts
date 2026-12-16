@@ -1,6 +1,8 @@
 // Navigazione con l'indirizzo dopo #: #/nodi, #/sistema...
 export const pagine = [
   { id: 'casa', titolo: 'Casa', icona: 'home' },
+  { id: 'agente', titolo: 'Luma Agent', icona: 'chat' },
+  { id: 'avvisi', titolo: 'Notifiche e pacchi', icona: 'bell' },
   { id: 'nodi', titolo: 'Nodi', icona: 'radio' },
   { id: 'routine', titolo: 'Routine', icona: 'routine' },
   { id: 'connettori', titolo: 'Connettori', icona: 'package' },

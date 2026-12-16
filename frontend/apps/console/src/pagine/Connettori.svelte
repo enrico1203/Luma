@@ -15,6 +15,13 @@
   let config = $state<Record<string, unknown>>({});
   let segreti = $state<Record<string, string>>({});
   let rimuovi = $state<string[]>([]);
+  let dati = $state<Record<string, Record<string, unknown>>>({});
+  const nomiSegreti: Record<string, string> = {
+    bot_token: 'Token del bot (da @BotFather)',
+    ical_urls: 'Indirizzi iCal privati, uno per riga',
+    track17_key: 'Chiave 17TRACK (facoltativa)',
+  };
+  const stati: Record<string, string> = { ok: 'Attivo', error: 'Errore', starting: 'In avvio', disabled: 'Disattivato' };
   const schema = $derived(catalogo.find((c) => c.type === tipo));
   const { stato, esegui } = operazione(carica);
 
@@ -30,6 +37,18 @@
     config = c?.config ?? {};
     segreti = {};
     rimuovi = [];
+  }
+  const segnaposto = (k: string) =>
+    corrente?.secrets_set.includes(k) ? 'Lascia vuoto per mantenere il valore' : '';
+  async function leggiDati(id: string) {
+    dati[id] = (await api.GET('/api/v1/connectors/{connector_id}/data', { params: { path: { connector_id: id } } })).data!;
+  }
+  async function aziona(c: S<'ConnectorOut'>, action: string, params: Record<string, unknown>) {
+    await api.POST('/api/v1/connectors/{connector_id}/actions/{action}', {
+      params: { path: { connector_id: c.id, action } },
+      body: { params },
+    });
+    await leggiDati(c.id);
   }
   async function salva() {
     const secrets = Object.fromEntries(Object.entries(segreti).filter(([k, v]) => v && !rimuovi.includes(k)));
@@ -56,7 +75,7 @@
     {@const params = { path: { connector_id: c.id } }}
     <section class="scheda">
       <h2>{c.name}</h2>
-      <p>{c.enabled ? c.status : 'Disattivato'} {c.last_error ?? ''}</p>
+      <p>{c.enabled ? (stati[c.status] ?? c.status) : 'Disattivato'} {c.last_error ?? ''}</p>
       {#if c.next_retry_at}<p>Nuovo tentativo il {new Date(c.next_retry_at).toLocaleString('it')}</p>{/if}
       {#if admin}
         <div class="azioni">
@@ -75,6 +94,7 @@
           >
             Aggiorna ora
           </button>
+          <button onclick={() => esegui(() => leggiDati(c.id))}>Mostra i dati</button>
           <button
             class="pericolo"
             onclick={() =>
@@ -88,6 +108,28 @@
             Elimina
           </button>
         </div>
+        {#if c.type === 'telegram' && dati[c.id]}
+          {@const t = dati[c.id] as { bot: string; pair_code: string; chats: Array<{ id: number; name: string }> }}
+          <p>Per collegare una chat scrivi <strong>{t.pair_code}</strong> a @{t.bot}.</p>
+          {#each t.chats as chat (chat.id)}
+            <div class="azioni">
+              <span>{chat.name}</span>
+              <button onclick={() => esegui(() => aziona(c, 'forget_chat', { chat_id: chat.id }))}>Scollega</button>
+            </div>
+          {/each}
+          {#if t.chats.length}
+            <div class="azioni">
+              <button onclick={() => esegui(() => aziona(c, 'send_message', { text: 'Prova da LUMA' }), 'Messaggio inviato.')}>
+                Manda un messaggio di prova
+              </button>
+              <button onclick={() => esegui(() => aziona(c, 'send_photo', { text: 'Prova da LUMA' }), 'Foto inviata.')}>
+                Manda una foto di prova
+              </button>
+            </div>
+          {/if}
+        {:else if dati[c.id]}
+          <pre>{JSON.stringify(dati[c.id], null, 2)}</pre>
+        {/if}
       {/if}
     </section>
   {/each}
@@ -125,16 +167,21 @@
           />
           {#each schema.secret_fields as k}
             <label class="campo">
-              {k}<input
-                type="password"
-                autocomplete="new-password"
-                disabled={rimuovi.includes(k)}
-                bind:value={segreti[k]}
-                placeholder={corrente?.secrets_set.includes(k) ? 'Lascia vuoto per mantenere il valore' : ''}
-              />
+              {nomiSegreti[k] ?? k}
+              {#if k === 'ical_urls'}
+                <textarea disabled={rimuovi.includes(k)} bind:value={segreti[k]} placeholder={segnaposto(k)}></textarea>
+              {:else}
+                <input
+                  type="password"
+                  autocomplete="new-password"
+                  disabled={rimuovi.includes(k)}
+                  bind:value={segreti[k]}
+                  placeholder={segnaposto(k)}
+                />
+              {/if}
             </label>
             {#if corrente?.secrets_set.includes(k)}<label>
-                <input type="checkbox" value={k} bind:group={rimuovi} /> Cancella {k}
+                <input type="checkbox" value={k} bind:group={rimuovi} /> Cancella “{nomiSegreti[k] ?? k}”
               </label>{/if}
           {/each}
           <div class="azioni">

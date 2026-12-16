@@ -26,6 +26,7 @@
   import PrimaAccensione from './schermate/PrimaAccensione.svelte';
   import Sveglia from './schermate/Sveglia.svelte';
   import Riposo from './schermate/Riposo.svelte';
+  import PannelloAgente from './componenti/PannelloAgente.svelte';
   import type { WeatherData } from '@luma/api-client';
 
   interface Props {
@@ -81,6 +82,7 @@
   });
   const sveglia = $derived(stato?.alarms.ringing ?? null);
 
+  let agente = $state(false);
   let riposo = $state(false);
   let ultimoTocco = Date.now();
   const tempoRiposo = $derived((stato?.system.display.idle_s ?? 120) * 1000);
@@ -254,7 +256,11 @@
 <div class="kiosk">
   <BarraLaterale {voci} attiva={railAttiva} onselect={seleziona} />
   <div class="area">
-    <BarraAlta onrete={() => (nav.wifiManuale = true)}>
+    <BarraAlta
+      onrete={() => (nav.wifiManuale = true)}
+      onagente={() => (agente = true)}
+      onnotifiche={() => nav.vai('dettaglio', { riferimento: { tipo: 'notifications' } })}
+    >
       {#snippet sinistra()}
         {#if chip}
           <Chip icona={chip.icona}>{chip.testo}</Chip>
@@ -306,6 +312,7 @@
     </div>
   {/if}
 
+  <PannelloAgente aperto={agente} onchiudi={() => (agente = false)} />
   <Wifi aperto={mostraWifi} obbligatorio={senzaRete} onchiudi={() => (nav.wifiManuale = false)} />
   <PrimaAccensione aperta={primaAccensione} />
   <Sveglia {sveglia} />

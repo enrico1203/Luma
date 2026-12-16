@@ -113,6 +113,11 @@ export interface WeatherData {
   place: string;
   sunrise?: string;
   sunset?: string;
+  days?: Array<{ date: string; condition: string; min_c: number; max_c: number; rain_percent: number | null }>;
+}
+
+export interface NewsData {
+  items: Array<{ title: string; url: string; source: string; published_at: string | null }>;
 }
 
 export interface CalendarEvent {
@@ -120,7 +125,7 @@ export interface CalendarEvent {
   start: string;
   end?: string | null;
   title: string;
-  kind: 'event' | 'reminder';
+  all_day?: boolean;
 }
 
 export interface CalendarData {
@@ -135,37 +140,9 @@ export interface ParcelsData {
   items: Array<{ id: string; label?: string; carrier?: string; status: 'in_transito' | 'in_consegna' | 'consegnato' | 'problema'; eta?: string | null }>;
 }
 
-export type Comparison = 'lt' | 'gt';
-
-export type Trigger =
-  | { kind: 'sensor'; device_id: string; capability: Capability; op: Comparison; value: number }
-  | { kind: 'time'; at: string; days?: number[] }
-  | { kind: 'motion'; device_id: string }
-  | { kind: 'sun'; event: 'sunrise' | 'sunset'; offset_min?: number }
-  | { kind: 'offline'; device_id: string }
-  | { kind: string; [key: string]: unknown };
-
-export type Condition =
-  | { kind: 'time_range'; after?: string | null; before?: string | null }
-  | { kind: 'device_state'; device_id: string; capability: Capability; op: Comparison | 'eq'; value: unknown }
-  | { kind: string; [key: string]: unknown };
-
-export type Action =
-  | { kind: 'device'; device_id: string; capability: Capability; value: unknown }
-  | { kind: 'notify'; text: string }
-  | { kind: 'media'; action: 'play' | 'pause'; name?: string; uri?: string }
-  | { kind: 'wait'; seconds: number }
-  | { kind: string; [key: string]: unknown };
-
-export interface RoutineDraft {
-  name: string;
-  enabled: boolean;
-  mode: 'sensor' | 'goal';
-  goal_id?: string | null;
-  triggers: Trigger[];
-  conditions: Condition[];
-  actions: Action[];
-}
+/** Trigger, condizione o azione: tipi e parametri in GET /routines/blocks. */
+export type Block = components['schemas']['Block'];
+export type RoutineDefinition = components['schemas']['RoutineDefinition'];
 
 /** Routine completa restituita da GET /routines. */
 export type Routine = components['schemas']['RoutineOut'];
@@ -205,6 +182,8 @@ export interface SystemState {
   display_pin_set: boolean;
   tunnel?: { configured: boolean; connected?: boolean };
   mqtt?: { connected: boolean };
+  /** Luma Agent è attivo e configurato */
+  agent?: { enabled: boolean };
 }
 
 export interface MediaState {
@@ -240,6 +219,8 @@ export interface Alarm {
 
 export interface AlarmsState {
   items: Record<string, Alarm>;
+  /** promemoria da fare che hanno una scadenza */
+  reminders?: Record<string, { text: string; due_at: string }>;
   /** sveglia che sta suonando, se c'è */
   ringing: { alarm_id: string; label: string; since: string } | null;
 }
@@ -253,6 +234,7 @@ export type CardKind =
   | 'waste'
   | 'parcels'
   | 'weather'
+  | 'news'
   | 'alarm'
   | 'routines'
   | 'nodes';
@@ -302,6 +284,7 @@ export interface CommandResultEvent {
 export type LiveEvent =
   | CommandResultEvent
   | { kind: 'motion'; device_id: string; at: string }
+  | { kind: 'notification'; id: number; title: string; text: string; level: 'info' | 'warning' }
   | { kind: string; [key: string]: unknown };
 
 export type ServerMessage =

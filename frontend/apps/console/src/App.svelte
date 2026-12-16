@@ -9,6 +9,8 @@
   import PrimaAccensione from './pagine/PrimaAccensione.svelte';
   import Accesso from './pagine/Accesso.svelte';
   import Casa from './pagine/Casa.svelte';
+  import Agente from './pagine/Agente.svelte';
+  import Avvisi from './pagine/Avvisi.svelte';
   import Nodi from './pagine/Nodi.svelte';
   import Routine from './pagine/Routine.svelte';
   import Connettori from './pagine/Connettori.svelte';
@@ -87,6 +89,8 @@
     </nav>
     <main>
       {#if pagina === 'casa'}<Casa ruolo={utente.role} />
+      {:else if pagina === 'agente'}<Agente admin={utente.role === 'admin'} />
+      {:else if pagina === 'avvisi'}<Avvisi />
       {:else if pagina === 'nodi'}<Nodi admin={utente.role === 'admin'} />
       {:else if pagina === 'routine'}<Routine />
       {:else if pagina === 'connettori'}<Connettori admin={utente.role === 'admin'} />

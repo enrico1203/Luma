@@ -161,3 +161,87 @@ test('Clima distingue un valore assente da zero e ignora lo storico arrivato in 
   await expect(page.getByText('Max 17,0°')).toBeVisible();
   expect(errori).toEqual([]);
 });
+
+test('notifiche, agente con la tastiera e routine da un obiettivo', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  let notifica: () => void;
+  await page.routeWebSocket('**/api/v1/ws', (ws) => {
+    const stato = {
+      devices: {},
+      nodes: {},
+      rooms: {},
+      connectors: {},
+      routines: {},
+      media: null,
+      alarms: { items: {}, ringing: null },
+      system: {
+        setup: { completed: true },
+        network: { state: 'online', primary: 'ethernet' },
+        display: { idle_s: 0, theme: 'light' },
+        agent: { enabled: true },
+      },
+    };
+    ws.send(JSON.stringify({ type: 'snapshot', seq: 1, state: stato }));
+    notifica = () =>
+      ws.send(
+        JSON.stringify({
+          type: 'event',
+          seq: 2,
+          event: { kind: 'notification', id: 1, title: 'Promemoria', text: 'Chiama il medico', level: 'info' },
+        }),
+      );
+  });
+  const frasi: string[] = [];
+  await page.route('**/api/v1/**', (r) => {
+    const path = new URL(r.request().url()).pathname.slice('/api/v1'.length);
+    if (path.endsWith('/messages')) {
+      frasi.push(r.request().postDataJSON().text);
+      return r.fulfill({ contentType: 'text/event-stream', body: 'data: {"type":"text","text":"Sono qui."}\n\ndata: {"type":"done"}\n\n' });
+    }
+    const risposte: Record<string, unknown> = {
+      '/layouts/kiosk': { id: 'kiosk', version: 0, data: { cards: [] } },
+      '/agent/conversations': { id: 'c1' },
+      '/notifications': {
+        items: [{ id: 1, ts: new Date().toISOString(), title: 'Promemoria', text: 'Chiama il medico', level: 'info', source: 'promemoria', read: true }],
+      },
+      '/routines/goals': [{ id: 'silent_device', name: 'Dispositivo fermo', description: 'Avvisami', requires: [], missing: [] }],
+      '/routines/goals/silent_device/draft': {
+        name: 'Dispositivo fermo',
+        missing: [],
+        definition: {
+          triggers: [{ type: 'device_unreachable', params: { device_id: null } }],
+          conditions: [],
+          actions: [{ type: 'notify', params: { text: 'Un dispositivo ha smesso di rispondere' } }],
+        },
+      },
+    };
+    return r.fulfill({ json: risposte[path] ?? {} });
+  });
+  await page.goto('/');
+  const premi = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Notifiche', exact: true })).toBeVisible();
+  notifica!();
+  await expect(page.getByText('Promemoria: Chiama il medico')).toBeVisible();
+  await premi('Notifiche, 1 da leggere');
+  await expect(page.getByRole('heading', { name: 'Notifiche' })).toBeVisible();
+  await expect(page.getByRole('listitem').getByText('Promemoria: Chiama il medico')).toBeVisible();
+
+  await premi('Luma Agent');
+  const pannello = page.getByRole('dialog', { name: 'Luma', exact: true });
+  for (const tasto of ['c', 'i', 'a', 'o']) await pannello.getByRole('button', { name: tasto, exact: true }).click();
+  await pannello.getByRole('button', { name: 'Invia' }).click();
+  await expect(pannello.getByText('Sono qui.')).toBeVisible();
+  expect(frasi).toEqual(['ciao']);
+  await page.screenshot({ path: 'test-results/agente.png' });
+  expect(await page.locator('.kiosk').evaluate((e) => e.scrollTop)).toBe(0);
+  await page.mouse.click(500, 10);
+
+  await premi('Routine');
+  await page.getByRole('radio', { name: 'Da un obiettivo' }).click();
+  await page.getByRole('button', { name: /Dispositivo fermo/ }).click();
+  await expect(page.getByText('smette di rispondere')).toBeVisible();
+  await expect(page.getByText('Un dispositivo ha smesso di rispondere')).toBeVisible();
+  await page.screenshot({ path: 'test-results/obiettivo.png' });
+  expect(errori).toEqual([]);
+});

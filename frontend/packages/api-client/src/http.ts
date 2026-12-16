@@ -86,6 +86,8 @@ export function newIdempotencyKey(): string {
 
 export interface Http {
   request<T>(method: Method, path: string, options?: RequestOptions): Promise<T>;
+  /** corpo della risposta letto man mano che arriva; il tempo massimo vale solo per l'inizio */
+  stream(method: Method, path: string, options?: RequestOptions): Promise<ReadableStream<Uint8Array>>;
   url(path: string, query?: RequestOptions['query']): string;
   mediaUrl(path: string): string;
   readonly baseUrl: string;
@@ -113,7 +115,7 @@ export function createHttp(options: HttpOptions = {}): Http {
     return u;
   }
 
-  async function once<T>(method: Method, path: string, o: RequestOptions, key: string | null, allowRefresh: boolean): Promise<T> {
+  async function send(method: Method, path: string, o: RequestOptions, key: string | null, allowRefresh: boolean): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     let body: BodyInit | undefined;
     if (o.body !== undefined) {
@@ -159,25 +161,21 @@ export function createHttp(options: HttpOptions = {}): Http {
     }
 
     if (res.status === 401 && allowRefresh && auth.kind === 'bearer' && auth.refresh) {
-      if (await auth.refresh()) return once<T>(method, path, o, key, false);
+      if (await auth.refresh()) return send(method, path, o, key, false);
     }
+    if (!res.ok) throw await readError(res);
+    return res;
+  }
 
-    if (res.status === 204) return undefined as T;
+  async function once<T>(method: Method, path: string, o: RequestOptions, key: string | null): Promise<T> {
+    const res = await send(method, path, o, key, true);
     const text = await res.text();
-    let data: unknown = undefined;
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch {
-        if (res.ok) throw new ApiError(res.status, 'bad_response', fallbackMessages.bad_response);
-      }
+    if (!text) return undefined as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new ApiError(res.status, 'bad_response', fallbackMessages.bad_response);
     }
-    if (!res.ok) {
-      const err = (data as ApiErrorBody | undefined)?.error;
-      const code = err?.code ?? defaultCode(res.status);
-      throw new ApiError(res.status, code, err?.message ?? fallbackMessages[code] ?? `Errore ${res.status}`, err?.details ?? {});
-    }
-    return data as T;
   }
 
   async function request<T>(method: Method, path: string, o: RequestOptions = {}): Promise<T> {
@@ -185,7 +183,7 @@ export function createHttp(options: HttpOptions = {}): Http {
     let attempt = 0;
     for (;;) {
       try {
-        return await once<T>(method, path, o, key, true);
+        return await once<T>(method, path, o, key);
       } catch (e) {
         // Con la chiave di idempotenza ripetere è sicuro: il server non esegue due volte.
         if (key && e instanceof ApiError && e.status === 0 && attempt < retries) {
@@ -200,10 +198,18 @@ export function createHttp(options: HttpOptions = {}): Http {
 
   return {
     request,
+    stream: async (method, path, o = {}) => (await send(method, path, o, null, true)).body!,
     url,
     baseUrl,
     mediaUrl: (path: string) => (options.mediaUrl ? options.mediaUrl(path) : path.startsWith('/api/') ? path : url(path)),
   };
+}
+
+async function readError(res: Response): Promise<ApiError> {
+  const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
+  const code = body?.error?.code ?? defaultCode(res.status);
+  const message = body?.error?.message ?? fallbackMessages[code] ?? `Errore ${res.status}`;
+  return new ApiError(res.status, code, message, body?.error?.details ?? {});
 }
 
 function defaultCode(status: number): string {

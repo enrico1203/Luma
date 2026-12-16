@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Barra in alto: chip della schermata a sinistra, meteo, rete e ora a destra.
+  // Barra in alto: chip della schermata a sinistra, meteo, rete e ora a destra,
+  // con i pulsanti per Luma Agent e per le notifiche.
   import type { Snippet } from 'svelte';
   import { Icon } from '@luma/ui';
   import { luma } from '../lib/luma.svelte';
@@ -11,8 +12,10 @@
     sinistra?: Snippet;
     destra?: Snippet;
     onrete?: () => void;
+    onagente?: () => void;
+    onnotifiche?: () => void;
   }
-  let { sinistra, destra, onrete }: Props = $props();
+  let { sinistra, destra, onrete, onagente, onnotifiche }: Props = $props();
 
   const meteo = $derived(luma.stato?.connectors?.weather);
   const datiMeteo = $derived(meteo?.status === 'ok' ? (meteo.data as WeatherData | undefined) : undefined);
@@ -41,9 +44,21 @@
         <span>{Math.round(datiMeteo.temperature_c)}° {datiMeteo.place}</span>
       </span>
     {/if}
+    {#if luma.stato?.system?.agent?.enabled}
+      <button type="button" class="icona" aria-label="Luma Agent" onclick={onagente}><Icon name="chat" size={16} /></button>
+    {/if}
     <button
       type="button"
-      class="rete"
+      class="icona"
+      aria-label={luma.nonLette ? `Notifiche, ${luma.nonLette} da leggere` : 'Notifiche'}
+      onclick={onnotifiche}
+    >
+      <Icon name="bell" size={16} />
+      {#if luma.nonLette}<span class="puntino" aria-hidden="true"></span>{/if}
+    </button>
+    <button
+      type="button"
+      class="icona"
       class:avviso={statoRete.avviso}
       aria-label={statoRete.testo}
       onclick={onrete}
@@ -90,18 +105,18 @@
   .sole {
     color: var(--luma-accent-yellow);
   }
-  .rete {
+  .icona {
     position: relative;
     color: var(--luma-text);
     width: 16px;
     height: 16px;
   }
-  .rete::after {
+  .icona::after {
     content: '';
     position: absolute;
-    inset: -14px;
+    inset: -14px -9px;
   }
-  .rete.avviso {
+  .icona.avviso {
     color: var(--luma-alpha-text-40);
   }
   .puntino {

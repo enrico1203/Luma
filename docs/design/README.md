@@ -42,7 +42,7 @@ Il tema chiaro è quello principale. `home`, `clima`, `telecamera`, `routine` e 
 - **Area toccabile:** almeno 44×44.
 - **Testo sull'arancio:** scuro (`#121110`). Il bianco sull'arancio non ha contrasto sufficiente.
 - **Barra laterale:** 84 di larghezza, voci da 52×52. La voce attiva ha sfondo `alpha/accent-18` e icona `accent`.
-- **Icone:** 32 file SVG in `icone/`, 24×24, tratto 2, colore ereditato dal testo.
+- **Icone:** 34 file SVG in `icone/`, 24×24, tratto 2, colore ereditato dal testo. `chat` e `bell` non vengono da Figma: sono state aggiunte con Luma Agent e le notifiche.
 
 Nomi, orari, temperature, impegni e brani sono esempi e non vanno scritti nel codice.
 
@@ -107,7 +107,7 @@ Spotify ha cambiato le regole per gli sviluppatori nel 2026: questi endpoint van
 docs/design/
 ├── schermate/          14 immagini
 ├── specifiche/         misure di ogni schermata e dei componenti
-├── icone/              32 SVG
+├── icone/              34 SVG
 ├── immagini/           foto della parete, della telecamera e del nodo
 │   └── luce/           strati trasparenti della striscia LED
 ├── token.css           colori pronti, tema chiaro e scuro

@@ -3,51 +3,32 @@
   import { api } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from '../componenti/Avviso.svelte';
+  import ModuloSchema, { type Schema } from '../componenti/ModuloSchema.svelte';
+
   const gruppi = [
-    {
-      key: 'triggers',
-      titolo: 'Se',
-      tipi: {
-        sensor_value: 'Sensore',
-        motion: 'Movimento',
-        time: 'Orario',
-        sun: 'Alba o tramonto',
-        calendar_event: 'Calendario',
-        telegram_message: 'Telegram',
-        device_unreachable: 'Dispositivo irraggiungibile',
-        device_state: 'Stato dispositivo',
-      },
-    },
-    {
-      key: 'conditions',
-      titolo: 'Condizioni',
-      tipi: {
-        time_range: 'Fascia oraria',
-        device_state: 'Stato dispositivo',
-        presence: 'Presenza',
-        sensor_value: 'Sensore',
-      },
-    },
-    {
-      key: 'actions',
-      titolo: 'Allora',
-      tipi: {
-        device_command: 'Comando',
-        notify: 'Notifica',
-        telegram: 'Telegram',
-        music: 'Musica',
-        record: 'Registra',
-        wait: 'Attendi',
-        node_command: 'Comando nodo',
-      },
-    },
+    { key: 'triggers', titolo: 'Se', aggiungi: 'evento' },
+    { key: 'conditions', titolo: 'Condizioni', aggiungi: 'condizione' },
+    { key: 'actions', titolo: 'Allora', aggiungi: 'azione' },
   ] as const;
   type Gruppo = (typeof gruppi)[number]['key'];
-  type Blocco = { type: string; testo: string };
+  type Blocco = { type: string; params: Record<string, unknown> };
+  const GIORNI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  const esiti: Record<string, string> = {
+    done: 'eseguita',
+    failed: 'non riuscita',
+    skipped: 'condizioni non soddisfatte',
+    test: 'prova',
+  };
+
   let elenco = $state<S<'RoutineOut'>[]>([]),
     obiettivi = $state<S<'GoalOut'>[]>([]);
+  let tipi = $state<S<'BlocksOut'>>({ triggers: [], conditions: [], actions: [] });
+  let dispositivi = $state<S<'DeviceOut'>[]>([]),
+    nodi = $state<S<'NodeOut'>[]>([]),
+    capacita = $state<S<'CapabilityOut'>[]>([]);
   let motore = $state(false),
-    risultato = $state<unknown>();
+    prova = $state<S<'TestOut'>>(),
+    cronologia = $state<S<'RunOut'>[]>();
   let id = $state(''),
     nome = $state(''),
     attiva = $state(true),
@@ -62,36 +43,76 @@
     elenco = (await api.GET('/api/v1/routines')).data!.items;
     motore = (await api.GET('/api/v1/routines/engine')).data!.available;
     obiettivi = (await api.GET('/api/v1/routines/goals')).data!;
+    tipi = (await api.GET('/api/v1/routines/blocks')).data!;
+    dispositivi = (await api.GET('/api/v1/devices')).data!.items;
+    nodi = (await api.GET('/api/v1/nodes')).data!.items;
+    capacita = (await api.GET('/api/v1/capabilities')).data!;
   }
+  // Gli schemi dei blocchi non sanno cosa c'è in casa: qui si aggiungono gli elenchi.
+  function adatta(nome: string, schema: Schema, oggetto: Record<string, unknown>): Schema {
+    const scelto = dispositivi.find((d) => d.id === oggetto.device_id);
+    const tra = (valori: string[], nomi: string[]) => ({ ...schema, type: 'string', enum: valori, nomi });
+    if (nome === 'device_id')
+      return tra(
+        dispositivi.map((d) => d.id),
+        dispositivi.map((d) => d.name),
+      );
+    if (nome === 'node_id')
+      return tra(
+        nodi.map((n) => n.id),
+        nodi.map((n) => n.name),
+      );
+    if (nome === 'days') return { ...schema, items: { type: 'integer', enum: [0, 1, 2, 3, 4, 5, 6], nomi: GIORNI } };
+    if (nome === 'capability') {
+      const ammesse = capacita.filter(
+        (c) => (!schema.enum || schema.enum.includes(c.name)) && (!scelto || scelto.capabilities.includes(c.name)),
+      );
+      return tra(
+        ammesse.map((c) => c.name),
+        ammesse.map((c) => c.label),
+      );
+    }
+    if (nome === 'op') return { ...schema, nomi: ['sotto la soglia', 'sopra la soglia'] };
+    if (nome === 'event') return { ...schema, nomi: ['alba', 'tramonto'] };
+    if (nome === 'action') return { ...schema, nomi: ['riprendi', 'metti in pausa'] };
+    if (nome === 'value' && !schema.type) {
+      const c = capacita.find((x) => x.name === (oggetto.capability ?? 'switch'));
+      const animazioni = scelto?.options?.effects;
+      if (c?.name === 'effect' && Array.isArray(animazioni)) return { type: 'string', title: 'Valore', enum: animazioni };
+      if (c?.value_type === 'boolean')
+        return { title: 'Valore', default: schema.default, enum: [true, false], nomi: ['acceso', 'spento'] };
+      if (c && ['integer', 'number', 'string'].includes(c.value_type))
+        return { type: c.value_type, minimum: c.minimum ?? undefined, maximum: c.maximum ?? undefined };
+    }
+    return schema;
+  }
+  const schemaDi = (g: Gruppo, tipo: string) => tipi[g].find((t) => t.type === tipo)?.params_schema as Schema | undefined;
   function apri(r?: S<'RoutineOut'>) {
-    risultato = undefined;
+    prova = cronologia = undefined;
     id = r?.id ?? '';
     nome = r?.name ?? '';
     attiva = r?.enabled ?? true;
     pausa = r?.definition.options?.cooldown_s ?? 60;
     margine = r?.definition.options?.hysteresis ?? undefined;
     obiettivo = r?.definition.goal ?? null;
-    for (const { key } of gruppi)
-      blocchi[key] = (r?.definition[key] ?? []).map((b) => ({
-        type: b.type,
-        testo: JSON.stringify(b.params ?? {}, null, 2),
-      }));
+    riempi(r?.definition);
   }
-  function leggi(k: Gruppo) {
-    return blocchi[k].map((b) => {
-      const params = JSON.parse(b.testo);
-      if (!params || typeof params !== 'object' || Array.isArray(params))
-        throw Error('Ogni blocco richiede un oggetto JSON.');
-      return { type: b.type, params };
-    });
+  function riempi(d?: Partial<Pick<S<'RoutineDefinition'>, Gruppo>> | null) {
+    for (const { key } of gruppi) blocchi[key] = (d?.[key] ?? []).map((b) => ({ type: b.type, params: b.params ?? {} }));
+  }
+  async function daObiettivo(g: S<'GoalOut'>) {
+    const params = { path: { goal_id: g.id } };
+    const bozza = (await api.POST('/api/v1/routines/goals/{goal_id}/draft', { params })).data!;
+    apri();
+    nome = bozza.name;
+    obiettivo = g.id;
+    riempi(bozza.definition);
   }
   async function salva() {
     const definition = {
-      triggers: leggi('triggers'),
-      conditions: leggi('conditions'),
-      actions: leggi('actions'),
+      ...$state.snapshot(blocchi),
       goal: obiettivo,
-      options: { cooldown_s: pausa, hysteresis: margine },
+      options: { cooldown_s: pausa, hysteresis: margine ?? null },
     };
     const body = { name: nome.trim(), enabled: attiva, definition };
     const r = id
@@ -128,8 +149,11 @@
     </div>
     <details>
       <summary>Obiettivi</summary>
-      {#each obiettivi as g}<p>{g.name} · {g.description}</p>
-        {#if g.missing.length}Manca {g.missing.join(', ')}{/if}
+      {#each obiettivi as g}
+        <div class="azioni">
+          <button disabled={!!g.missing.length} onclick={() => esegui(() => daObiettivo(g))}>{g.name}</button>
+          <span>{g.missing.length ? `Serve ${g.missing.join(' e ')}.` : g.description}</span>
+        </div>
       {:else}<p>Non ci sono obiettivi disponibili.</p>{/each}
     </details>
   </section>
@@ -145,17 +169,25 @@
         <div>
           <h2>{g.titolo}</h2>
           {#each blocchi[g.key] as b, i}
-            <label class="campo">
-              Tipo<select bind:value={b.type}>
-                {#each Object.entries(g.tipi) as [k, v]}<option value={k}>{v}</option>{/each}
-                {#if !(b.type in g.tipi)}<option value={b.type}>{b.type}</option>{/if}
-              </select>
-            </label>
-            <label class="campo">Parametri (JSON)<textarea bind:value={b.testo}></textarea></label>
-            <button onclick={() => blocchi[g.key].splice(i, 1)}>Togli</button>
+            <div class="blocco">
+              <label class="campo">
+                Tipo<select bind:value={b.type} onchange={() => (b.params = {})}>
+                  {#each tipi[g.key] as t}<option value={t.type}>{t.name}</option>{/each}
+                </select>
+              </label>
+              {#if schemaDi(g.key, b.type)}
+                <ModuloSchema
+                  schema={schemaDi(g.key, b.type)!}
+                  valore={b.params}
+                  {adatta}
+                  onchange={(v) => (b.params = v as Record<string, unknown>)}
+                />
+              {/if}
+              <button onclick={() => blocchi[g.key].splice(i, 1)}>Togli</button>
+            </div>
           {/each}
-          <button onclick={() => blocchi[g.key].push({ type: Object.keys(g.tipi)[0], testo: '{}' })}>
-            Aggiungi {g.key === 'actions' ? 'azione' : g.key === 'conditions' ? 'condizione' : 'evento'}
+          <button disabled={!tipi[g.key].length} onclick={() => blocchi[g.key].push({ type: tipi[g.key][0].type, params: {} })}>
+            Aggiungi {g.aggiungi}
           </button>
         </div>
       {/each}
@@ -174,7 +206,7 @@
           onclick={() =>
             confirm('Eseguire subito le azioni della versione salvata?') &&
             esegui(async () => {
-              risultato = (await api.POST('/api/v1/routines/{routine_id}/test', { params })).data;
+              prova = (await api.POST('/api/v1/routines/{routine_id}/test', { params })).data;
             })}
         >
           Prova
@@ -182,7 +214,7 @@
         <button
           onclick={() =>
             esegui(async () => {
-              risultato = (await api.GET('/api/v1/routines/{routine_id}/runs', { params })).data;
+              cronologia = (await api.GET('/api/v1/routines/{routine_id}/runs', { params })).data;
             })}
         >
           Cronologia
@@ -192,7 +224,25 @@
         </button>
       {/if}
     </div>
-    {#if risultato}<pre>{JSON.stringify(risultato, null, 2)}</pre>{/if}
+    {#if prova}
+      <h2>Esito della prova</h2>
+      {#each prova.conditions as c}<p>Condizione {c.type}: {c.met ? 'vera' : 'falsa'}</p>{/each}
+      {#each prova.actions as a}<p class:errore={a.status === 'failed'}>{a.type}: {esiti[String(a.status)]} {a.detail ?? ''}</p>{/each}
+    {/if}
+    {#if cronologia}
+      <h2>Cronologia</h2>
+      <table>
+        <tbody>
+          {#each cronologia as r (r.id)}
+            <tr>
+              <td>{new Date(r.ts).toLocaleString('it')}</td>
+              <td>{esiti[r.status]}</td>
+              <td>{r.actions.filter((a) => a.status === 'failed').map((a) => a.detail ?? a.type).join(', ')}</td>
+            </tr>
+          {:else}<tr><td>La routine non è ancora partita.</td></tr>{/each}
+        </tbody>
+      </table>
+    {/if}
   </section>
 </fieldset>
 
@@ -206,7 +256,10 @@
   .blocchi > div {
     min-width: 0;
   }
-  .blocchi button {
-    margin: 4px 0;
+  .blocco {
+    padding: 12px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: var(--luma-alpha-text-8);
   }
 </style>
