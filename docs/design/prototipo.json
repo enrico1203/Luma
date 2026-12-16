@@ -1,0 +1,666 @@
+{
+ "collegamenti": [
+  {
+   "da": "home",
+   "elemento": "Nav/music",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "home",
+   "elemento": "Nav/light",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "home",
+   "elemento": "Nav/climate",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "home",
+   "elemento": "Nav/camera",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "home",
+   "elemento": "Nav/routine",
+   "azioni": ["apre routine"]
+  },
+  {
+   "da": "home",
+   "elemento": "Nav/settings",
+   "azioni": ["apre aggiungi-nodo"]
+  },
+  {
+   "da": "home",
+   "elemento": "Striscia LED",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "home",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = false", "led/spenta = true"]
+  },
+  {
+   "da": "home",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = true", "led/spenta = false"]
+  },
+  {
+   "da": "home",
+   "elemento": "Giardino",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "home",
+   "elemento": "Telecamera ingresso",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "home",
+   "elemento": "Musica",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Nav/home",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Nav/music",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Nav/climate",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Nav/camera",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Nav/routine",
+   "azioni": ["apre routine"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Nav/settings",
+   "azioni": ["apre aggiungi-nodo"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = false", "led/spenta = true"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = true", "led/spenta = false"]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Tinta unita",
+   "azioni": [
+    "led/anim-tinta = true",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Tinta unita arancione",
+    "led/usa-colore = true",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Onda",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = true",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Onda arancione",
+    "led/usa-colore = true",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Respiro",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = true",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Respiro arancione",
+    "led/usa-colore = true",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Arcobaleno",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = true",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Arcobaleno",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Fuoco",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = true",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Fuoco",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Scia",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = true",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Scia arancione",
+    "led/usa-colore = true",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Scintille",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = true",
+    "led/anim-tramonto = false",
+    "led/descrizione = Scintille",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "striscia-led",
+   "elemento": "Animazione/Tramonto",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = true",
+    "led/descrizione = Tramonto",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "clima",
+   "elemento": "Nav/home",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "clima",
+   "elemento": "Nav/music",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "clima",
+   "elemento": "Nav/light",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "clima",
+   "elemento": "Nav/camera",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "clima",
+   "elemento": "Nav/routine",
+   "azioni": ["apre routine"]
+  },
+  {
+   "da": "clima",
+   "elemento": "Nav/settings",
+   "azioni": ["apre aggiungi-nodo"]
+  },
+  {
+   "da": "telecamera",
+   "elemento": "Nav/home",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "telecamera",
+   "elemento": "Nav/music",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "telecamera",
+   "elemento": "Nav/light",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "telecamera",
+   "elemento": "Nav/climate",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "telecamera",
+   "elemento": "Nav/routine",
+   "azioni": ["apre routine"]
+  },
+  {
+   "da": "telecamera",
+   "elemento": "Nav/settings",
+   "azioni": ["apre aggiungi-nodo"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Nav/home",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Nav/music",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Nav/light",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Nav/climate",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Nav/camera",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Nav/settings",
+   "azioni": ["apre aggiungi-nodo"]
+  },
+  {
+   "da": "routine",
+   "elemento": "Bottone/Salva routine",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "musica",
+   "elemento": "Nav/home",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "musica",
+   "elemento": "Nav/light",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "musica",
+   "elemento": "Nav/climate",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "musica",
+   "elemento": "Nav/camera",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "musica",
+   "elemento": "Nav/routine",
+   "azioni": ["apre routine"]
+  },
+  {
+   "da": "musica",
+   "elemento": "Nav/settings",
+   "azioni": ["apre aggiungi-nodo"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Nav/home",
+   "azioni": ["apre home"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Nav/music",
+   "azioni": ["apre musica"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Nav/light",
+   "azioni": ["apre striscia-led"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Nav/climate",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Nav/camera",
+   "azioni": ["apre telecamera"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Nav/routine",
+   "azioni": ["apre routine"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Bottone/Indietro",
+   "azioni": ["GO_BACK"]
+  },
+  {
+   "da": "aggiungi-nodo",
+   "elemento": "Bottone/Avanti",
+   "azioni": ["apre clima"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Striscia LED",
+   "azioni": ["apre app-striscia-led"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = false", "led/spenta = true"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = true", "led/spenta = false"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Ingresso",
+   "azioni": ["apre app-telecamera"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Routine rapide",
+   "azioni": ["apre app-routine"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Scheda/Luci",
+   "azioni": ["apre app-striscia-led"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Scheda/Telecamera",
+   "azioni": ["apre app-telecamera"]
+  },
+  {
+   "da": "app-casa",
+   "elemento": "Scheda/Routine",
+   "azioni": ["apre app-routine"]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = false", "led/spenta = true"]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Area clic",
+   "azioni": ["led/accesa = true", "led/spenta = false"]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Animazione/Onda",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = true",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Onda arancione",
+    "led/usa-colore = true",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Animazione/Arcobaleno",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = true",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Arcobaleno",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Animazione/Fuoco",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = true",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = false",
+    "led/descrizione = Fuoco",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Animazione/Tramonto",
+   "azioni": [
+    "led/anim-tinta = false",
+    "led/anim-onda = false",
+    "led/anim-respiro = false",
+    "led/anim-arcobaleno = false",
+    "led/anim-fuoco = false",
+    "led/anim-scia = false",
+    "led/anim-scintille = false",
+    "led/anim-tramonto = true",
+    "led/descrizione = Tramonto",
+    "led/usa-colore = false",
+    "led/accesa = true",
+    "led/spenta = false"
+   ]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Scheda/Casa",
+   "azioni": ["apre app-casa"]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Scheda/Telecamera",
+   "azioni": ["apre app-telecamera"]
+  },
+  {
+   "da": "app-striscia-led",
+   "elemento": "Scheda/Routine",
+   "azioni": ["apre app-routine"]
+  },
+  {
+   "da": "app-telecamera",
+   "elemento": "Scheda/Casa",
+   "azioni": ["apre app-casa"]
+  },
+  {
+   "da": "app-telecamera",
+   "elemento": "Scheda/Luci",
+   "azioni": ["apre app-striscia-led"]
+  },
+  {
+   "da": "app-telecamera",
+   "elemento": "Scheda/Routine",
+   "azioni": ["apre app-routine"]
+  },
+  {
+   "da": "app-routine",
+   "elemento": "Scheda/Casa",
+   "azioni": ["apre app-casa"]
+  },
+  {
+   "da": "app-routine",
+   "elemento": "Scheda/Luci",
+   "azioni": ["apre app-striscia-led"]
+  },
+  {
+   "da": "app-routine",
+   "elemento": "Scheda/Telecamera",
+   "azioni": ["apre app-telecamera"]
+  }
+ ],
+ "stato_striscia": [
+  {
+   "nome": "led/accesa",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": true
+   }
+  },
+  {
+   "nome": "led/spenta",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/descrizione",
+   "tipo": "STRING",
+   "valori": {
+    "Mode 1": "Onda arancione"
+   }
+  },
+  {
+   "nome": "led/anim-tinta",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/anim-onda",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": true
+   }
+  },
+  {
+   "nome": "led/anim-respiro",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/anim-arcobaleno",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/anim-fuoco",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/anim-scia",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/anim-scintille",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/anim-tramonto",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": false
+   }
+  },
+  {
+   "nome": "led/usa-colore",
+   "tipo": "BOOLEAN",
+   "valori": {
+    "Mode 1": true
+   }
+  }
+ ]
+}

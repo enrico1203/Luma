@@ -1,0 +1,686 @@
+{
+ "nome": "LUMA App – Telecamera (iPhone)",
+ "tipo": "FRAME",
+ "x": 0,
+ "y": 0,
+ "w": 393,
+ "h": 852,
+ "riempimento": ["color/bg"],
+ "raggio": 44,
+ "layout": {
+  "dir": "colonna",
+  "gap": 16,
+  "pad": [0, 20, 0, 20],
+  "principale": "MIN",
+  "trasversale": "MIN"
+ },
+ "figli": [
+  {
+   "nome": "Barra di stato",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 0,
+   "w": 353,
+   "h": 42,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [18, 14, 4, 14],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "17:30",
+     "tipo": "TEXT",
+     "x": 14,
+     "y": 18,
+     "w": 43,
+     "h": 20,
+     "riempimento": ["color/text"],
+     "testo": "17:30",
+     "font": "Plus Jakarta Sans Bold 16"
+    },
+    {
+     "nome": "Icon/wifi",
+     "tipo": "INSTANCE",
+     "x": 321,
+     "y": 19,
+     "w": 18,
+     "h": 18,
+     "componente": "Icon/wifi"
+    }
+   ]
+  },
+  {
+   "nome": "Testata",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 58,
+   "w": 353,
+   "h": 58,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [0, 0, 0, 0],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "Titolo",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 0,
+     "w": 127,
+     "h": 58,
+     "layout": {
+      "dir": "colonna",
+      "gap": 2,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Ingresso",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 127,
+       "h": 38,
+       "riempimento": ["color/text"],
+       "testo": "Ingresso",
+       "font": "Plus Jakarta Sans ExtraBold 30"
+      },
+      {
+       "nome": "Nodo 1 in linea",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 40,
+       "w": 94,
+       "h": 18,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Nodo 1 in linea",
+       "font": "Plus Jakarta Sans Medium 14"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Video in diretta",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 132,
+   "w": 353,
+   "h": 228,
+   "riempimento": ["immagine:immagini/telecamera-ingresso.jpg"],
+   "raggio": 24,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [14, 14, 14, 14],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "In diretta",
+     "tipo": "FRAME",
+     "x": 14,
+     "y": 14,
+     "w": 100,
+     "h": 32,
+     "riempimento": ["#121110@0.75"],
+     "raggio": 20,
+     "layout": {
+      "dir": "riga",
+      "gap": 8,
+      "pad": [8, 14, 8, 14],
+      "principale": "MIN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Ellipse",
+       "tipo": "ELLIPSE",
+       "x": 14,
+       "y": 12,
+       "w": 8,
+       "h": 8,
+       "riempimento": ["color/accent"]
+      },
+      {
+       "nome": "In diretta",
+       "tipo": "TEXT",
+       "x": 30,
+       "y": 8,
+       "w": 56,
+       "h": 16,
+       "riempimento": ["#FFFFFF"],
+       "testo": "In diretta",
+       "font": "Plus Jakarta Sans SemiBold 13"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Avvisi",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 376,
+   "w": 353,
+   "h": 72,
+   "riempimento": ["color/surface"],
+   "raggio": 24,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [16, 16, 16, 16],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "Testo",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 18,
+     "w": 172,
+     "h": 36,
+     "layout": {
+      "dir": "colonna",
+      "gap": 1,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Avvisami dei movimenti",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 172,
+       "h": 19,
+       "riempimento": ["color/text"],
+       "testo": "Avvisami dei movimenti",
+       "font": "Plus Jakarta Sans Bold 15"
+      },
+      {
+       "nome": "Notifica sul telefono",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 20,
+       "w": 125,
+       "h": 16,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Notifica sul telefono",
+       "font": "Plus Jakarta Sans Medium 13"
+      }
+     ]
+    },
+    {
+     "nome": "LUMA/Interruttore",
+     "tipo": "INSTANCE",
+     "x": 265,
+     "y": 16,
+     "w": 72,
+     "h": 40,
+     "riempimento": ["color/accent"],
+     "raggio": 20,
+     "componente": "LUMA/Interruttore / Stato=Acceso",
+     "figli": [
+      {
+       "nome": "Pomello",
+       "tipo": "ELLIPSE",
+       "x": 36,
+       "y": 4,
+       "w": 32,
+       "h": 32,
+       "riempimento": ["color/knob"]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Movimenti",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 464,
+   "w": 353,
+   "h": 282,
+   "riempimento": ["color/surface"],
+   "raggio": 24,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [18, 18, 18, 18],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Testata",
+     "tipo": "FRAME",
+     "x": 18,
+     "y": 18,
+     "w": 317,
+     "h": 25,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Movimenti",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 103,
+       "h": 25,
+       "riempimento": ["color/text"],
+       "testo": "Movimenti",
+       "font": "Plus Jakarta Sans Bold 20"
+      },
+      {
+       "nome": "3 oggi",
+       "tipo": "TEXT",
+       "x": 275,
+       "y": 3.5,
+       "w": 42,
+       "h": 18,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "3 oggi",
+       "font": "Plus Jakarta Sans Medium 14"
+      }
+     ]
+    },
+    {
+     "nome": "17:12",
+     "tipo": "FRAME",
+     "x": 18,
+     "y": 52.67,
+     "w": 176,
+     "h": 64,
+     "layout": {
+      "dir": "riga",
+      "gap": 14,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Miniatura",
+       "tipo": "RECTANGLE",
+       "x": 0,
+       "y": 0,
+       "w": 96,
+       "h": 64,
+       "riempimento": ["immagine:immagini/telecamera-ingresso.jpg"],
+       "raggio": 12
+      },
+      {
+       "nome": "Testo",
+       "tipo": "FRAME",
+       "x": 110,
+       "y": 13,
+       "w": 66,
+       "h": 38,
+       "layout": {
+        "dir": "colonna",
+        "gap": 2,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "17:12",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 0,
+         "w": 38,
+         "h": 20,
+         "riempimento": ["color/text"],
+         "testo": "17:12",
+         "font": "Plus Jakarta Sans Bold 16"
+        },
+        {
+         "nome": "12 secondi",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 22,
+         "w": 66,
+         "h": 16,
+         "riempimento": ["color/alpha/text-70"],
+         "testo": "12 secondi",
+         "font": "Plus Jakarta Sans Medium 13"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "17:04",
+     "tipo": "FRAME",
+     "x": 18,
+     "y": 126.33,
+     "w": 171,
+     "h": 64,
+     "layout": {
+      "dir": "riga",
+      "gap": 14,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Miniatura",
+       "tipo": "RECTANGLE",
+       "x": 0,
+       "y": 0,
+       "w": 96,
+       "h": 64,
+       "riempimento": ["immagine:immagini/telecamera-ingresso.jpg"],
+       "raggio": 12
+      },
+      {
+       "nome": "Testo",
+       "tipo": "FRAME",
+       "x": 110,
+       "y": 13,
+       "w": 61,
+       "h": 38,
+       "layout": {
+        "dir": "colonna",
+        "gap": 2,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "17:04",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 0,
+         "w": 44,
+         "h": 20,
+         "riempimento": ["color/text"],
+         "testo": "17:04",
+         "font": "Plus Jakarta Sans Bold 16"
+        },
+        {
+         "nome": "8 secondi",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 22,
+         "w": 61,
+         "h": 16,
+         "riempimento": ["color/alpha/text-70"],
+         "testo": "8 secondi",
+         "font": "Plus Jakarta Sans Medium 13"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "16:51",
+     "tipo": "FRAME",
+     "x": 18,
+     "y": 200,
+     "w": 176,
+     "h": 64,
+     "layout": {
+      "dir": "riga",
+      "gap": 14,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Miniatura",
+       "tipo": "RECTANGLE",
+       "x": 0,
+       "y": 0,
+       "w": 96,
+       "h": 64,
+       "riempimento": ["immagine:immagini/telecamera-ingresso.jpg"],
+       "raggio": 12
+      },
+      {
+       "nome": "Testo",
+       "tipo": "FRAME",
+       "x": 110,
+       "y": 13,
+       "w": 66,
+       "h": 38,
+       "layout": {
+        "dir": "colonna",
+        "gap": 2,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "16:51",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 0,
+         "w": 39,
+         "h": 20,
+         "riempimento": ["color/text"],
+         "testo": "16:51",
+         "font": "Plus Jakarta Sans Bold 16"
+        },
+        {
+         "nome": "21 secondi",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 22,
+         "w": 66,
+         "h": 16,
+         "riempimento": ["color/alpha/text-70"],
+         "testo": "21 secondi",
+         "font": "Plus Jakarta Sans Medium 13"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Barra schede",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 764,
+   "w": 353,
+   "h": 68,
+   "riempimento": ["color/surface"],
+   "raggio": 36,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [8, 10, 8, 10],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "effetti": [
+    {
+     "tipo": "DROP_SHADOW",
+     "raggio": 24,
+     "offset": [0, 6],
+     "colore": "#000000@0.12"
+    }
+   ],
+   "figli": [
+    {
+     "nome": "Scheda/Casa",
+     "tipo": "FRAME",
+     "x": 10,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/home",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/home"
+      },
+      {
+       "nome": "Casa",
+       "tipo": "TEXT",
+       "x": 26.5,
+       "y": 31.5,
+       "w": 27,
+       "h": 14,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Casa",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    },
+    {
+     "nome": "Scheda/Luci",
+     "tipo": "FRAME",
+     "x": 94.33,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/light",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/light"
+      },
+      {
+       "nome": "Luci",
+       "tipo": "TEXT",
+       "x": 29,
+       "y": 31.5,
+       "w": 22,
+       "h": 14,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Luci",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    },
+    {
+     "nome": "Scheda/Telecamera (attiva)",
+     "tipo": "FRAME",
+     "x": 178.67,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "riempimento": ["color/alpha/accent-18"],
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/camera",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/camera"
+      },
+      {
+       "nome": "Telecamera",
+       "tipo": "TEXT",
+       "x": 9,
+       "y": 31.5,
+       "w": 62,
+       "h": 14,
+       "riempimento": ["color/text"],
+       "testo": "Telecamera",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    },
+    {
+     "nome": "Scheda/Routine",
+     "tipo": "FRAME",
+     "x": 263,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/routine",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/routine"
+      },
+      {
+       "nome": "Routine",
+       "tipo": "TEXT",
+       "x": 19.5,
+       "y": 31.5,
+       "w": 41,
+       "h": 14,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Routine",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

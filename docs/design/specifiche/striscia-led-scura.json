@@ -1,0 +1,2402 @@
+{
+ "nome": "LUMA Hub – Luci, striscia LED (1024×600)",
+ "tipo": "FRAME",
+ "x": 0,
+ "y": 0,
+ "w": 1024,
+ "h": 600,
+ "riempimento": ["color/bg"],
+ "raggio": 24,
+ "layout": {
+  "dir": "riga",
+  "gap": 0,
+  "pad": [0, 0, 0, 0],
+  "principale": "MIN",
+  "trasversale": "MIN"
+ },
+ "figli": [
+  {
+   "nome": "Glow striscia",
+   "tipo": "ELLIPSE",
+   "x": 200,
+   "y": 70,
+   "w": 620,
+   "h": 220,
+   "riempimento": ["color/alpha/accent-40"],
+   "effetti": [
+    {
+     "tipo": "LAYER_BLUR",
+     "raggio": 150
+    }
+   ]
+  },
+  {
+   "nome": "Glow striscia",
+   "tipo": "ELLIPSE",
+   "x": 640,
+   "y": 90,
+   "w": 300,
+   "h": 200,
+   "riempimento": ["color/alpha/accent-red-25"],
+   "effetti": [
+    {
+     "tipo": "LAYER_BLUR",
+     "raggio": 150
+    }
+   ]
+  },
+  {
+   "nome": "Glow striscia",
+   "tipo": "ELLIPSE",
+   "x": 720,
+   "y": -120,
+   "w": 320,
+   "h": 320,
+   "riempimento": ["color/alpha/accent-yellow-10"],
+   "effetti": [
+    {
+     "tipo": "LAYER_BLUR",
+     "raggio": 150
+    }
+   ]
+  },
+  {
+   "nome": "Nav rail",
+   "tipo": "FRAME",
+   "x": 0,
+   "y": 0,
+   "w": 84,
+   "h": 600,
+   "riempimento": ["color/alpha/surface-70"],
+   "layout": {
+    "dir": "colonna",
+    "gap": 10,
+    "pad": [22, 0, 22, 0],
+    "principale": "MIN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "LUMA",
+     "tipo": "TEXT",
+     "x": 16.5,
+     "y": 22,
+     "w": 51,
+     "h": 19,
+     "riempimento": ["color/accent"],
+     "testo": "LUMA",
+     "font": "Aboreto Regular 16"
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": 41.5,
+     "y": 51,
+     "w": 1,
+     "h": 18,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/home",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 79,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/home",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/home"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/music",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 141,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/music",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/music"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/light (attivo)",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 203,
+     "w": 52,
+     "h": 52,
+     "riempimento": ["color/alpha/accent-18"],
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/light",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/light"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/climate",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 265,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/climate",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/climate"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/camera",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 327,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/camera",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/camera"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/routine",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 389,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/routine",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/routine"
+      }
+     ]
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": -8,
+     "y": 451,
+     "w": 100,
+     "h": 65,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/settings",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 526,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/settings",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/settings"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Contenuto",
+   "tipo": "FRAME",
+   "x": 84,
+   "y": 0,
+   "w": 940,
+   "h": 600,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [24, 36, 24, 36],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Top bar",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 24,
+     "w": 868,
+     "h": 32,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Chip dispositivo",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 136,
+       "h": 32,
+       "riempimento": ["color/alpha/text-8"],
+       "raggio": 999,
+       "layout": {
+        "dir": "riga",
+        "gap": 8,
+        "pad": [8, 14, 8, 12],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Icon/light",
+         "tipo": "INSTANCE",
+         "x": 12,
+         "y": 8,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/light"
+        },
+        {
+         "nome": "ESP32 in linea",
+         "tipo": "TEXT",
+         "x": 36,
+         "y": 8,
+         "w": 86,
+         "h": 16,
+         "riempimento": ["color/alpha/text-85"],
+         "testo": "ESP32 in linea",
+         "font": "Plus Jakarta Sans SemiBold 13"
+        }
+       ]
+      },
+      {
+       "nome": "Stato",
+       "tipo": "FRAME",
+       "x": 676,
+       "y": 6.5,
+       "w": 192,
+       "h": 19,
+       "layout": {
+        "dir": "riga",
+        "gap": 18,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Meteo",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 1.5,
+         "w": 100,
+         "h": 16,
+         "layout": {
+          "dir": "riga",
+          "gap": 6,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Icon/sun",
+           "tipo": "INSTANCE",
+           "x": 0,
+           "y": 0,
+           "w": 16,
+           "h": 16,
+           "componente": "Icon/sun"
+          },
+          {
+           "nome": "8° Codroipo",
+           "tipo": "TEXT",
+           "x": 22,
+           "y": 0,
+           "w": 78,
+           "h": 16,
+           "riempimento": ["color/alpha/text-70"],
+           "testo": "8° Codroipo",
+           "font": "Plus Jakarta Sans Medium 13"
+          }
+         ]
+        },
+        {
+         "nome": "Icon/wifi",
+         "tipo": "INSTANCE",
+         "x": 118,
+         "y": 1.5,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/wifi"
+        },
+        {
+         "nome": "17:30",
+         "tipo": "TEXT",
+         "x": 152,
+         "y": 0,
+         "w": 40,
+         "h": 19,
+         "riempimento": ["color/text"],
+         "testo": "17:30",
+         "font": "Plus Jakarta Sans Bold 15"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "Striscia LED",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 56,
+     "w": 868,
+     "h": 520,
+     "layout": {
+      "dir": "colonna",
+      "gap": 20,
+      "pad": [20, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Testata",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 20,
+       "w": 868,
+       "h": 64,
+       "layout": {
+        "dir": "riga",
+        "gap": 0,
+        "pad": [0, 0, 0, 0],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Titolo",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 224,
+         "h": 64,
+         "layout": {
+          "dir": "colonna",
+          "gap": 2,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Striscia LED",
+           "tipo": "TEXT",
+           "x": 0,
+           "y": 0,
+           "w": 196,
+           "h": 43,
+           "riempimento": ["color/text"],
+           "testo": "Striscia LED",
+           "font": "Plus Jakarta Sans ExtraBold 34"
+          },
+          {
+           "nome": "Onda arancione, segue il suono",
+           "tipo": "TEXT",
+           "x": 0,
+           "y": 45,
+           "w": 224,
+           "h": 19,
+           "riempimento": ["color/alpha/text-70"],
+           "testo": "Onda arancione, segue il suono",
+           "font": "Plus Jakarta Sans Medium 15"
+          }
+         ]
+        },
+        {
+         "nome": "Accensione",
+         "tipo": "INSTANCE",
+         "x": 796,
+         "y": 12,
+         "w": 72,
+         "h": 40,
+         "riempimento": ["color/accent"],
+         "raggio": 20,
+         "componente": "LUMA/Interruttore / Stato=Acceso",
+         "figli": [
+          {
+           "nome": "Pomello",
+           "tipo": "ELLIPSE",
+           "x": 36,
+           "y": 4,
+           "w": 32,
+           "h": 32,
+           "riempimento": ["color/knob"]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nome": "Anteprima striscia",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 104,
+       "w": 868,
+       "h": 54,
+       "riempimento": ["color/alpha/surface-70"],
+       "bordo": ["color/alpha/text-10"],
+       "spessore": 1,
+       "raggio": 999,
+       "layout": {
+        "dir": "riga",
+        "gap": 0,
+        "pad": [18, 22, 18, 22],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "LED 1",
+         "tipo": "ELLIPSE",
+         "x": 23,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8309@0.22"]
+        },
+        {
+         "nome": "LED 2",
+         "tipo": "ELLIPSE",
+         "x": 52.85,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8006@0.15"]
+        },
+        {
+         "nome": "LED 3",
+         "tipo": "ELLIPSE",
+         "x": 82.7,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8006@0.14"]
+        },
+        {
+         "nome": "LED 4",
+         "tipo": "ELLIPSE",
+         "x": 112.56,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8006@0.15"]
+        },
+        {
+         "nome": "LED 5",
+         "tipo": "ELLIPSE",
+         "x": 142.41,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8309@0.22"]
+        },
+        {
+         "nome": "LED 6",
+         "tipo": "ELLIPSE",
+         "x": 172.26,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF890F@0.37"]
+        },
+        {
+         "nome": "LED 7",
+         "tipo": "ELLIPSE",
+         "x": 202.11,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF9117@0.57"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.46"
+          }
+         ]
+        },
+        {
+         "nome": "LED 8",
+         "tipo": "ELLIPSE",
+         "x": 231.96,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF991F@0.78"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.63"
+          }
+         ]
+        },
+        {
+         "nome": "LED 9",
+         "tipo": "ELLIPSE",
+         "x": 261.81,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FFA026@0.94"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.75"
+          }
+         ]
+        },
+        {
+         "nome": "LED 10",
+         "tipo": "ELLIPSE",
+         "x": 291.67,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FFA228"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.8"
+          }
+         ]
+        },
+        {
+         "nome": "LED 11",
+         "tipo": "ELLIPSE",
+         "x": 321.52,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FFA026@0.94"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.75"
+          }
+         ]
+        },
+        {
+         "nome": "LED 12",
+         "tipo": "ELLIPSE",
+         "x": 351.37,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF991F@0.78"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.63"
+          }
+         ]
+        },
+        {
+         "nome": "LED 13",
+         "tipo": "ELLIPSE",
+         "x": 381.22,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF9117@0.57"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.46"
+          }
+         ]
+        },
+        {
+         "nome": "LED 14",
+         "tipo": "ELLIPSE",
+         "x": 411.07,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF890F@0.37"]
+        },
+        {
+         "nome": "LED 15",
+         "tipo": "ELLIPSE",
+         "x": 440.93,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8309@0.22"]
+        },
+        {
+         "nome": "LED 16",
+         "tipo": "ELLIPSE",
+         "x": 470.78,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8006@0.15"]
+        },
+        {
+         "nome": "LED 17",
+         "tipo": "ELLIPSE",
+         "x": 500.63,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8006@0.14"]
+        },
+        {
+         "nome": "LED 18",
+         "tipo": "ELLIPSE",
+         "x": 530.48,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8006@0.15"]
+        },
+        {
+         "nome": "LED 19",
+         "tipo": "ELLIPSE",
+         "x": 560.33,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF8309@0.22"]
+        },
+        {
+         "nome": "LED 20",
+         "tipo": "ELLIPSE",
+         "x": 590.19,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF890F@0.37"]
+        },
+        {
+         "nome": "LED 21",
+         "tipo": "ELLIPSE",
+         "x": 620.04,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF9117@0.57"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.46"
+          }
+         ]
+        },
+        {
+         "nome": "LED 22",
+         "tipo": "ELLIPSE",
+         "x": 649.89,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF991F@0.78"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.63"
+          }
+         ]
+        },
+        {
+         "nome": "LED 23",
+         "tipo": "ELLIPSE",
+         "x": 679.74,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FFA026@0.94"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.75"
+          }
+         ]
+        },
+        {
+         "nome": "LED 24",
+         "tipo": "ELLIPSE",
+         "x": 709.59,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FFA228"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.8"
+          }
+         ]
+        },
+        {
+         "nome": "LED 25",
+         "tipo": "ELLIPSE",
+         "x": 739.44,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FFA026@0.94"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.75"
+          }
+         ]
+        },
+        {
+         "nome": "LED 26",
+         "tipo": "ELLIPSE",
+         "x": 769.3,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF991F@0.78"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.63"
+          }
+         ]
+        },
+        {
+         "nome": "LED 27",
+         "tipo": "ELLIPSE",
+         "x": 799.15,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF9117@0.57"],
+         "effetti": [
+          {
+           "tipo": "DROP_SHADOW",
+           "raggio": 16,
+           "offset": [0, 0],
+           "colore": "#FF7A00@0.46"
+          }
+         ]
+        },
+        {
+         "nome": "LED 28",
+         "tipo": "ELLIPSE",
+         "x": 829,
+         "y": 19,
+         "w": 16,
+         "h": 16,
+         "riempimento": ["#FF890F@0.37"]
+        }
+       ]
+      },
+      {
+       "nome": "Pannelli",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 178,
+       "w": 868,
+       "h": 319,
+       "layout": {
+        "dir": "riga",
+        "gap": 32,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "Animazioni",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 524,
+         "h": 319,
+         "layout": {
+          "dir": "colonna",
+          "gap": 12,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Animazioni",
+           "tipo": "TEXT",
+           "x": 0,
+           "y": 0,
+           "w": 80,
+           "h": 19,
+           "riempimento": ["color/text"],
+           "testo": "Animazioni",
+           "font": "Plus Jakarta Sans Bold 15"
+          },
+          {
+           "nome": "Riga 1",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 31,
+           "w": 524,
+           "h": 138,
+           "layout": {
+            "dir": "riga",
+            "gap": 12,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Animazione/Tinta unita",
+             "tipo": "INSTANCE",
+             "x": 0,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 69,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Tinta unita",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Animazione/Onda (attiva)",
+             "tipo": "INSTANCE",
+             "x": 134,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/alpha/accent-18"],
+             "bordo": ["color/accent"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.25"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.6"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.6"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.25"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.6"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 38,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Onda",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Animazione/Respiro",
+             "tipo": "INSTANCE",
+             "x": 268,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.2"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.45"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.75"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.75"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.45"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.2"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 52,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Respiro",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Animazione/Arcobaleno",
+             "tipo": "INSTANCE",
+             "x": 402,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF0000"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFBF00"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#80FF00"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#00FF80"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#00AAFF"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#2B00FF"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF00D4"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 80,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Arcobaleno",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Riga 2",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 181,
+           "w": 524,
+           "h": 138,
+           "layout": {
+            "dir": "riga",
+            "gap": 12,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Animazione/Fuoco",
+             "tipo": "INSTANCE",
+             "x": 0,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF3C00"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF9614"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF5A00"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFC83C"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF4600"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFA01E"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#E62800"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 44,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Fuoco",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Animazione/Scia",
+             "tipo": "INSTANCE",
+             "x": 134,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.08"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.08"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.2"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.4"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.65"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF7A00@0.08"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 30,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Scia",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Animazione/Scintille",
+             "tipo": "INSTANCE",
+             "x": 268,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC@0.12"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC@0.12"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC@0.12"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC@0.9"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC@0.12"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFF0DC"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 54,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Scintille",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Animazione/Tramonto",
+             "tipo": "INSTANCE",
+             "x": 402,
+             "y": 0,
+             "w": 122,
+             "h": 138,
+             "riempimento": ["color/surface-2"],
+             "bordo": ["color/alpha/text-10"],
+             "spessore": 2,
+             "raggio": 20,
+             "layout": {
+              "dir": "colonna",
+              "gap": 0,
+              "pad": [16, 14, 16, 14],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "componente": "LUMA/Tile animazione / Attiva=false",
+             "figli": [
+              {
+               "nome": "Anteprima LED",
+               "tipo": "FRAME",
+               "x": 16,
+               "y": 18,
+               "w": 93,
+               "h": 29,
+               "layout": {
+                "dir": "riga",
+                "gap": 5,
+                "pad": [10, 0, 10, 0],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "LED 1",
+                 "tipo": "ELLIPSE",
+                 "x": 0,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FFBE3C"]
+                },
+                {
+                 "nome": "LED 2",
+                 "tipo": "ELLIPSE",
+                 "x": 14,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF9628"]
+                },
+                {
+                 "nome": "LED 3",
+                 "tipo": "ELLIPSE",
+                 "x": 28,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#FF6E28"]
+                },
+                {
+                 "nome": "LED 4",
+                 "tipo": "ELLIPSE",
+                 "x": 42,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#F55046"]
+                },
+                {
+                 "nome": "LED 5",
+                 "tipo": "ELLIPSE",
+                 "x": 56,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#D73C6E"]
+                },
+                {
+                 "nome": "LED 6",
+                 "tipo": "ELLIPSE",
+                 "x": 70,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#A03C96"]
+                },
+                {
+                 "nome": "LED 7",
+                 "tipo": "ELLIPSE",
+                 "x": 84,
+                 "y": 10,
+                 "w": 9,
+                 "h": 9,
+                 "riempimento": ["#643CAA"]
+                }
+               ]
+              },
+              {
+               "nome": "Nome",
+               "tipo": "TEXT",
+               "x": 16,
+               "y": 102,
+               "w": 65,
+               "h": 18,
+               "riempimento": ["color/text"],
+               "testo": "Tramonto",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "Regolazioni",
+         "tipo": "FRAME",
+         "x": 556,
+         "y": 0,
+         "w": 312,
+         "h": 319,
+         "layout": {
+          "dir": "colonna",
+          "gap": 20,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Colore",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 0,
+           "w": 312,
+           "h": 75,
+           "layout": {
+            "dir": "colonna",
+            "gap": 12,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Colore",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 50,
+             "h": 19,
+             "riempimento": ["color/text"],
+             "testo": "Colore",
+             "font": "Plus Jakarta Sans Bold 15"
+            },
+            {
+             "nome": "Campioni",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 31,
+             "w": 312,
+             "h": 44,
+             "layout": {
+              "dir": "riga",
+              "gap": 0,
+              "pad": [0, 0, 0, 0],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Colore/Arancione (attivo)",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 0,
+               "w": 44,
+               "h": 44,
+               "bordo": ["color/text"],
+               "spessore": 2.5,
+               "raggio": 22,
+               "figli": [
+                {
+                 "nome": "Ellipse",
+                 "tipo": "ELLIPSE",
+                 "x": 6,
+                 "y": 6,
+                 "w": 32,
+                 "h": 32,
+                 "riempimento": ["#FF7A00"]
+                }
+               ]
+              },
+              {
+               "nome": "Colore/Bianco caldo",
+               "tipo": "FRAME",
+               "x": 53.6,
+               "y": 0,
+               "w": 44,
+               "h": 44,
+               "raggio": 22,
+               "figli": [
+                {
+                 "nome": "Ellipse",
+                 "tipo": "ELLIPSE",
+                 "x": 2,
+                 "y": 2,
+                 "w": 40,
+                 "h": 40,
+                 "riempimento": ["#FFD6AA"]
+                }
+               ]
+              },
+              {
+               "nome": "Colore/Rosso",
+               "tipo": "FRAME",
+               "x": 107.2,
+               "y": 0,
+               "w": 44,
+               "h": 44,
+               "raggio": 22,
+               "figli": [
+                {
+                 "nome": "Ellipse",
+                 "tipo": "ELLIPSE",
+                 "x": 2,
+                 "y": 2,
+                 "w": 40,
+                 "h": 40,
+                 "riempimento": ["#FF2D2D"]
+                }
+               ]
+              },
+              {
+               "nome": "Colore/Verde",
+               "tipo": "FRAME",
+               "x": 160.8,
+               "y": 0,
+               "w": 44,
+               "h": 44,
+               "raggio": 22,
+               "figli": [
+                {
+                 "nome": "Ellipse",
+                 "tipo": "ELLIPSE",
+                 "x": 2,
+                 "y": 2,
+                 "w": 40,
+                 "h": 40,
+                 "riempimento": ["#32CD6E"]
+                }
+               ]
+              },
+              {
+               "nome": "Colore/Blu",
+               "tipo": "FRAME",
+               "x": 214.4,
+               "y": 0,
+               "w": 44,
+               "h": 44,
+               "raggio": 22,
+               "figli": [
+                {
+                 "nome": "Ellipse",
+                 "tipo": "ELLIPSE",
+                 "x": 2,
+                 "y": 2,
+                 "w": 40,
+                 "h": 40,
+                 "riempimento": ["#2D78FF"]
+                }
+               ]
+              },
+              {
+               "nome": "Colore/Viola",
+               "tipo": "FRAME",
+               "x": 268,
+               "y": 0,
+               "w": 44,
+               "h": 44,
+               "raggio": 22,
+               "figli": [
+                {
+                 "nome": "Ellipse",
+                 "tipo": "ELLIPSE",
+                 "x": 2,
+                 "y": 2,
+                 "w": 40,
+                 "h": 40,
+                 "riempimento": ["#A550FF"]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Luminosità",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 95,
+           "w": 312,
+           "h": 75,
+           "layout": {
+            "dir": "colonna",
+            "gap": 12,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Etichetta",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 312,
+             "h": 19,
+             "layout": {
+              "dir": "riga",
+              "gap": 0,
+              "pad": [0, 0, 0, 0],
+              "principale": "SPACE_BETWEEN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Luminosità",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 80,
+               "h": 19,
+               "riempimento": ["color/text"],
+               "testo": "Luminosità",
+               "font": "Plus Jakarta Sans Bold 15"
+              },
+              {
+               "nome": "70%",
+               "tipo": "TEXT",
+               "x": 277,
+               "y": 0,
+               "w": 35,
+               "h": 19,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "70%",
+               "font": "Plus Jakarta Sans SemiBold 15"
+              }
+             ]
+            },
+            {
+             "nome": "Slider luminosità",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 31,
+             "w": 312,
+             "h": 44,
+             "riempimento": ["color/surface-3"],
+             "raggio": 16,
+             "figli": [
+              {
+               "nome": "Livello",
+               "tipo": "RECTANGLE",
+               "x": 0,
+               "y": 0,
+               "w": 218.4,
+               "h": 44,
+               "riempimento": ["color/accent"]
+              },
+              {
+               "nome": "Presa",
+               "tipo": "RECTANGLE",
+               "x": 204.4,
+               "y": 12,
+               "w": 4,
+               "h": 20,
+               "riempimento": ["color/knob"],
+               "raggio": 2
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Segui il suono",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 190,
+           "w": 312,
+           "h": 129,
+           "riempimento": ["color/surface-2"],
+           "raggio": 20,
+           "layout": {
+            "dir": "riga",
+            "gap": 12,
+            "pad": [18, 18, 18, 18],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Testo",
+             "tipo": "FRAME",
+             "x": 18,
+             "y": 35,
+             "w": 116,
+             "h": 59,
+             "layout": {
+              "dir": "colonna",
+              "gap": 10,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Segui il suono",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 100,
+               "h": 19,
+               "riempimento": ["color/text"],
+               "testo": "Segui il suono",
+               "font": "Plus Jakarta Sans Bold 15"
+              },
+              {
+               "nome": "Livello audio",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 29,
+               "w": 116,
+               "h": 30,
+               "layout": {
+                "dir": "riga",
+                "gap": 4,
+                "pad": [0, 0, 0, 0],
+                "principale": "MIN",
+                "trasversale": "MAX"
+               },
+               "figli": [
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 0,
+                 "y": 22,
+                 "w": 6,
+                 "h": 8,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 10,
+                 "y": 16,
+                 "w": 6,
+                 "h": 14,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 20,
+                 "y": 8,
+                 "w": 6,
+                 "h": 22,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 30,
+                 "y": 13,
+                 "w": 6,
+                 "h": 17,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 40,
+                 "y": 4,
+                 "w": 6,
+                 "h": 26,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 50,
+                 "y": 0,
+                 "w": 6,
+                 "h": 30,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 60,
+                 "y": 10,
+                 "w": 6,
+                 "h": 20,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 70,
+                 "y": 6,
+                 "w": 6,
+                 "h": 24,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 80,
+                 "y": 17,
+                 "w": 6,
+                 "h": 13,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 90,
+                 "y": 12,
+                 "w": 6,
+                 "h": 18,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 100,
+                 "y": 20,
+                 "w": 6,
+                 "h": 10,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                },
+                {
+                 "nome": "Banda",
+                 "tipo": "RECTANGLE",
+                 "x": 110,
+                 "y": 24,
+                 "w": 6,
+                 "h": 6,
+                 "riempimento": ["color/accent-light"],
+                 "raggio": 3
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "nome": "Suono attivo",
+             "tipo": "INSTANCE",
+             "x": 222,
+             "y": 44.5,
+             "w": 72,
+             "h": 40,
+             "riempimento": ["color/accent"],
+             "raggio": 20,
+             "componente": "LUMA/Interruttore / Stato=Acceso",
+             "figli": [
+              {
+               "nome": "Pomello",
+               "tipo": "ELLIPSE",
+               "x": 36,
+               "y": 4,
+               "w": 32,
+               "h": 32,
+               "riempimento": ["color/knob"]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

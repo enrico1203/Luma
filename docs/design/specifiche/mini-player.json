@@ -1,0 +1,248 @@
+{
+ "nome": "LUMA/Mini player",
+ "tipo": "COMPONENT",
+ "x": 0,
+ "y": 0,
+ "w": 860,
+ "h": 80,
+ "riempimento": ["color/alpha/surface-92"],
+ "bordo": ["color/alpha/text-8"],
+ "spessore": 1,
+ "raggio": 22,
+ "layout": {
+  "dir": "riga",
+  "gap": 16,
+  "pad": [12, 16, 12, 12],
+  "principale": "MIN",
+  "trasversale": "CENTER"
+ },
+ "effetti": [
+  {
+   "tipo": "DROP_SHADOW",
+   "raggio": 32,
+   "offset": [0, 12],
+   "colore": "#000000@0.45"
+  },
+  {
+   "tipo": "BACKGROUND_BLUR",
+   "raggio": 24
+  }
+ ],
+ "figli": [
+  {
+   "nome": "Copertina",
+   "tipo": "FRAME",
+   "x": 13,
+   "y": 12,
+   "w": 56,
+   "h": 56,
+   "riempimento": ["GRADIENT_LINEAR:#FFB021@1 0, #F57A00@1 0.5, #8C260D@1 1"],
+   "raggio": 14,
+   "figli": []
+  },
+  {
+   "nome": "Meta",
+   "tipo": "FRAME",
+   "x": 85,
+   "y": 20.5,
+   "w": 574,
+   "h": 39,
+   "layout": {
+    "dir": "colonna",
+    "gap": 2,
+    "pad": [0, 0, 0, 0],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Luci di Novembre",
+     "tipo": "TEXT",
+     "x": 0,
+     "y": 0,
+     "w": 143,
+     "h": 21,
+     "riempimento": ["color/text"],
+     "testo": "Luci di Novembre",
+     "font": "Plus Jakarta Sans Bold 17"
+    },
+    {
+     "nome": "Sotto",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 23,
+     "w": 162,
+     "h": 16,
+     "layout": {
+      "dir": "riga",
+      "gap": 6,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Nova Riva",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 61,
+       "h": 16,
+       "riempimento": ["color/alpha/text-60"],
+       "testo": "Nova Riva",
+       "font": "Plus Jakarta Sans Medium 13"
+      },
+      {
+       "nome": "·",
+       "tipo": "TEXT",
+       "x": 67,
+       "y": 0,
+       "w": 5,
+       "h": 16,
+       "riempimento": ["color/alpha/text-40"],
+       "testo": "·",
+       "font": "Plus Jakarta Sans Medium 13"
+      },
+      {
+       "nome": "Icon/speaker",
+       "tipo": "INSTANCE",
+       "x": 78,
+       "y": 1.5,
+       "w": 13,
+       "h": 13,
+       "componente": "Icon/speaker"
+      },
+      {
+       "nome": "LUMA Hub",
+       "tipo": "TEXT",
+       "x": 97,
+       "y": 0,
+       "w": 65,
+       "h": 16,
+       "riempimento": ["color/accent"],
+       "testo": "LUMA Hub",
+       "font": "Plus Jakarta Sans SemiBold 13"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Controlli",
+   "tipo": "FRAME",
+   "x": 675,
+   "y": 12,
+   "w": 168,
+   "h": 56,
+   "layout": {
+    "dir": "riga",
+    "gap": 8,
+    "pad": [0, 0, 0, 0],
+    "principale": "MIN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "Btn/prev",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 4,
+     "w": 48,
+     "h": 48,
+     "raggio": 24,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/prev",
+       "tipo": "INSTANCE",
+       "x": 13,
+       "y": 13,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/prev"
+      }
+     ]
+    },
+    {
+     "nome": "Btn/pause",
+     "tipo": "FRAME",
+     "x": 56,
+     "y": 0,
+     "w": 56,
+     "h": 56,
+     "riempimento": ["color/accent"],
+     "raggio": 28,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/pause",
+       "tipo": "INSTANCE",
+       "x": 16,
+       "y": 16,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/pause"
+      }
+     ]
+    },
+    {
+     "nome": "Btn/next",
+     "tipo": "FRAME",
+     "x": 120,
+     "y": 4,
+     "w": 48,
+     "h": 48,
+     "raggio": 24,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/next",
+       "tipo": "INSTANCE",
+       "x": 13,
+       "y": 13,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/next"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Avanzamento",
+   "tipo": "RECTANGLE",
+   "x": 0,
+   "y": 77,
+   "w": 860,
+   "h": 3,
+   "riempimento": ["color/alpha/text-10"]
+  },
+  {
+   "nome": "Avanzamento (pieno)",
+   "tipo": "RECTANGLE",
+   "x": 0,
+   "y": 77,
+   "w": 361,
+   "h": 3,
+   "riempimento": ["color/accent"]
+  }
+ ]
+}

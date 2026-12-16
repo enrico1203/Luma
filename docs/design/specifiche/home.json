@@ -1,0 +1,1405 @@
+{
+ "nome": "LUMA Hub – Home (1024×600)",
+ "tipo": "FRAME",
+ "x": 0,
+ "y": 0,
+ "w": 1024,
+ "h": 600,
+ "riempimento": ["color/bg"],
+ "raggio": 24,
+ "layout": {
+  "dir": "riga",
+  "gap": 0,
+  "pad": [0, 0, 0, 0],
+  "principale": "MIN",
+  "trasversale": "MIN"
+ },
+ "figli": [
+  {
+   "nome": "Nav rail",
+   "tipo": "FRAME",
+   "x": 0,
+   "y": 0,
+   "w": 84,
+   "h": 600,
+   "riempimento": ["color/alpha/surface-70"],
+   "layout": {
+    "dir": "colonna",
+    "gap": 10,
+    "pad": [22, 0, 22, 0],
+    "principale": "MIN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "LUMA",
+     "tipo": "TEXT",
+     "x": 16.5,
+     "y": 22,
+     "w": 51,
+     "h": 19,
+     "riempimento": ["color/accent"],
+     "testo": "LUMA",
+     "font": "Aboreto Regular 16"
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": 41.5,
+     "y": 51,
+     "w": 1,
+     "h": 18,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/home (attivo)",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 79,
+     "w": 52,
+     "h": 52,
+     "riempimento": ["color/alpha/accent-18"],
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/home",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/home"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/music",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 141,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/music",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/music"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/light",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 203,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/light",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/light"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/climate",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 265,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/climate",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/climate"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/camera",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 327,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/camera",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/camera"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/routine",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 389,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/routine",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/routine"
+      }
+     ]
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": -8,
+     "y": 451,
+     "w": 100,
+     "h": 65,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/settings",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 526,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/settings",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/settings"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Contenuto",
+   "tipo": "FRAME",
+   "x": 84,
+   "y": 0,
+   "w": 940,
+   "h": 600,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [24, 36, 24, 36],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Top bar",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 24,
+     "w": 868,
+     "h": 32,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Chip dispositivo",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 170,
+       "h": 32,
+       "riempimento": ["color/alpha/text-8"],
+       "raggio": 999,
+       "layout": {
+        "dir": "riga",
+        "gap": 8,
+        "pad": [8, 14, 8, 12],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Icon/speaker",
+         "tipo": "INSTANCE",
+         "x": 12,
+         "y": 8,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/speaker"
+        },
+        {
+         "nome": "3 dispositivi in linea",
+         "tipo": "TEXT",
+         "x": 36,
+         "y": 8,
+         "w": 120,
+         "h": 16,
+         "riempimento": ["color/alpha/text-85"],
+         "testo": "3 dispositivi in linea",
+         "font": "Plus Jakarta Sans SemiBold 13"
+        }
+       ]
+      },
+      {
+       "nome": "Stato",
+       "tipo": "FRAME",
+       "x": 676,
+       "y": 6.5,
+       "w": 192,
+       "h": 19,
+       "layout": {
+        "dir": "riga",
+        "gap": 18,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Meteo",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 1.5,
+         "w": 100,
+         "h": 16,
+         "layout": {
+          "dir": "riga",
+          "gap": 6,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Icon/sun",
+           "tipo": "INSTANCE",
+           "x": 0,
+           "y": 0,
+           "w": 16,
+           "h": 16,
+           "componente": "Icon/sun"
+          },
+          {
+           "nome": "8° Codroipo",
+           "tipo": "TEXT",
+           "x": 22,
+           "y": 0,
+           "w": 78,
+           "h": 16,
+           "riempimento": ["color/alpha/text-70"],
+           "testo": "8° Codroipo",
+           "font": "Plus Jakarta Sans Medium 13"
+          }
+         ]
+        },
+        {
+         "nome": "Icon/wifi",
+         "tipo": "INSTANCE",
+         "x": 118,
+         "y": 1.5,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/wifi"
+        },
+        {
+         "nome": "17:30",
+         "tipo": "TEXT",
+         "x": 152,
+         "y": 0,
+         "w": 40,
+         "h": 19,
+         "riempimento": ["color/text"],
+         "testo": "17:30",
+         "font": "Plus Jakarta Sans Bold 15"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "Contenuto schermata",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 56,
+     "w": 868,
+     "h": 520,
+     "layout": {
+      "dir": "colonna",
+      "gap": 16,
+      "pad": [20, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Riga 1",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 20,
+       "w": 868,
+       "h": 230,
+       "layout": {
+        "dir": "riga",
+        "gap": 16,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "Striscia LED",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 400,
+         "h": 230,
+         "riempimento": ["immagine:immagini/parete-spenta.jpg"],
+         "raggio": 24,
+         "layout": {
+          "dir": "riga",
+          "gap": 0,
+          "pad": [20, 20, 20, 20],
+          "principale": "SPACE_BETWEEN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Luce accesa",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 0,
+           "w": 400,
+           "h": 230,
+           "variabili": {
+            "visibile": "led/accesa"
+           },
+           "figli": [
+            {
+             "nome": "Luce/tinta",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-tinta.jpg"],
+             "variabili": {
+              "visibile": "led/anim-tinta"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/onda",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "riempimento": ["immagine:immagini/parete-onda.jpg"],
+             "variabili": {
+              "visibile": "led/anim-onda"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/respiro",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-respiro.jpg"],
+             "variabili": {
+              "visibile": "led/anim-respiro"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/arcobaleno",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-arcobaleno.jpg"],
+             "variabili": {
+              "visibile": "led/anim-arcobaleno"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/fuoco",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-fuoco.jpg"],
+             "variabili": {
+              "visibile": "led/anim-fuoco"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/scia",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-scia.jpg"],
+             "variabili": {
+              "visibile": "led/anim-scia"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/scintille",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-scintille.jpg"],
+             "variabili": {
+              "visibile": "led/anim-scintille"
+             },
+             "figli": []
+            },
+            {
+             "nome": "Luce/tramonto",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 400,
+             "h": 230,
+             "nascosto": true,
+             "riempimento": ["immagine:immagini/parete-tramonto.jpg"],
+             "variabili": {
+              "visibile": "led/anim-tramonto"
+             },
+             "figli": []
+            }
+           ]
+          },
+          {
+           "nome": "Testo",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 20,
+           "w": 126,
+           "h": 48,
+           "layout": {
+            "dir": "colonna",
+            "gap": 2,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Striscia LED",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 126,
+             "h": 28,
+             "riempimento": ["color/text"],
+             "testo": "Striscia LED",
+             "font": "Plus Jakarta Sans Bold 22"
+            },
+            {
+             "nome": "Animazione in corso",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 30,
+             "w": 108,
+             "h": 18,
+             "riempimento": ["color/alpha/text-85"],
+             "testo": "Onda arancione",
+             "font": "Plus Jakarta Sans Medium 14",
+             "variabili": {
+              "visibile": "led/accesa",
+              "testo": "led/descrizione"
+             }
+            },
+            {
+             "nome": "Spenta",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 50,
+             "w": 49,
+             "h": 18,
+             "nascosto": true,
+             "riempimento": ["color/alpha/text-85"],
+             "testo": "Spenta",
+             "font": "Plus Jakarta Sans Medium 14",
+             "variabili": {
+              "visibile": "led/spenta"
+             }
+            }
+           ]
+          },
+          {
+           "nome": "Interruttore striscia",
+           "tipo": "FRAME",
+           "x": 308,
+           "y": 20,
+           "w": 72,
+           "h": 40,
+           "figli": [
+            {
+             "nome": "Accesa",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 72,
+             "h": 40,
+             "variabili": {
+              "visibile": "led/accesa"
+             },
+             "figli": [
+              {
+               "nome": "LUMA/Interruttore",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 72,
+               "h": 40,
+               "riempimento": ["color/accent"],
+               "raggio": 20,
+               "componente": "LUMA/Interruttore / Stato=Acceso",
+               "figli": [
+                {
+                 "nome": "Pomello",
+                 "tipo": "ELLIPSE",
+                 "x": 36,
+                 "y": 4,
+                 "w": 32,
+                 "h": 32,
+                 "riempimento": ["color/knob"]
+                }
+               ]
+              },
+              {
+               "nome": "Area clic",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 0,
+               "w": 72,
+               "h": 40,
+               "figli": []
+              }
+             ]
+            },
+            {
+             "nome": "Spenta",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 72,
+             "h": 40,
+             "nascosto": true,
+             "variabili": {
+              "visibile": "led/spenta"
+             },
+             "figli": [
+              {
+               "nome": "LUMA/Interruttore",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 72,
+               "h": 40,
+               "riempimento": ["color/alpha/text-50"],
+               "raggio": 20,
+               "componente": "LUMA/Interruttore / Stato=Spento",
+               "figli": []
+              },
+              {
+               "nome": "Area clic",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 0,
+               "w": 72,
+               "h": 40,
+               "figli": []
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "Giardino",
+         "tipo": "FRAME",
+         "x": 416,
+         "y": 0,
+         "w": 218,
+         "h": 230,
+         "riempimento": ["color/surface"],
+         "raggio": 24,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [20, 20, 20, 20],
+          "principale": "SPACE_BETWEEN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Etichetta",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 20,
+           "w": 85,
+           "h": 18,
+           "layout": {
+            "dir": "riga",
+            "gap": 8,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Icon/climate",
+             "tipo": "INSTANCE",
+             "x": 0,
+             "y": 0,
+             "w": 18,
+             "h": 18,
+             "componente": "Icon/climate"
+            },
+            {
+             "nome": "Giardino",
+             "tipo": "TEXT",
+             "x": 26,
+             "y": 0,
+             "w": 59,
+             "h": 18,
+             "riempimento": ["color/alpha/text-70"],
+             "testo": "Giardino",
+             "font": "Plus Jakarta Sans SemiBold 14"
+            }
+           ]
+          },
+          {
+           "nome": "8,4°",
+           "tipo": "TEXT",
+           "x": 20,
+           "y": 71,
+           "w": 117,
+           "h": 66,
+           "riempimento": ["color/text"],
+           "testo": "8,4°",
+           "font": "Plus Jakarta Sans ExtraBold 52"
+          },
+          {
+           "nome": "Dettagli",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 170,
+           "w": 82,
+           "h": 40,
+           "layout": {
+            "dir": "colonna",
+            "gap": 4,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Umidità 71%",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 82,
+             "h": 18,
+             "riempimento": ["color/alpha/text-85"],
+             "testo": "Umidità 71%",
+             "font": "Plus Jakarta Sans Medium 14"
+            },
+            {
+             "nome": "Aria buona",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 22,
+             "w": 71,
+             "h": 18,
+             "riempimento": ["color/alpha/text-85"],
+             "testo": "Aria buona",
+             "font": "Plus Jakarta Sans Medium 14"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "Telecamera ingresso",
+         "tipo": "FRAME",
+         "x": 650,
+         "y": 0,
+         "w": 218,
+         "h": 230,
+         "riempimento": ["immagine:immagini/telecamera-ingresso.jpg", "GRADIENT_LINEAR:#0D0D0D@0.85 0, #0D0D0D@0 0.6"],
+         "raggio": 24,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [20, 20, 20, 20],
+          "principale": "MAX",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Testo",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 167,
+           "w": 136,
+           "h": 43,
+           "layout": {
+            "dir": "colonna",
+            "gap": 2,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Ingresso",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 76,
+             "h": 23,
+             "riempimento": ["#FFFFFF"],
+             "testo": "Ingresso",
+             "font": "Plus Jakarta Sans Bold 18"
+            },
+            {
+             "nome": "Movimento alle 17:12",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 25,
+             "w": 136,
+             "h": 18,
+             "riempimento": ["#FFFFFF"],
+             "testo": "Movimento alle 17:12",
+             "font": "Plus Jakarta Sans Medium 14"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nome": "Riga 2",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 266,
+       "w": 868,
+       "h": 230,
+       "layout": {
+        "dir": "riga",
+        "gap": 16,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "Oggi",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 400,
+         "h": 230,
+         "riempimento": ["color/surface"],
+         "raggio": 24,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [20, 20, 20, 20],
+          "principale": "SPACE_BETWEEN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Testata",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 20,
+           "w": 360,
+           "h": 28,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Oggi",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 54,
+             "h": 28,
+             "riempimento": ["color/text"],
+             "testo": "Oggi",
+             "font": "Plus Jakarta Sans Bold 22"
+            },
+            {
+             "nome": "Mercoledì 16 dicembre",
+             "tipo": "TEXT",
+             "x": 208,
+             "y": 5,
+             "w": 152,
+             "h": 18,
+             "riempimento": ["color/alpha/text-70"],
+             "testo": "Mercoledì 16 dicembre",
+             "font": "Plus Jakarta Sans Medium 14"
+            }
+           ]
+          },
+          {
+           "nome": "Impegni",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 122,
+           "w": 273,
+           "h": 88,
+           "layout": {
+            "dir": "colonna",
+            "gap": 14,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Palestra",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 162,
+             "h": 20,
+             "layout": {
+              "dir": "riga",
+              "gap": 14,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/calendar",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 20,
+               "h": 20,
+               "componente": "Icon/calendar"
+              },
+              {
+               "nome": "18:30",
+               "tipo": "TEXT",
+               "x": 34,
+               "y": 0,
+               "w": 52,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "18:30",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "Palestra",
+               "tipo": "TEXT",
+               "x": 100,
+               "y": 0,
+               "w": 62,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Palestra",
+               "font": "Plus Jakarta Sans Medium 16"
+              }
+             ]
+            },
+            {
+             "nome": "Revisione progetto IoT",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 34,
+             "w": 273,
+             "h": 20,
+             "layout": {
+              "dir": "riga",
+              "gap": 14,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/calendar",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 20,
+               "h": 20,
+               "componente": "Icon/calendar"
+              },
+              {
+               "nome": "20:45",
+               "tipo": "TEXT",
+               "x": 34,
+               "y": 0,
+               "w": 52,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "20:45",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "Revisione progetto IoT",
+               "tipo": "TEXT",
+               "x": 100,
+               "y": 0,
+               "w": 173,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Revisione progetto IoT",
+               "font": "Plus Jakarta Sans Medium 16"
+              }
+             ]
+            },
+            {
+             "nome": "Porta fuori la plastica",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 68,
+             "w": 260,
+             "h": 20,
+             "layout": {
+              "dir": "riga",
+              "gap": 14,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/clock",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 20,
+               "h": 20,
+               "componente": "Icon/clock"
+              },
+              {
+               "nome": "21:30",
+               "tipo": "TEXT",
+               "x": 34,
+               "y": 0,
+               "w": 52,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "21:30",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "Porta fuori la plastica",
+               "tipo": "TEXT",
+               "x": 100,
+               "y": 0,
+               "w": 160,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Porta fuori la plastica",
+               "font": "Plus Jakarta Sans Medium 16"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "Musica",
+         "tipo": "FRAME",
+         "x": 416,
+         "y": 0,
+         "w": 218,
+         "h": 230,
+         "riempimento": ["color/surface"],
+         "raggio": 24,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [20, 20, 20, 20],
+          "principale": "SPACE_BETWEEN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Comandi",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 20,
+           "w": 178,
+           "h": 84,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Copertina",
+             "tipo": "RECTANGLE",
+             "x": 0,
+             "y": 0,
+             "w": 84,
+             "h": 84,
+             "riempimento": ["GRADIENT_LINEAR:#FFB021@1 0, #F57A00@1 0.55, #8C290D@1 1"],
+             "raggio": 16
+            },
+            {
+             "nome": "Pausa",
+             "tipo": "FRAME",
+             "x": 122,
+             "y": 14,
+             "w": 56,
+             "h": 56,
+             "riempimento": ["color/accent"],
+             "raggio": 28,
+             "layout": {
+              "dir": "riga",
+              "gap": 0,
+              "pad": [0, 0, 0, 0],
+              "principale": "CENTER",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/pause",
+               "tipo": "INSTANCE",
+               "x": 16,
+               "y": 16,
+               "w": 24,
+               "h": 24,
+               "componente": "Icon/pause"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Brano",
+           "tipo": "FRAME",
+           "x": 20,
+           "y": 167,
+           "w": 152,
+           "h": 43,
+           "layout": {
+            "dir": "colonna",
+            "gap": 2,
+            "pad": [0, 0, 0, 0],
+            "principale": "MIN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Luci di Novembre",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 152,
+             "h": 23,
+             "riempimento": ["color/text"],
+             "testo": "Luci di Novembre",
+             "font": "Plus Jakarta Sans Bold 18"
+            },
+            {
+             "nome": "Nova Riva",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 25,
+             "w": 65,
+             "h": 18,
+             "riempimento": ["color/alpha/text-70"],
+             "testo": "Nova Riva",
+             "font": "Plus Jakarta Sans Medium 14"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "Servizi",
+         "tipo": "FRAME",
+         "x": 650,
+         "y": 0,
+         "w": 218,
+         "h": 230,
+         "layout": {
+          "dir": "colonna",
+          "gap": 16,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Raccolta",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 0,
+           "w": 218,
+           "h": 107,
+           "riempimento": ["color/surface"],
+           "raggio": 24,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [20, 20, 20, 20],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Etichetta",
+             "tipo": "FRAME",
+             "x": 20,
+             "y": 20,
+             "w": 87,
+             "h": 18,
+             "layout": {
+              "dir": "riga",
+              "gap": 8,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/recycle",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 18,
+               "h": 18,
+               "componente": "Icon/recycle"
+              },
+              {
+               "nome": "Raccolta",
+               "tipo": "TEXT",
+               "x": 26,
+               "y": 0,
+               "w": 61,
+               "h": 18,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "Raccolta",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "Plastica, domani",
+             "tipo": "TEXT",
+             "x": 20,
+             "y": 64,
+             "w": 145,
+             "h": 23,
+             "riempimento": ["color/text"],
+             "testo": "Plastica, domani",
+             "font": "Plus Jakarta Sans Bold 18"
+            }
+           ]
+          },
+          {
+           "nome": "Pacchi",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 123,
+           "w": 218,
+           "h": 107,
+           "riempimento": ["color/surface"],
+           "raggio": 24,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [20, 20, 20, 20],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Etichetta",
+             "tipo": "FRAME",
+             "x": 20,
+             "y": 20,
+             "w": 72,
+             "h": 18,
+             "layout": {
+              "dir": "riga",
+              "gap": 8,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/package",
+               "tipo": "INSTANCE",
+               "x": 0,
+               "y": 0,
+               "w": 18,
+               "h": 18,
+               "componente": "Icon/package"
+              },
+              {
+               "nome": "Pacchi",
+               "tipo": "TEXT",
+               "x": 26,
+               "y": 0,
+               "w": 46,
+               "h": 18,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "Pacchi",
+               "font": "Plus Jakarta Sans SemiBold 14"
+              }
+             ]
+            },
+            {
+             "nome": "1 in arrivo domani",
+             "tipo": "TEXT",
+             "x": 20,
+             "y": 64,
+             "w": 149,
+             "h": 23,
+             "riempimento": ["color/text"],
+             "testo": "1 in arrivo domani",
+             "font": "Plus Jakarta Sans Bold 18"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1494 @@
+{
+ "nome": "LUMA Hub – Routine, creazione (1024×600)",
+ "tipo": "FRAME",
+ "x": 0,
+ "y": 0,
+ "w": 1024,
+ "h": 600,
+ "riempimento": ["color/bg"],
+ "raggio": 24,
+ "layout": {
+  "dir": "riga",
+  "gap": 0,
+  "pad": [0, 0, 0, 0],
+  "principale": "MIN",
+  "trasversale": "MIN"
+ },
+ "figli": [
+  {
+   "nome": "Nav rail",
+   "tipo": "FRAME",
+   "x": 0,
+   "y": 0,
+   "w": 84,
+   "h": 600,
+   "riempimento": ["color/alpha/surface-70"],
+   "layout": {
+    "dir": "colonna",
+    "gap": 10,
+    "pad": [22, 0, 22, 0],
+    "principale": "MIN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "LUMA",
+     "tipo": "TEXT",
+     "x": 16.5,
+     "y": 22,
+     "w": 51,
+     "h": 19,
+     "riempimento": ["color/accent"],
+     "testo": "LUMA",
+     "font": "Aboreto Regular 16"
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": 41.5,
+     "y": 51,
+     "w": 1,
+     "h": 18,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/home",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 79,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/home",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/home"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/music",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 141,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/music",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/music"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/light",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 203,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/light",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/light"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/climate",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 265,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/climate",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/climate"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/camera",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 327,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/camera",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/camera"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/routine (attivo)",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 389,
+     "w": 52,
+     "h": 52,
+     "riempimento": ["color/alpha/accent-18"],
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/routine",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/routine"
+      }
+     ]
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": -8,
+     "y": 451,
+     "w": 100,
+     "h": 65,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/settings",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 526,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/settings",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/settings"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Contenuto",
+   "tipo": "FRAME",
+   "x": 84,
+   "y": 0,
+   "w": 940,
+   "h": 600,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [24, 36, 24, 36],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Top bar",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 24,
+     "w": 868,
+     "h": 32,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Chip dispositivo",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 144,
+       "h": 32,
+       "riempimento": ["color/alpha/text-8"],
+       "raggio": 999,
+       "layout": {
+        "dir": "riga",
+        "gap": 8,
+        "pad": [8, 14, 8, 12],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Icon/routine",
+         "tipo": "INSTANCE",
+         "x": 12,
+         "y": 8,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/routine"
+        },
+        {
+         "nome": "3 routine attive",
+         "tipo": "TEXT",
+         "x": 36,
+         "y": 8,
+         "w": 94,
+         "h": 16,
+         "riempimento": ["color/alpha/text-85"],
+         "testo": "3 routine attive",
+         "font": "Plus Jakarta Sans SemiBold 13"
+        }
+       ]
+      },
+      {
+       "nome": "Stato",
+       "tipo": "FRAME",
+       "x": 676,
+       "y": 6.5,
+       "w": 192,
+       "h": 19,
+       "layout": {
+        "dir": "riga",
+        "gap": 18,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Meteo",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 1.5,
+         "w": 100,
+         "h": 16,
+         "layout": {
+          "dir": "riga",
+          "gap": 6,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Icon/sun",
+           "tipo": "INSTANCE",
+           "x": 0,
+           "y": 0,
+           "w": 16,
+           "h": 16,
+           "componente": "Icon/sun"
+          },
+          {
+           "nome": "8° Codroipo",
+           "tipo": "TEXT",
+           "x": 22,
+           "y": 0,
+           "w": 78,
+           "h": 16,
+           "riempimento": ["color/alpha/text-70"],
+           "testo": "8° Codroipo",
+           "font": "Plus Jakarta Sans Medium 13"
+          }
+         ]
+        },
+        {
+         "nome": "Icon/wifi",
+         "tipo": "INSTANCE",
+         "x": 118,
+         "y": 1.5,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/wifi"
+        },
+        {
+         "nome": "17:30",
+         "tipo": "TEXT",
+         "x": 152,
+         "y": 0,
+         "w": 40,
+         "h": 19,
+         "riempimento": ["color/text"],
+         "testo": "17:30",
+         "font": "Plus Jakarta Sans Bold 15"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "Contenuto schermata",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 56,
+     "w": 868,
+     "h": 520,
+     "layout": {
+      "dir": "colonna",
+      "gap": 16,
+      "pad": [20, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Testata",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 20,
+       "w": 868,
+       "h": 64,
+       "layout": {
+        "dir": "riga",
+        "gap": 0,
+        "pad": [0, 0, 0, 0],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Titolo",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 201,
+         "h": 64,
+         "layout": {
+          "dir": "colonna",
+          "gap": 2,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Routine",
+           "tipo": "TEXT",
+           "x": 0,
+           "y": 0,
+           "w": 129,
+           "h": 43,
+           "riempimento": ["color/text"],
+           "testo": "Routine",
+           "font": "Plus Jakarta Sans ExtraBold 34"
+          },
+          {
+           "nome": "Nuova routine da un sensore",
+           "tipo": "TEXT",
+           "x": 0,
+           "y": 45,
+           "w": 201,
+           "h": 19,
+           "riempimento": ["color/alpha/text-70"],
+           "testo": "Nuova routine da un sensore",
+           "font": "Plus Jakarta Sans Medium 15"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nome": "Pannelli",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 100,
+       "w": 868,
+       "h": 396,
+       "layout": {
+        "dir": "riga",
+        "gap": 16,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "Elenco routine",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 280,
+         "h": 396,
+         "layout": {
+          "dir": "colonna",
+          "gap": 12,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Routine/Arrivo a casa",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 0,
+           "w": 280,
+           "h": 90,
+           "riempimento": ["color/surface"],
+           "raggio": 24,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [16, 16, 16, 16],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Testo",
+             "tipo": "FRAME",
+             "x": 16,
+             "y": 26,
+             "w": 144,
+             "h": 38,
+             "layout": {
+              "dir": "colonna",
+              "gap": 2,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Arrivo a casa",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 99,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Arrivo a casa",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "Movimento all’ingresso",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 22,
+               "w": 144,
+               "h": 16,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "Movimento all’ingresso",
+               "font": "Plus Jakarta Sans Medium 13"
+              }
+             ]
+            },
+            {
+             "nome": "LUMA/Interruttore",
+             "tipo": "INSTANCE",
+             "x": 192,
+             "y": 25,
+             "w": 72,
+             "h": 40,
+             "riempimento": ["color/accent"],
+             "raggio": 20,
+             "componente": "LUMA/Interruttore / Stato=Acceso",
+             "figli": [
+              {
+               "nome": "Pomello",
+               "tipo": "ELLIPSE",
+               "x": 36,
+               "y": 4,
+               "w": 32,
+               "h": 32,
+               "riempimento": ["color/knob"]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Routine/Buongiorno",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 102,
+           "w": 280,
+           "h": 90,
+           "riempimento": ["color/surface"],
+           "raggio": 24,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [16, 16, 16, 16],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Testo",
+             "tipo": "FRAME",
+             "x": 16,
+             "y": 26,
+             "w": 92,
+             "h": 38,
+             "layout": {
+              "dir": "colonna",
+              "gap": 2,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Buongiorno",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 92,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Buongiorno",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "Alle 07:00",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 22,
+               "w": 65,
+               "h": 16,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "Alle 07:00",
+               "font": "Plus Jakarta Sans Medium 13"
+              }
+             ]
+            },
+            {
+             "nome": "LUMA/Interruttore",
+             "tipo": "INSTANCE",
+             "x": 192,
+             "y": 25,
+             "w": 72,
+             "h": 40,
+             "riempimento": ["color/accent"],
+             "raggio": 20,
+             "componente": "LUMA/Interruttore / Stato=Acceso",
+             "figli": [
+              {
+               "nome": "Pomello",
+               "tipo": "ELLIPSE",
+               "x": 36,
+               "y": 4,
+               "w": 32,
+               "h": 32,
+               "riempimento": ["color/knob"]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Routine/Raccolta",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 204,
+           "w": 280,
+           "h": 90,
+           "riempimento": ["color/surface"],
+           "raggio": 24,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [16, 16, 16, 16],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Testo",
+             "tipo": "FRAME",
+             "x": 16,
+             "y": 26,
+             "w": 122,
+             "h": 38,
+             "layout": {
+              "dir": "colonna",
+              "gap": 2,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Raccolta",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 70,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Raccolta",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "La sera prima, 21:30",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 22,
+               "w": 122,
+               "h": 16,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "La sera prima, 21:30",
+               "font": "Plus Jakarta Sans Medium 13"
+              }
+             ]
+            },
+            {
+             "nome": "LUMA/Interruttore",
+             "tipo": "INSTANCE",
+             "x": 192,
+             "y": 25,
+             "w": 72,
+             "h": 40,
+             "riempimento": ["color/accent"],
+             "raggio": 20,
+             "componente": "LUMA/Interruttore / Stato=Acceso",
+             "figli": [
+              {
+               "nome": "Pomello",
+               "tipo": "ELLIPSE",
+               "x": 36,
+               "y": 4,
+               "w": 32,
+               "h": 32,
+               "riempimento": ["color/knob"]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Routine/Notte",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 306,
+           "w": 280,
+           "h": 90,
+           "riempimento": ["color/surface"],
+           "raggio": 24,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [16, 16, 16, 16],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Testo",
+             "tipo": "FRAME",
+             "x": 16,
+             "y": 26,
+             "w": 64,
+             "h": 38,
+             "layout": {
+              "dir": "colonna",
+              "gap": 2,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Notte",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 46,
+               "h": 20,
+               "riempimento": ["color/text"],
+               "testo": "Notte",
+               "font": "Plus Jakarta Sans Bold 16"
+              },
+              {
+               "nome": "Alle 23:00",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 22,
+               "w": 64,
+               "h": 16,
+               "riempimento": ["color/alpha/text-70"],
+               "testo": "Alle 23:00",
+               "font": "Plus Jakarta Sans Medium 13"
+              }
+             ]
+            },
+            {
+             "nome": "LUMA/Interruttore",
+             "tipo": "INSTANCE",
+             "x": 192,
+             "y": 25,
+             "w": 72,
+             "h": 40,
+             "riempimento": ["color/alpha/text-50"],
+             "raggio": 20,
+             "componente": "LUMA/Interruttore / Stato=Spento",
+             "figli": [
+              {
+               "nome": "Pomello",
+               "tipo": "ELLIPSE",
+               "x": 4,
+               "y": 4,
+               "w": 32,
+               "h": 32,
+               "riempimento": ["color/knob"]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "Nuova routine",
+         "tipo": "FRAME",
+         "x": 296,
+         "y": 0,
+         "w": 572,
+         "h": 396,
+         "riempimento": ["color/surface"],
+         "raggio": 24,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [24, 24, 24, 24],
+          "principale": "SPACE_BETWEEN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Nome e modalità",
+           "tipo": "FRAME",
+           "x": 24,
+           "y": 24,
+           "w": 524,
+           "h": 46,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Luce della sera",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 9,
+             "w": 158,
+             "h": 28,
+             "riempimento": ["color/text"],
+             "testo": "Luce della sera",
+             "font": "Plus Jakarta Sans Bold 22"
+            },
+            {
+             "nome": "Modalità",
+             "tipo": "FRAME",
+             "x": 252,
+             "y": 0,
+             "w": 272,
+             "h": 46,
+             "riempimento": ["color/surface-3"],
+             "raggio": 24,
+             "layout": {
+              "dir": "riga",
+              "gap": 4,
+              "pad": [4, 4, 4, 4],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "Da un sensore",
+               "tipo": "FRAME",
+               "x": 4,
+               "y": 4,
+               "w": 126,
+               "h": 38,
+               "riempimento": ["color/surface"],
+               "raggio": 20,
+               "layout": {
+                "dir": "riga",
+                "gap": 0,
+                "pad": [10, 16, 10, 16],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "Da un sensore",
+                 "tipo": "TEXT",
+                 "x": 16,
+                 "y": 10,
+                 "w": 94,
+                 "h": 18,
+                 "riempimento": ["color/text"],
+                 "testo": "Da un sensore",
+                 "font": "Plus Jakarta Sans SemiBold 14"
+                }
+               ]
+              },
+              {
+               "nome": "Da un obiettivo",
+               "tipo": "FRAME",
+               "x": 134,
+               "y": 4,
+               "w": 134,
+               "h": 38,
+               "raggio": 20,
+               "layout": {
+                "dir": "riga",
+                "gap": 0,
+                "pad": [10, 16, 10, 16],
+                "principale": "MIN",
+                "trasversale": "MIN"
+               },
+               "figli": [
+                {
+                 "nome": "Da un obiettivo",
+                 "tipo": "TEXT",
+                 "x": 16,
+                 "y": 10,
+                 "w": 102,
+                 "h": 18,
+                 "riempimento": ["color/alpha/text-70"],
+                 "testo": "Da un obiettivo",
+                 "font": "Plus Jakarta Sans SemiBold 14"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Se allora",
+           "tipo": "FRAME",
+           "x": 24,
+           "y": 88,
+           "w": 524,
+           "h": 218,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "SE",
+             "tipo": "FRAME",
+             "x": 0,
+             "y": 0,
+             "w": 240,
+             "h": 218,
+             "layout": {
+              "dir": "colonna",
+              "gap": 8,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "SE",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 18,
+               "h": 18,
+               "riempimento": ["color/accent-light"],
+               "testo": "SE",
+               "font": "Plus Jakarta Sans ExtraBold 14"
+              },
+              {
+               "nome": "Luce in giardino",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 26,
+               "w": 240,
+               "h": 64,
+               "riempimento": ["color/bg"],
+               "raggio": 16,
+               "layout": {
+                "dir": "riga",
+                "gap": 12,
+                "pad": [14, 14, 14, 14],
+                "principale": "MIN",
+                "trasversale": "CENTER"
+               },
+               "figli": [
+                {
+                 "nome": "Icon/sun",
+                 "tipo": "INSTANCE",
+                 "x": 14,
+                 "y": 21,
+                 "w": 22,
+                 "h": 22,
+                 "componente": "Icon/sun"
+                },
+                {
+                 "nome": "Testo",
+                 "tipo": "FRAME",
+                 "x": 48,
+                 "y": 14.5,
+                 "w": 122,
+                 "h": 35,
+                 "layout": {
+                  "dir": "colonna",
+                  "gap": 0,
+                  "pad": [0, 0, 0, 0],
+                  "principale": "MIN",
+                  "trasversale": "MIN"
+                 },
+                 "figli": [
+                  {
+                   "nome": "Luce in giardino",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 0,
+                   "w": 114,
+                   "h": 19,
+                   "riempimento": ["color/text"],
+                   "testo": "Luce in giardino",
+                   "font": "Plus Jakarta Sans Bold 15"
+                  },
+                  {
+                   "nome": "scende sotto 20 lux",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 19,
+                   "w": 122,
+                   "h": 16,
+                   "riempimento": ["color/alpha/text-70"],
+                   "testo": "scende sotto 20 lux",
+                   "font": "Plus Jakarta Sans Medium 13"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "nome": "Orario",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 98,
+               "w": 240,
+               "h": 64,
+               "riempimento": ["color/bg"],
+               "raggio": 16,
+               "layout": {
+                "dir": "riga",
+                "gap": 12,
+                "pad": [14, 14, 14, 14],
+                "principale": "MIN",
+                "trasversale": "CENTER"
+               },
+               "figli": [
+                {
+                 "nome": "Icon/clock",
+                 "tipo": "INSTANCE",
+                 "x": 14,
+                 "y": 21,
+                 "w": 22,
+                 "h": 22,
+                 "componente": "Icon/clock"
+                },
+                {
+                 "nome": "Testo",
+                 "tipo": "FRAME",
+                 "x": 48,
+                 "y": 14.5,
+                 "w": 86,
+                 "h": 35,
+                 "layout": {
+                  "dir": "colonna",
+                  "gap": 0,
+                  "pad": [0, 0, 0, 0],
+                  "principale": "MIN",
+                  "trasversale": "MIN"
+                 },
+                 "figli": [
+                  {
+                   "nome": "Orario",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 0,
+                   "w": 47,
+                   "h": 19,
+                   "riempimento": ["color/text"],
+                   "testo": "Orario",
+                   "font": "Plus Jakarta Sans Bold 15"
+                  },
+                  {
+                   "nome": "dopo le 16:00",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 19,
+                   "w": 86,
+                   "h": 16,
+                   "riempimento": ["color/alpha/text-70"],
+                   "testo": "dopo le 16:00",
+                   "font": "Plus Jakarta Sans Medium 13"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "nome": "Aggiungi condizione",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 170,
+               "w": 240,
+               "h": 48,
+               "bordo": ["color/alpha/text-40"],
+               "spessore": 1,
+               "raggio": 16,
+               "layout": {
+                "dir": "riga",
+                "gap": 12,
+                "pad": [14, 14, 14, 14],
+                "principale": "MIN",
+                "trasversale": "CENTER"
+               },
+               "figli": [
+                {
+                 "nome": "Icon/plus",
+                 "tipo": "INSTANCE",
+                 "x": 15,
+                 "y": 14,
+                 "w": 20,
+                 "h": 20,
+                 "componente": "Icon/plus"
+                },
+                {
+                 "nome": "Aggiungi condizione",
+                 "tipo": "TEXT",
+                 "x": 47,
+                 "y": 15,
+                 "w": 138,
+                 "h": 18,
+                 "riempimento": ["color/text"],
+                 "testo": "Aggiungi condizione",
+                 "font": "Plus Jakarta Sans SemiBold 14"
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "nome": "Icon/chevronRight",
+             "tipo": "INSTANCE",
+             "x": 248,
+             "y": 95,
+             "w": 28,
+             "h": 28,
+             "componente": "Icon/chevronRight"
+            },
+            {
+             "nome": "ALLORA",
+             "tipo": "FRAME",
+             "x": 284,
+             "y": 0,
+             "w": 240,
+             "h": 218,
+             "layout": {
+              "dir": "colonna",
+              "gap": 8,
+              "pad": [0, 0, 0, 0],
+              "principale": "MIN",
+              "trasversale": "MIN"
+             },
+             "figli": [
+              {
+               "nome": "ALLORA",
+               "tipo": "TEXT",
+               "x": 0,
+               "y": 0,
+               "w": 58,
+               "h": 18,
+               "riempimento": ["color/accent-light"],
+               "testo": "ALLORA",
+               "font": "Plus Jakarta Sans ExtraBold 14"
+              },
+              {
+               "nome": "Striscia LED",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 26,
+               "w": 240,
+               "h": 64,
+               "riempimento": ["color/bg"],
+               "raggio": 16,
+               "layout": {
+                "dir": "riga",
+                "gap": 12,
+                "pad": [14, 14, 14, 14],
+                "principale": "MIN",
+                "trasversale": "CENTER"
+               },
+               "figli": [
+                {
+                 "nome": "Icon/light",
+                 "tipo": "INSTANCE",
+                 "x": 14,
+                 "y": 21,
+                 "w": 22,
+                 "h": 22,
+                 "componente": "Icon/light"
+                },
+                {
+                 "nome": "Testo",
+                 "tipo": "FRAME",
+                 "x": 48,
+                 "y": 14.5,
+                 "w": 136,
+                 "h": 35,
+                 "layout": {
+                  "dir": "colonna",
+                  "gap": 0,
+                  "pad": [0, 0, 0, 0],
+                  "principale": "MIN",
+                  "trasversale": "MIN"
+                 },
+                 "figli": [
+                  {
+                   "nome": "Striscia LED",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 0,
+                   "w": 86,
+                   "h": 19,
+                   "riempimento": ["color/text"],
+                   "testo": "Striscia LED",
+                   "font": "Plus Jakarta Sans Bold 15"
+                  },
+                  {
+                   "nome": "Onda arancione, 70%",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 19,
+                   "w": 136,
+                   "h": 16,
+                   "riempimento": ["color/alpha/text-70"],
+                   "testo": "Onda arancione, 70%",
+                   "font": "Plus Jakarta Sans Medium 13"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "nome": "Musica",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 98,
+               "w": 240,
+               "h": 64,
+               "riempimento": ["color/bg"],
+               "raggio": 16,
+               "layout": {
+                "dir": "riga",
+                "gap": 12,
+                "pad": [14, 14, 14, 14],
+                "principale": "MIN",
+                "trasversale": "CENTER"
+               },
+               "figli": [
+                {
+                 "nome": "Icon/music",
+                 "tipo": "INSTANCE",
+                 "x": 14,
+                 "y": 21,
+                 "w": 22,
+                 "h": 22,
+                 "componente": "Icon/music"
+                },
+                {
+                 "nome": "Testo",
+                 "tipo": "FRAME",
+                 "x": 48,
+                 "y": 14.5,
+                 "w": 135,
+                 "h": 35,
+                 "layout": {
+                  "dir": "colonna",
+                  "gap": 0,
+                  "pad": [0, 0, 0, 0],
+                  "principale": "MIN",
+                  "trasversale": "MIN"
+                 },
+                 "figli": [
+                  {
+                   "nome": "Musica",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 0,
+                   "w": 52,
+                   "h": 19,
+                   "riempimento": ["color/text"],
+                   "testo": "Musica",
+                   "font": "Plus Jakarta Sans Bold 15"
+                  },
+                  {
+                   "nome": "Playlist Sera tranquilla",
+                   "tipo": "TEXT",
+                   "x": 0,
+                   "y": 19,
+                   "w": 135,
+                   "h": 16,
+                   "riempimento": ["color/alpha/text-70"],
+                   "testo": "Playlist Sera tranquilla",
+                   "font": "Plus Jakarta Sans Medium 13"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "nome": "Aggiungi azione",
+               "tipo": "FRAME",
+               "x": 0,
+               "y": 170,
+               "w": 240,
+               "h": 48,
+               "bordo": ["color/alpha/text-40"],
+               "spessore": 1,
+               "raggio": 16,
+               "layout": {
+                "dir": "riga",
+                "gap": 12,
+                "pad": [14, 14, 14, 14],
+                "principale": "MIN",
+                "trasversale": "CENTER"
+               },
+               "figli": [
+                {
+                 "nome": "Icon/plus",
+                 "tipo": "INSTANCE",
+                 "x": 15,
+                 "y": 14,
+                 "w": 20,
+                 "h": 20,
+                 "componente": "Icon/plus"
+                },
+                {
+                 "nome": "Aggiungi azione",
+                 "tipo": "TEXT",
+                 "x": 47,
+                 "y": 15,
+                 "w": 107,
+                 "h": 18,
+                 "riempimento": ["color/text"],
+                 "testo": "Aggiungi azione",
+                 "font": "Plus Jakarta Sans SemiBold 14"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Azioni",
+           "tipo": "FRAME",
+           "x": 24,
+           "y": 324,
+           "w": 524,
+           "h": 48,
+           "layout": {
+            "dir": "riga",
+            "gap": 12,
+            "pad": [0, 0, 0, 0],
+            "principale": "MAX",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "Bottone/Prova",
+             "tipo": "FRAME",
+             "x": 227,
+             "y": 0,
+             "w": 116,
+             "h": 48,
+             "riempimento": ["color/alpha/text-8"],
+             "raggio": 24,
+             "layout": {
+              "dir": "riga",
+              "gap": 8,
+              "pad": [0, 24, 0, 24],
+              "principale": "CENTER",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/play",
+               "tipo": "INSTANCE",
+               "x": 24,
+               "y": 15,
+               "w": 18,
+               "h": 18,
+               "componente": "Icon/play"
+              },
+              {
+               "nome": "Prova",
+               "tipo": "TEXT",
+               "x": 50,
+               "y": 14.5,
+               "w": 42,
+               "h": 19,
+               "riempimento": ["color/text"],
+               "testo": "Prova",
+               "font": "Plus Jakarta Sans Bold 15"
+              }
+             ]
+            },
+            {
+             "nome": "Bottone/Salva routine",
+             "tipo": "FRAME",
+             "x": 355,
+             "y": 0,
+             "w": 169,
+             "h": 48,
+             "riempimento": ["color/accent"],
+             "raggio": 24,
+             "layout": {
+              "dir": "riga",
+              "gap": 8,
+              "pad": [0, 24, 0, 24],
+              "principale": "CENTER",
+              "trasversale": "CENTER"
+             },
+             "figli": [
+              {
+               "nome": "Icon/check",
+               "tipo": "INSTANCE",
+               "x": 24,
+               "y": 15,
+               "w": 18,
+               "h": 18,
+               "componente": "Icon/check"
+              },
+              {
+               "nome": "Salva routine",
+               "tipo": "TEXT",
+               "x": 50,
+               "y": 14.5,
+               "w": 95,
+               "h": 19,
+               "riempimento": ["#121110"],
+               "testo": "Salva routine",
+               "font": "Plus Jakarta Sans Bold 15"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

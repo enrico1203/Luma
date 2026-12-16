@@ -1,0 +1,1169 @@
+{
+ "nome": "LUMA Hub – Now Playing, chiara (1024×600)",
+ "tipo": "FRAME",
+ "x": 0,
+ "y": 0,
+ "w": 1024,
+ "h": 600,
+ "riempimento": ["color/bg"],
+ "raggio": 24,
+ "layout": {
+  "dir": "riga",
+  "gap": 0,
+  "pad": [0, 0, 0, 0],
+  "principale": "MIN",
+  "trasversale": "MIN"
+ },
+ "figli": [
+  {
+   "nome": "Glow copertina",
+   "tipo": "ELLIPSE",
+   "x": 60,
+   "y": 60,
+   "w": 440,
+   "h": 440,
+   "riempimento": ["color/alpha/accent-40"],
+   "effetti": [
+    {
+     "tipo": "LAYER_BLUR",
+     "raggio": 150
+    }
+   ]
+  },
+  {
+   "nome": "Glow copertina",
+   "tipo": "ELLIPSE",
+   "x": 300,
+   "y": 320,
+   "w": 340,
+   "h": 340,
+   "riempimento": ["color/alpha/accent-red-25"],
+   "effetti": [
+    {
+     "tipo": "LAYER_BLUR",
+     "raggio": 150
+    }
+   ]
+  },
+  {
+   "nome": "Glow copertina",
+   "tipo": "ELLIPSE",
+   "x": 720,
+   "y": -120,
+   "w": 320,
+   "h": 320,
+   "riempimento": ["color/alpha/accent-yellow-10"],
+   "effetti": [
+    {
+     "tipo": "LAYER_BLUR",
+     "raggio": 150
+    }
+   ]
+  },
+  {
+   "nome": "Nav rail",
+   "tipo": "FRAME",
+   "x": 0,
+   "y": 0,
+   "w": 84,
+   "h": 600,
+   "riempimento": ["color/alpha/surface-70"],
+   "layout": {
+    "dir": "colonna",
+    "gap": 10,
+    "pad": [22, 0, 22, 0],
+    "principale": "MIN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "LUMA",
+     "tipo": "TEXT",
+     "x": 16.5,
+     "y": 22,
+     "w": 51,
+     "h": 19,
+     "riempimento": ["color/accent"],
+     "testo": "LUMA",
+     "font": "Aboreto Regular 16"
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": 41.5,
+     "y": 51,
+     "w": 1,
+     "h": 18,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/home",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 79,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/home",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/home"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/music (attivo)",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 141,
+     "w": 52,
+     "h": 52,
+     "riempimento": ["color/alpha/accent-18"],
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/music",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/music"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/light",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 203,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/light",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/light"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/climate",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 265,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/climate",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/climate"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/camera",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 327,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/camera",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/camera"
+      }
+     ]
+    },
+    {
+     "nome": "Nav/routine",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 389,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/routine",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/routine"
+      }
+     ]
+    },
+    {
+     "nome": "spacer",
+     "tipo": "FRAME",
+     "x": -8,
+     "y": 451,
+     "w": 100,
+     "h": 65,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": []
+    },
+    {
+     "nome": "Nav/settings",
+     "tipo": "FRAME",
+     "x": 16,
+     "y": 526,
+     "w": 52,
+     "h": 52,
+     "raggio": 16,
+     "layout": {
+      "dir": "colonna",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/settings",
+       "tipo": "INSTANCE",
+       "x": 14,
+       "y": 14,
+       "w": 24,
+       "h": 24,
+       "componente": "Icon/settings"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Contenuto",
+   "tipo": "FRAME",
+   "x": 84,
+   "y": 0,
+   "w": 940,
+   "h": 600,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [24, 36, 24, 36],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Top bar",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 24,
+     "w": 868,
+     "h": 32,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Chip dispositivo",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 227,
+       "h": 32,
+       "riempimento": ["color/alpha/text-8"],
+       "raggio": 999,
+       "layout": {
+        "dir": "riga",
+        "gap": 8,
+        "pad": [8, 14, 8, 12],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Icon/speaker",
+         "tipo": "INSTANCE",
+         "x": 12,
+         "y": 8,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/speaker"
+        },
+        {
+         "nome": "In riproduzione su LUMA Hub",
+         "tipo": "TEXT",
+         "x": 36,
+         "y": 8,
+         "w": 177,
+         "h": 16,
+         "riempimento": ["color/alpha/text-85"],
+         "testo": "In riproduzione su LUMA Hub",
+         "font": "Plus Jakarta Sans SemiBold 13"
+        }
+       ]
+      },
+      {
+       "nome": "Stato",
+       "tipo": "FRAME",
+       "x": 676,
+       "y": 6.5,
+       "w": 192,
+       "h": 19,
+       "layout": {
+        "dir": "riga",
+        "gap": 18,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Meteo",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 1.5,
+         "w": 100,
+         "h": 16,
+         "layout": {
+          "dir": "riga",
+          "gap": 6,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Icon/sun",
+           "tipo": "INSTANCE",
+           "x": 0,
+           "y": 0,
+           "w": 16,
+           "h": 16,
+           "componente": "Icon/sun"
+          },
+          {
+           "nome": "8° Codroipo",
+           "tipo": "TEXT",
+           "x": 22,
+           "y": 0,
+           "w": 78,
+           "h": 16,
+           "riempimento": ["color/alpha/text-70"],
+           "testo": "8° Codroipo",
+           "font": "Plus Jakarta Sans Medium 13"
+          }
+         ]
+        },
+        {
+         "nome": "Icon/wifi",
+         "tipo": "INSTANCE",
+         "x": 118,
+         "y": 1.5,
+         "w": 16,
+         "h": 16,
+         "componente": "Icon/wifi"
+        },
+        {
+         "nome": "17:30",
+         "tipo": "TEXT",
+         "x": 152,
+         "y": 0,
+         "w": 40,
+         "h": 19,
+         "riempimento": ["color/text"],
+         "testo": "17:30",
+         "font": "Plus Jakarta Sans Bold 15"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "Player",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 56,
+     "w": 868,
+     "h": 482,
+     "layout": {
+      "dir": "riga",
+      "gap": 40,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Copertina album (album_art da API)",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 77,
+       "w": 328,
+       "h": 328,
+       "riempimento": ["GRADIENT_LINEAR:#FFB021@1 0, #F57A00@1 0.5, #8C260D@1 1"],
+       "raggio": 28,
+       "effetti": [
+        {
+         "tipo": "DROP_SHADOW",
+         "raggio": 56,
+         "offset": [0, 24],
+         "colore": "#F55C00@0.35"
+        }
+       ],
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 120,
+         "y": 120,
+         "w": 260,
+         "h": 260,
+         "bordo": ["#FFFFFF@0.35"],
+         "spessore": 2
+        },
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 160,
+         "y": 160,
+         "w": 180,
+         "h": 180,
+         "riempimento": ["#12120F@0.22"]
+        },
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 40,
+         "y": 40,
+         "w": 90,
+         "h": 90,
+         "riempimento": ["#12120F@0.18"]
+        }
+       ]
+      },
+      {
+       "nome": "Info brano",
+       "tipo": "FRAME",
+       "x": 368,
+       "y": 93.5,
+       "w": 500,
+       "h": 295,
+       "layout": {
+        "dir": "colonna",
+        "gap": 0,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "Sorgente",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 288,
+         "h": 15,
+         "layout": {
+          "dir": "riga",
+          "gap": 8,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Ellipse",
+           "tipo": "ELLIPSE",
+           "x": 0,
+           "y": 3.5,
+           "w": 8,
+           "h": 8,
+           "riempimento": ["color/accent"]
+          },
+          {
+           "nome": "SPOTIFY · PLAYLIST “SERA TRANQUILLA”",
+           "tipo": "TEXT",
+           "x": 16,
+           "y": 0,
+           "w": 272,
+           "h": 15,
+           "riempimento": ["color/accent-light"],
+           "testo": "SPOTIFY · PLAYLIST “SERA TRANQUILLA”",
+           "font": "Plus Jakarta Sans Bold 12"
+          }
+         ]
+        },
+        {
+         "nome": "gap",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 15,
+         "w": 1,
+         "h": 14,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": []
+        },
+        {
+         "nome": "Luci di Novembre",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 29,
+         "w": 327,
+         "h": 46,
+         "riempimento": ["color/text"],
+         "testo": "Luci di Novembre",
+         "font": "Plus Jakarta Sans ExtraBold 40"
+        },
+        {
+         "nome": "gap",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 75,
+         "w": 1,
+         "h": 6,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": []
+        },
+        {
+         "nome": "Nova Riva — Città Lente",
+         "tipo": "TEXT",
+         "x": 0,
+         "y": 81,
+         "w": 202,
+         "h": 23,
+         "riempimento": ["color/alpha/text-60"],
+         "testo": "Nova Riva — Città Lente",
+         "font": "Plus Jakarta Sans Medium 18"
+        },
+        {
+         "nome": "gap",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 104,
+         "w": 1,
+         "h": 32,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": []
+        },
+        {
+         "nome": "Avanzamento",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 136,
+         "w": 500,
+         "h": 41,
+         "layout": {
+          "dir": "colonna",
+          "gap": 10,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "Barra",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 0,
+           "w": 500,
+           "h": 16,
+           "figli": [
+            {
+             "nome": "Rectangle",
+             "tipo": "RECTANGLE",
+             "x": 0,
+             "y": 5,
+             "w": 500,
+             "h": 6,
+             "riempimento": ["color/alpha/text-14"],
+             "raggio": 3
+            },
+            {
+             "nome": "Rectangle",
+             "tipo": "RECTANGLE",
+             "x": 0,
+             "y": 5,
+             "w": 210,
+             "h": 6,
+             "riempimento": ["color/accent"],
+             "raggio": 3
+            },
+            {
+             "nome": "Ellipse",
+             "tipo": "ELLIPSE",
+             "x": 202,
+             "y": 0,
+             "w": 16,
+             "h": 16,
+             "riempimento": ["color/text"],
+             "effetti": [
+              {
+               "tipo": "DROP_SHADOW",
+               "raggio": 6,
+               "offset": [0, 2],
+               "colore": "#000000@0.4"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "nome": "Tempi",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 26,
+           "w": 500,
+           "h": 15,
+           "layout": {
+            "dir": "riga",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "SPACE_BETWEEN",
+            "trasversale": "MIN"
+           },
+           "figli": [
+            {
+             "nome": "1:42",
+             "tipo": "TEXT",
+             "x": 0,
+             "y": 0,
+             "w": 24,
+             "h": 15,
+             "riempimento": ["color/alpha/text-55"],
+             "testo": "1:42",
+             "font": "Plus Jakarta Sans SemiBold 12"
+            },
+            {
+             "nome": "-2:19",
+             "tipo": "TEXT",
+             "x": 469,
+             "y": 0,
+             "w": 31,
+             "h": 15,
+             "riempimento": ["color/alpha/text-55"],
+             "testo": "-2:19",
+             "font": "Plus Jakarta Sans SemiBold 12"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "nome": "gap",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 177,
+         "w": 1,
+         "h": 26,
+         "layout": {
+          "dir": "colonna",
+          "gap": 0,
+          "pad": [0, 0, 0, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": []
+        },
+        {
+         "nome": "Controlli",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 203,
+         "w": 500,
+         "h": 92,
+         "layout": {
+          "dir": "riga",
+          "gap": 0,
+          "pad": [0, 0, 0, 0],
+          "principale": "SPACE_BETWEEN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Btn/shuffle",
+           "tipo": "FRAME",
+           "x": 0,
+           "y": 20,
+           "w": 52,
+           "h": 52,
+           "raggio": 26,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "CENTER",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Icon/shuffle",
+             "tipo": "INSTANCE",
+             "x": 15,
+             "y": 15,
+             "w": 22,
+             "h": 22,
+             "componente": "Icon/shuffle"
+            },
+            {
+             "nome": "Ellipse",
+             "tipo": "ELLIPSE",
+             "x": 24,
+             "y": 44,
+             "w": 4,
+             "h": 4,
+             "riempimento": ["color/accent"]
+            }
+           ]
+          },
+          {
+           "nome": "Btn/prev",
+           "tipo": "FRAME",
+           "x": 96,
+           "y": 14,
+           "w": 64,
+           "h": 64,
+           "riempimento": ["color/alpha/text-8"],
+           "raggio": 32,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "CENTER",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Icon/prev",
+             "tipo": "INSTANCE",
+             "x": 18,
+             "y": 18,
+             "w": 28,
+             "h": 28,
+             "componente": "Icon/prev"
+            }
+           ]
+          },
+          {
+           "nome": "Btn/play-pause",
+           "tipo": "FRAME",
+           "x": 204,
+           "y": 0,
+           "w": 92,
+           "h": 92,
+           "riempimento": ["color/accent"],
+           "raggio": 46,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "CENTER",
+            "trasversale": "CENTER"
+           },
+           "effetti": [
+            {
+             "tipo": "DROP_SHADOW",
+             "raggio": 28,
+             "offset": [0, 10],
+             "colore": "#F57A00@0.45"
+            }
+           ],
+           "figli": [
+            {
+             "nome": "Icon/pause",
+             "tipo": "INSTANCE",
+             "x": 28,
+             "y": 28,
+             "w": 36,
+             "h": 36,
+             "componente": "Icon/pause"
+            }
+           ]
+          },
+          {
+           "nome": "Btn/next",
+           "tipo": "FRAME",
+           "x": 340,
+           "y": 14,
+           "w": 64,
+           "h": 64,
+           "riempimento": ["color/alpha/text-8"],
+           "raggio": 32,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "CENTER",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Icon/next",
+             "tipo": "INSTANCE",
+             "x": 18,
+             "y": 18,
+             "w": 28,
+             "h": 28,
+             "componente": "Icon/next"
+            }
+           ]
+          },
+          {
+           "nome": "Btn/repeat",
+           "tipo": "FRAME",
+           "x": 448,
+           "y": 20,
+           "w": 52,
+           "h": 52,
+           "raggio": 26,
+           "layout": {
+            "dir": "colonna",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "principale": "CENTER",
+            "trasversale": "CENTER"
+           },
+           "figli": [
+            {
+             "nome": "Icon/repeat",
+             "tipo": "INSTANCE",
+             "x": 15,
+             "y": 15,
+             "w": 22,
+             "h": 22,
+             "componente": "Icon/repeat"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "Bottom bar",
+     "tipo": "FRAME",
+     "x": 36,
+     "y": 538,
+     "w": 868,
+     "h": 38,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Pill/Nei preferiti",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 130,
+       "h": 38,
+       "riempimento": ["color/alpha/accent-16"],
+       "raggio": 999,
+       "layout": {
+        "dir": "riga",
+        "gap": 8,
+        "pad": [10, 16, 10, 14],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Icon/heart",
+         "tipo": "INSTANCE",
+         "x": 14,
+         "y": 10,
+         "w": 18,
+         "h": 18,
+         "componente": "Icon/heart"
+        },
+        {
+         "nome": "Nei preferiti",
+         "tipo": "TEXT",
+         "x": 40,
+         "y": 11,
+         "w": 74,
+         "h": 16,
+         "riempimento": ["color/alpha/text-90"],
+         "testo": "Nei preferiti",
+         "font": "Plus Jakarta Sans SemiBold 13"
+        }
+       ]
+      },
+      {
+       "nome": "Volume",
+       "tipo": "FRAME",
+       "x": 251,
+       "y": 9,
+       "w": 251,
+       "h": 20,
+       "layout": {
+        "dir": "riga",
+        "gap": 12,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "CENTER"
+       },
+       "figli": [
+        {
+         "nome": "Icon/volume",
+         "tipo": "INSTANCE",
+         "x": 0,
+         "y": 0,
+         "w": 20,
+         "h": 20,
+         "componente": "Icon/volume"
+        },
+        {
+         "nome": "Slider volume",
+         "tipo": "FRAME",
+         "x": 32,
+         "y": 3,
+         "w": 180,
+         "h": 14,
+         "figli": [
+          {
+           "nome": "Rectangle",
+           "tipo": "RECTANGLE",
+           "x": 0,
+           "y": 5,
+           "w": 180,
+           "h": 4,
+           "riempimento": ["color/alpha/text-14"],
+           "raggio": 2
+          },
+          {
+           "nome": "Rectangle",
+           "tipo": "RECTANGLE",
+           "x": 0,
+           "y": 5,
+           "w": 117,
+           "h": 4,
+           "riempimento": ["color/alpha/text-85"],
+           "raggio": 2
+          },
+          {
+           "nome": "Ellipse",
+           "tipo": "ELLIPSE",
+           "x": 110,
+           "y": 0,
+           "w": 14,
+           "h": 14,
+           "riempimento": ["color/text"]
+          }
+         ]
+        },
+        {
+         "nome": "65%",
+         "tipo": "TEXT",
+         "x": 224,
+         "y": 2.5,
+         "w": 27,
+         "h": 15,
+         "riempimento": ["color/alpha/text-55"],
+         "testo": "65%",
+         "font": "Plus Jakarta Sans SemiBold 12"
+        }
+       ]
+      },
+      {
+       "nome": "Azioni",
+       "tipo": "FRAME",
+       "x": 623,
+       "y": 0,
+       "w": 245,
+       "h": 38,
+       "layout": {
+        "dir": "riga",
+        "gap": 10,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MIN"
+       },
+       "figli": [
+        {
+         "nome": "Pill/Coda · 12",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 113,
+         "h": 38,
+         "riempimento": ["color/alpha/text-8"],
+         "raggio": 999,
+         "layout": {
+          "dir": "riga",
+          "gap": 8,
+          "pad": [10, 16, 10, 14],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Icon/queue",
+           "tipo": "INSTANCE",
+           "x": 14,
+           "y": 10,
+           "w": 18,
+           "h": 18,
+           "componente": "Icon/queue"
+          },
+          {
+           "nome": "Coda · 12",
+           "tipo": "TEXT",
+           "x": 40,
+           "y": 11,
+           "w": 57,
+           "h": 16,
+           "riempimento": ["color/alpha/text-90"],
+           "testo": "Coda · 12",
+           "font": "Plus Jakarta Sans SemiBold 13"
+          }
+         ]
+        },
+        {
+         "nome": "Pill/Dispositivi",
+         "tipo": "FRAME",
+         "x": 123,
+         "y": 0,
+         "w": 122,
+         "h": 38,
+         "riempimento": ["color/alpha/text-8"],
+         "raggio": 999,
+         "layout": {
+          "dir": "riga",
+          "gap": 8,
+          "pad": [10, 16, 10, 14],
+          "principale": "MIN",
+          "trasversale": "CENTER"
+         },
+         "figli": [
+          {
+           "nome": "Icon/speaker",
+           "tipo": "INSTANCE",
+           "x": 14,
+           "y": 10,
+           "w": 18,
+           "h": 18,
+           "componente": "Icon/speaker"
+          },
+          {
+           "nome": "Dispositivi",
+           "tipo": "TEXT",
+           "x": 40,
+           "y": 11,
+           "w": 66,
+           "h": 16,
+           "riempimento": ["color/alpha/text-90"],
+           "testo": "Dispositivi",
+           "font": "Plus Jakarta Sans SemiBold 13"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1511 @@
+{
+ "nome": "LUMA App – Striscia LED (iPhone)",
+ "tipo": "FRAME",
+ "x": 0,
+ "y": 0,
+ "w": 393,
+ "h": 852,
+ "riempimento": ["color/bg"],
+ "raggio": 44,
+ "layout": {
+  "dir": "colonna",
+  "gap": 16,
+  "pad": [0, 20, 0, 20],
+  "principale": "MIN",
+  "trasversale": "MIN"
+ },
+ "figli": [
+  {
+   "nome": "Barra di stato",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 0,
+   "w": 353,
+   "h": 42,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [18, 14, 4, 14],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "17:30",
+     "tipo": "TEXT",
+     "x": 14,
+     "y": 18,
+     "w": 43,
+     "h": 20,
+     "riempimento": ["color/text"],
+     "testo": "17:30",
+     "font": "Plus Jakarta Sans Bold 16"
+    },
+    {
+     "nome": "Icon/wifi",
+     "tipo": "INSTANCE",
+     "x": 321,
+     "y": 19,
+     "w": 18,
+     "h": 18,
+     "componente": "Icon/wifi"
+    }
+   ]
+  },
+  {
+   "nome": "Testata",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 58,
+   "w": 353,
+   "h": 58,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [0, 0, 0, 0],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "Titolo",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 0,
+     "w": 173,
+     "h": 58,
+     "layout": {
+      "dir": "colonna",
+      "gap": 2,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Striscia LED",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 173,
+       "h": 38,
+       "riempimento": ["color/text"],
+       "testo": "Striscia LED",
+       "font": "Plus Jakarta Sans ExtraBold 30"
+      },
+      {
+       "nome": "Animazione in corso",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 40,
+       "w": 108,
+       "h": 18,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Onda arancione",
+       "font": "Plus Jakarta Sans Medium 14",
+       "variabili": {
+        "visibile": "led/accesa",
+        "testo": "led/descrizione"
+       }
+      },
+      {
+       "nome": "Spenta",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 60,
+       "w": 49,
+       "h": 18,
+       "nascosto": true,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Spenta",
+       "font": "Plus Jakarta Sans Medium 14",
+       "variabili": {
+        "visibile": "led/spenta"
+       }
+      }
+     ]
+    },
+    {
+     "nome": "Interruttore striscia",
+     "tipo": "FRAME",
+     "x": 281,
+     "y": 9,
+     "w": 72,
+     "h": 40,
+     "figli": [
+      {
+       "nome": "Accesa",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 72,
+       "h": 40,
+       "variabili": {
+        "visibile": "led/accesa"
+       },
+       "figli": [
+        {
+         "nome": "LUMA/Interruttore",
+         "tipo": "INSTANCE",
+         "x": 0,
+         "y": 0,
+         "w": 72,
+         "h": 40,
+         "riempimento": ["color/accent"],
+         "raggio": 20,
+         "componente": "LUMA/Interruttore / Stato=Acceso",
+         "figli": [
+          {
+           "nome": "Pomello",
+           "tipo": "ELLIPSE",
+           "x": 36,
+           "y": 4,
+           "w": 32,
+           "h": 32,
+           "riempimento": ["color/knob"]
+          }
+         ]
+        },
+        {
+         "nome": "Area clic",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 72,
+         "h": 40,
+         "figli": []
+        }
+       ]
+      },
+      {
+       "nome": "Spenta",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 72,
+       "h": 40,
+       "nascosto": true,
+       "variabili": {
+        "visibile": "led/spenta"
+       },
+       "figli": [
+        {
+         "nome": "LUMA/Interruttore",
+         "tipo": "INSTANCE",
+         "x": 0,
+         "y": 0,
+         "w": 72,
+         "h": 40,
+         "riempimento": ["color/alpha/text-50"],
+         "raggio": 20,
+         "componente": "LUMA/Interruttore / Stato=Spento",
+         "figli": []
+        },
+        {
+         "nome": "Area clic",
+         "tipo": "FRAME",
+         "x": 0,
+         "y": 0,
+         "w": 72,
+         "h": 40,
+         "figli": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Anteprima stanza",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 132,
+   "w": 353,
+   "h": 140,
+   "riempimento": ["immagine:immagini/parete-spenta.jpg"],
+   "raggio": 24,
+   "layout": {
+    "dir": "colonna",
+    "gap": 0,
+    "pad": [18, 18, 18, 18],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Luce accesa",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 0,
+     "w": 353,
+     "h": 140,
+     "variabili": {
+      "visibile": "led/accesa"
+     },
+     "figli": [
+      {
+       "nome": "Luce/tinta",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-tinta.jpg"],
+       "variabili": {
+        "visibile": "led/anim-tinta"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/onda",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "riempimento": ["immagine:immagini/parete-onda.jpg"],
+       "variabili": {
+        "visibile": "led/anim-onda"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/respiro",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-respiro.jpg"],
+       "variabili": {
+        "visibile": "led/anim-respiro"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/arcobaleno",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-arcobaleno.jpg"],
+       "variabili": {
+        "visibile": "led/anim-arcobaleno"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/fuoco",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-fuoco.jpg"],
+       "variabili": {
+        "visibile": "led/anim-fuoco"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/scia",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-scia.jpg"],
+       "variabili": {
+        "visibile": "led/anim-scia"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/scintille",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-scintille.jpg"],
+       "variabili": {
+        "visibile": "led/anim-scintille"
+       },
+       "figli": []
+      },
+      {
+       "nome": "Luce/tramonto",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 353,
+       "h": 140,
+       "nascosto": true,
+       "riempimento": ["immagine:immagini/parete-tramonto.jpg"],
+       "variabili": {
+        "visibile": "led/anim-tramonto"
+       },
+       "figli": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Colore",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 288,
+   "w": 353,
+   "h": 75,
+   "layout": {
+    "dir": "colonna",
+    "gap": 12,
+    "pad": [0, 0, 0, 0],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Colore",
+     "tipo": "TEXT",
+     "x": 0,
+     "y": 0,
+     "w": 50,
+     "h": 19,
+     "riempimento": ["color/text"],
+     "testo": "Colore",
+     "font": "Plus Jakarta Sans Bold 15"
+    },
+    {
+     "nome": "Campioni",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 31,
+     "w": 353,
+     "h": 44,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Colore/Arancione",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 0,
+       "w": 44,
+       "h": 44,
+       "raggio": 22,
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 6,
+         "y": 6,
+         "w": 32,
+         "h": 32,
+         "riempimento": ["#FF7A00"]
+        },
+        {
+         "nome": "Selezionato",
+         "tipo": "ELLIPSE",
+         "x": 0,
+         "y": 0,
+         "w": 44,
+         "h": 44,
+         "bordo": ["color/text"],
+         "spessore": 2.5,
+         "variabili": {
+          "visibile": "led/usa-colore"
+         }
+        }
+       ]
+      },
+      {
+       "nome": "Colore/Bianco caldo",
+       "tipo": "FRAME",
+       "x": 61.8,
+       "y": 0,
+       "w": 44,
+       "h": 44,
+       "raggio": 22,
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 2,
+         "y": 2,
+         "w": 40,
+         "h": 40,
+         "riempimento": ["#FFD6AA"]
+        }
+       ]
+      },
+      {
+       "nome": "Colore/Rosso",
+       "tipo": "FRAME",
+       "x": 123.6,
+       "y": 0,
+       "w": 44,
+       "h": 44,
+       "raggio": 22,
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 2,
+         "y": 2,
+         "w": 40,
+         "h": 40,
+         "riempimento": ["#FF2D2D"]
+        }
+       ]
+      },
+      {
+       "nome": "Colore/Verde",
+       "tipo": "FRAME",
+       "x": 185.4,
+       "y": 0,
+       "w": 44,
+       "h": 44,
+       "raggio": 22,
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 2,
+         "y": 2,
+         "w": 40,
+         "h": 40,
+         "riempimento": ["#32CD6E"]
+        }
+       ]
+      },
+      {
+       "nome": "Colore/Blu",
+       "tipo": "FRAME",
+       "x": 247.2,
+       "y": 0,
+       "w": 44,
+       "h": 44,
+       "raggio": 22,
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 2,
+         "y": 2,
+         "w": 40,
+         "h": 40,
+         "riempimento": ["#2D78FF"]
+        }
+       ]
+      },
+      {
+       "nome": "Colore/Viola",
+       "tipo": "FRAME",
+       "x": 309,
+       "y": 0,
+       "w": 44,
+       "h": 44,
+       "raggio": 22,
+       "figli": [
+        {
+         "nome": "Ellipse",
+         "tipo": "ELLIPSE",
+         "x": 2,
+         "y": 2,
+         "w": 40,
+         "h": 40,
+         "riempimento": ["#A550FF"]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Luminosità",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 379,
+   "w": 353,
+   "h": 75,
+   "layout": {
+    "dir": "colonna",
+    "gap": 12,
+    "pad": [0, 0, 0, 0],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Etichetta",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 0,
+     "w": 353,
+     "h": 19,
+     "layout": {
+      "dir": "riga",
+      "gap": 0,
+      "pad": [0, 0, 0, 0],
+      "principale": "SPACE_BETWEEN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Luminosità",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 80,
+       "h": 19,
+       "riempimento": ["color/text"],
+       "testo": "Luminosità",
+       "font": "Plus Jakarta Sans Bold 15"
+      },
+      {
+       "nome": "70%",
+       "tipo": "TEXT",
+       "x": 318,
+       "y": 0,
+       "w": 35,
+       "h": 19,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "70%",
+       "font": "Plus Jakarta Sans SemiBold 15"
+      }
+     ]
+    },
+    {
+     "nome": "Slider luminosità",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 31,
+     "w": 353,
+     "h": 44,
+     "riempimento": ["color/surface-3"],
+     "raggio": 16,
+     "figli": [
+      {
+       "nome": "Livello",
+       "tipo": "RECTANGLE",
+       "x": 0,
+       "y": 0,
+       "w": 247.1,
+       "h": 44,
+       "riempimento": ["color/accent"]
+      },
+      {
+       "nome": "Presa",
+       "tipo": "RECTANGLE",
+       "x": 233.1,
+       "y": 12,
+       "w": 4,
+       "h": 20,
+       "riempimento": ["color/knob"],
+       "raggio": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Animazioni",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 470,
+   "w": 373,
+   "h": 139,
+   "layout": {
+    "dir": "colonna",
+    "gap": 12,
+    "pad": [0, 0, 0, 0],
+    "principale": "MIN",
+    "trasversale": "MIN"
+   },
+   "figli": [
+    {
+     "nome": "Animazioni",
+     "tipo": "TEXT",
+     "x": 0,
+     "y": 0,
+     "w": 80,
+     "h": 19,
+     "riempimento": ["color/text"],
+     "testo": "Animazioni",
+     "font": "Plus Jakarta Sans Bold 15"
+    },
+    {
+     "nome": "Elenco scorrevole",
+     "tipo": "FRAME",
+     "x": 0,
+     "y": 31,
+     "w": 373,
+     "h": 108,
+     "layout": {
+      "dir": "riga",
+      "gap": 12,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Animazione/Onda",
+       "tipo": "INSTANCE",
+       "x": 0,
+       "y": 0,
+       "w": 122,
+       "h": 108,
+       "riempimento": ["color/alpha/accent-18"],
+       "bordo": ["color/accent"],
+       "spessore": 2,
+       "raggio": 20,
+       "layout": {
+        "dir": "colonna",
+        "gap": 0,
+        "pad": [16, 14, 16, 14],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "MIN"
+       },
+       "componente": "LUMA/Tile animazione / Attiva=true",
+       "figli": [
+        {
+         "nome": "Anteprima LED",
+         "tipo": "FRAME",
+         "x": 16,
+         "y": 18,
+         "w": 93,
+         "h": 29,
+         "layout": {
+          "dir": "riga",
+          "gap": 5,
+          "pad": [10, 0, 10, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "LED 1",
+           "tipo": "ELLIPSE",
+           "x": 0,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00@0.25"]
+          },
+          {
+           "nome": "LED 2",
+           "tipo": "ELLIPSE",
+           "x": 14,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00@0.6"]
+          },
+          {
+           "nome": "LED 3",
+           "tipo": "ELLIPSE",
+           "x": 28,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00"]
+          },
+          {
+           "nome": "LED 4",
+           "tipo": "ELLIPSE",
+           "x": 42,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00@0.6"]
+          },
+          {
+           "nome": "LED 5",
+           "tipo": "ELLIPSE",
+           "x": 56,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00@0.25"]
+          },
+          {
+           "nome": "LED 6",
+           "tipo": "ELLIPSE",
+           "x": 70,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00@0.6"]
+          },
+          {
+           "nome": "LED 7",
+           "tipo": "ELLIPSE",
+           "x": 84,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF7A00"]
+          }
+         ]
+        },
+        {
+         "nome": "Nome",
+         "tipo": "TEXT",
+         "x": 16,
+         "y": 72,
+         "w": 38,
+         "h": 18,
+         "riempimento": ["color/text"],
+         "testo": "Onda",
+         "font": "Plus Jakarta Sans SemiBold 14"
+        }
+       ]
+      },
+      {
+       "nome": "Animazione/Arcobaleno",
+       "tipo": "INSTANCE",
+       "x": 134,
+       "y": 0,
+       "w": 122,
+       "h": 108,
+       "riempimento": ["color/surface-2"],
+       "bordo": ["color/alpha/text-10"],
+       "spessore": 2,
+       "raggio": 20,
+       "layout": {
+        "dir": "colonna",
+        "gap": 0,
+        "pad": [16, 14, 16, 14],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "MIN"
+       },
+       "componente": "LUMA/Tile animazione / Attiva=false",
+       "figli": [
+        {
+         "nome": "Anteprima LED",
+         "tipo": "FRAME",
+         "x": 16,
+         "y": 18,
+         "w": 93,
+         "h": 29,
+         "layout": {
+          "dir": "riga",
+          "gap": 5,
+          "pad": [10, 0, 10, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "LED 1",
+           "tipo": "ELLIPSE",
+           "x": 0,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF0000"]
+          },
+          {
+           "nome": "LED 2",
+           "tipo": "ELLIPSE",
+           "x": 14,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FFBF00"]
+          },
+          {
+           "nome": "LED 3",
+           "tipo": "ELLIPSE",
+           "x": 28,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#80FF00"]
+          },
+          {
+           "nome": "LED 4",
+           "tipo": "ELLIPSE",
+           "x": 42,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#00FF80"]
+          },
+          {
+           "nome": "LED 5",
+           "tipo": "ELLIPSE",
+           "x": 56,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#00AAFF"]
+          },
+          {
+           "nome": "LED 6",
+           "tipo": "ELLIPSE",
+           "x": 70,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#2B00FF"]
+          },
+          {
+           "nome": "LED 7",
+           "tipo": "ELLIPSE",
+           "x": 84,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF00D4"]
+          }
+         ]
+        },
+        {
+         "nome": "Nome",
+         "tipo": "TEXT",
+         "x": 16,
+         "y": 72,
+         "w": 80,
+         "h": 18,
+         "riempimento": ["color/text"],
+         "testo": "Arcobaleno",
+         "font": "Plus Jakarta Sans SemiBold 14"
+        }
+       ]
+      },
+      {
+       "nome": "Animazione/Fuoco",
+       "tipo": "INSTANCE",
+       "x": 268,
+       "y": 0,
+       "w": 122,
+       "h": 108,
+       "riempimento": ["color/surface-2"],
+       "bordo": ["color/alpha/text-10"],
+       "spessore": 2,
+       "raggio": 20,
+       "layout": {
+        "dir": "colonna",
+        "gap": 0,
+        "pad": [16, 14, 16, 14],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "MIN"
+       },
+       "componente": "LUMA/Tile animazione / Attiva=false",
+       "figli": [
+        {
+         "nome": "Anteprima LED",
+         "tipo": "FRAME",
+         "x": 16,
+         "y": 18,
+         "w": 93,
+         "h": 29,
+         "layout": {
+          "dir": "riga",
+          "gap": 5,
+          "pad": [10, 0, 10, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "LED 1",
+           "tipo": "ELLIPSE",
+           "x": 0,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF3C00"]
+          },
+          {
+           "nome": "LED 2",
+           "tipo": "ELLIPSE",
+           "x": 14,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF9614"]
+          },
+          {
+           "nome": "LED 3",
+           "tipo": "ELLIPSE",
+           "x": 28,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF5A00"]
+          },
+          {
+           "nome": "LED 4",
+           "tipo": "ELLIPSE",
+           "x": 42,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FFC83C"]
+          },
+          {
+           "nome": "LED 5",
+           "tipo": "ELLIPSE",
+           "x": 56,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF4600"]
+          },
+          {
+           "nome": "LED 6",
+           "tipo": "ELLIPSE",
+           "x": 70,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FFA01E"]
+          },
+          {
+           "nome": "LED 7",
+           "tipo": "ELLIPSE",
+           "x": 84,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#E62800"]
+          }
+         ]
+        },
+        {
+         "nome": "Nome",
+         "tipo": "TEXT",
+         "x": 16,
+         "y": 72,
+         "w": 44,
+         "h": 18,
+         "riempimento": ["color/text"],
+         "testo": "Fuoco",
+         "font": "Plus Jakarta Sans SemiBold 14"
+        }
+       ]
+      },
+      {
+       "nome": "Animazione/Tramonto",
+       "tipo": "INSTANCE",
+       "x": 402,
+       "y": 0,
+       "w": 122,
+       "h": 108,
+       "riempimento": ["color/surface-2"],
+       "bordo": ["color/alpha/text-10"],
+       "spessore": 2,
+       "raggio": 20,
+       "layout": {
+        "dir": "colonna",
+        "gap": 0,
+        "pad": [16, 14, 16, 14],
+        "principale": "SPACE_BETWEEN",
+        "trasversale": "MIN"
+       },
+       "componente": "LUMA/Tile animazione / Attiva=false",
+       "figli": [
+        {
+         "nome": "Anteprima LED",
+         "tipo": "FRAME",
+         "x": 16,
+         "y": 18,
+         "w": 93,
+         "h": 29,
+         "layout": {
+          "dir": "riga",
+          "gap": 5,
+          "pad": [10, 0, 10, 0],
+          "principale": "MIN",
+          "trasversale": "MIN"
+         },
+         "figli": [
+          {
+           "nome": "LED 1",
+           "tipo": "ELLIPSE",
+           "x": 0,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FFBE3C"]
+          },
+          {
+           "nome": "LED 2",
+           "tipo": "ELLIPSE",
+           "x": 14,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF9628"]
+          },
+          {
+           "nome": "LED 3",
+           "tipo": "ELLIPSE",
+           "x": 28,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#FF6E28"]
+          },
+          {
+           "nome": "LED 4",
+           "tipo": "ELLIPSE",
+           "x": 42,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#F55046"]
+          },
+          {
+           "nome": "LED 5",
+           "tipo": "ELLIPSE",
+           "x": 56,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#D73C6E"]
+          },
+          {
+           "nome": "LED 6",
+           "tipo": "ELLIPSE",
+           "x": 70,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#A03C96"]
+          },
+          {
+           "nome": "LED 7",
+           "tipo": "ELLIPSE",
+           "x": 84,
+           "y": 10,
+           "w": 9,
+           "h": 9,
+           "riempimento": ["#643CAA"]
+          }
+         ]
+        },
+        {
+         "nome": "Nome",
+         "tipo": "TEXT",
+         "x": 16,
+         "y": 72,
+         "w": 65,
+         "h": 18,
+         "riempimento": ["color/text"],
+         "testo": "Tramonto",
+         "font": "Plus Jakarta Sans SemiBold 14"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Segui il suono",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 625,
+   "w": 353,
+   "h": 83,
+   "riempimento": ["color/surface-2"],
+   "raggio": 20,
+   "layout": {
+    "dir": "riga",
+    "gap": 12,
+    "pad": [12, 18, 12, 18],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "figli": [
+    {
+     "nome": "Testo",
+     "tipo": "FRAME",
+     "x": 18,
+     "y": 12,
+     "w": 116,
+     "h": 59,
+     "layout": {
+      "dir": "colonna",
+      "gap": 10,
+      "pad": [0, 0, 0, 0],
+      "principale": "MIN",
+      "trasversale": "MIN"
+     },
+     "figli": [
+      {
+       "nome": "Segui il suono",
+       "tipo": "TEXT",
+       "x": 0,
+       "y": 0,
+       "w": 100,
+       "h": 19,
+       "riempimento": ["color/text"],
+       "testo": "Segui il suono",
+       "font": "Plus Jakarta Sans Bold 15"
+      },
+      {
+       "nome": "Livello audio",
+       "tipo": "FRAME",
+       "x": 0,
+       "y": 29,
+       "w": 116,
+       "h": 30,
+       "layout": {
+        "dir": "riga",
+        "gap": 4,
+        "pad": [0, 0, 0, 0],
+        "principale": "MIN",
+        "trasversale": "MAX"
+       },
+       "figli": [
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 0,
+         "y": 22,
+         "w": 6,
+         "h": 8,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 10,
+         "y": 16,
+         "w": 6,
+         "h": 14,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 20,
+         "y": 8,
+         "w": 6,
+         "h": 22,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 30,
+         "y": 13,
+         "w": 6,
+         "h": 17,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 40,
+         "y": 4,
+         "w": 6,
+         "h": 26,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 50,
+         "y": 0,
+         "w": 6,
+         "h": 30,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 60,
+         "y": 10,
+         "w": 6,
+         "h": 20,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 70,
+         "y": 6,
+         "w": 6,
+         "h": 24,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 80,
+         "y": 17,
+         "w": 6,
+         "h": 13,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 90,
+         "y": 12,
+         "w": 6,
+         "h": 18,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 100,
+         "y": 20,
+         "w": 6,
+         "h": 10,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        },
+        {
+         "nome": "Banda",
+         "tipo": "RECTANGLE",
+         "x": 110,
+         "y": 24,
+         "w": 6,
+         "h": 6,
+         "riempimento": ["color/accent-light"],
+         "raggio": 3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "nome": "Suono attivo",
+     "tipo": "INSTANCE",
+     "x": 263,
+     "y": 21.5,
+     "w": 72,
+     "h": 40,
+     "riempimento": ["color/accent"],
+     "raggio": 20,
+     "componente": "LUMA/Interruttore / Stato=Acceso",
+     "figli": [
+      {
+       "nome": "Pomello",
+       "tipo": "ELLIPSE",
+       "x": 36,
+       "y": 4,
+       "w": 32,
+       "h": 32,
+       "riempimento": ["color/knob"]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "Barra schede",
+   "tipo": "FRAME",
+   "x": 20,
+   "y": 764,
+   "w": 353,
+   "h": 68,
+   "riempimento": ["color/surface"],
+   "raggio": 36,
+   "layout": {
+    "dir": "riga",
+    "gap": 0,
+    "pad": [8, 10, 8, 10],
+    "principale": "SPACE_BETWEEN",
+    "trasversale": "CENTER"
+   },
+   "effetti": [
+    {
+     "tipo": "DROP_SHADOW",
+     "raggio": 24,
+     "offset": [0, 6],
+     "colore": "#000000@0.12"
+    }
+   ],
+   "figli": [
+    {
+     "nome": "Scheda/Casa",
+     "tipo": "FRAME",
+     "x": 10,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/home",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/home"
+      },
+      {
+       "nome": "Casa",
+       "tipo": "TEXT",
+       "x": 26.5,
+       "y": 31.5,
+       "w": 27,
+       "h": 14,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Casa",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    },
+    {
+     "nome": "Scheda/Luci (attiva)",
+     "tipo": "FRAME",
+     "x": 94.33,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "riempimento": ["color/alpha/accent-18"],
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/light",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/light"
+      },
+      {
+       "nome": "Luci",
+       "tipo": "TEXT",
+       "x": 29,
+       "y": 31.5,
+       "w": 22,
+       "h": 14,
+       "riempimento": ["color/text"],
+       "testo": "Luci",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    },
+    {
+     "nome": "Scheda/Telecamera",
+     "tipo": "FRAME",
+     "x": 178.67,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/camera",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/camera"
+      },
+      {
+       "nome": "Telecamera",
+       "tipo": "TEXT",
+       "x": 9,
+       "y": 31.5,
+       "w": 62,
+       "h": 14,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Telecamera",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    },
+    {
+     "nome": "Scheda/Routine",
+     "tipo": "FRAME",
+     "x": 263,
+     "y": 8,
+     "w": 80,
+     "h": 52,
+     "raggio": 26,
+     "layout": {
+      "dir": "colonna",
+      "gap": 3,
+      "pad": [0, 0, 0, 0],
+      "principale": "CENTER",
+      "trasversale": "CENTER"
+     },
+     "figli": [
+      {
+       "nome": "Icon/routine",
+       "tipo": "INSTANCE",
+       "x": 29,
+       "y": 6.5,
+       "w": 22,
+       "h": 22,
+       "componente": "Icon/routine"
+      },
+      {
+       "nome": "Routine",
+       "tipo": "TEXT",
+       "x": 19.5,
+       "y": 31.5,
+       "w": 41,
+       "h": 14,
+       "riempimento": ["color/alpha/text-70"],
+       "testo": "Routine",
+       "font": "Plus Jakarta Sans SemiBold 11"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -20,7 +20,7 @@ Come leggerlo:
 
 ## 2. Requisiti
 
-Fonti: **C** chat del 16/12, **F** pagina Infrastruttura e note di Figma, **M** mail al professore, **S** schermate in Figma.
+Fonti: **C** chat del 16/12, **F** pagina Infrastruttura e note di Figma, **M** mail al professore, **S** schermate, esportate da Figma in `docs/design`.
 
 ### Hub
 
@@ -159,6 +159,7 @@ Comandi previsti: stato rete, scansione WiFi, connessione, rimozione rete, lumin
 | D-04 | SQLite in modalità WAL | Un solo processo scrive, niente altro servizio da gestire |
 | D-05 | Sui nodi il codice gira come servizio systemd, senza Docker | Il Pi Zero 2 W ha 512 MB di RAM e il nodo 1 gestisce anche la telecamera |
 | D-06 | Alpine 3.15 come sistema operativo è escluso | È fuori supporto dal 1° novembre 2023 ed è precedente a Mesa 23.3, la prima versione con la GPU del Pi 5 |
+| D-07 | Il riferimento per l'interfaccia è `docs/design`, non Figma | Chi sviluppa sul Raspberry, persona o agente, deve trovare tutto nella repository. Se Figma cambia, si esporta di nuovo |
 
 ### Da confermare
 
@@ -183,6 +184,7 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 Luma/
 ├── piano.md
 ├── AGENTS.md                  regole per chi scrive codice, persone e agenti
+├── CLAUDE.md                  rimanda ad AGENTS.md per Claude Code
 ├── .agents/skills/unslop/     revisione dei testi destinati a persone
 ├── compose.yaml               stack dell'hub
 ├── compose.dev.yaml           stack di sviluppo con i simulatori
@@ -226,6 +228,7 @@ Luma/
 │   └── install.sh
 ├── simulators/                nodi, canale LoRa, WLED, telecamera, hostd finto
 └── docs/
+    └── design/                schermate, misure, colori, icone e immagini esportati da Figma
 ```
 
 `shared`, `host` e `simulators` si aggiungono alle tre parti richieste perché senza non si può né avviare il display né lavorare senza hardware.
@@ -291,12 +294,12 @@ Due applicazioni separate che condividono componenti, client dell'API e libreria
 
 ### Display (kiosk)
 
-Parte dalle schermate in Figma, pagina `mockup`, versione chiara:
+Parte dalle schermate in `docs/design`, versione chiara. La cartella contiene tutto il necessario e non richiede l'accesso a Figma:
 
 - **Già disegnate:** Home, Striscia LED, Clima, Telecamera, Routine, Musica, Aggiungi un nodo.
 - **Da disegnare:** configurazione WiFi, prima accensione, impostazioni, PIN, sveglia che suona, liste, calendario, notizie, notifiche, schermo a riposo.
 
-Token presi dalle variabili `LUMA` di Figma, con le modalità Chiaro e Dark. Font Plus Jakarta Sans e Aboreto e icone Lucide incluse nel pacchetto, senza richieste esterne.
+Colori da `docs/design/token.css`, con tema chiaro e scuro. Font Plus Jakarta Sans e Aboreto e icone Lucide incluse nel pacchetto, senza richieste esterne.
 
 Chromium a schermo intero non offre una tastiera: serve una tastiera a schermo in italiano dentro l'interfaccia, usata per WiFi, PIN e ricerche.
 
@@ -313,7 +316,7 @@ Come si scrive:
 5. Gli aggiornamenti dei sensori si accumulano e si applicano una volta per fotogramma. Durante un gesto aspettano.
 6. I comandi sono ottimistici: l'interruttore si muove subito e torna indietro solo se il comando fallisce.
 7. Le immagini arrivano già ridimensionate alla misura della scheda.
-8. L'effetto della striscia LED usa strati di luce trasparenti spostati con `transform`, come nel prototipo in Figma.
+8. L'effetto della striscia LED usa strati di luce trasparenti spostati con `transform`, come descritto in `docs/design/README.md`.
 
 Gesti previsti:
 
@@ -543,7 +546,7 @@ Le fasi da 0 a 8 si sviluppano senza hardware. Ogni fase finisce con qualcosa ch
 | **3. Display** | Libreria dei movimenti, Home, schede, modifica della disposizione, Luci, Clima | I gesti rispettano i limiti con la CPU rallentata 6 volte |
 | **4. Console e rete** | Console con copertura completa, aggiunta nodi, prima accensione, schermata WiFi con `hostd` finto | Il test di copertura passa e si configura un hub nuovo senza toccare un file |
 | **5. Accesso esterno** | Tunnel, nomi host, limiti ai tentativi, abbinamento con QR | Da rete mobile si entra in console e un client di prova usa l'API. Una scansione dall'esterno non trova porte aperte |
-| **6. Routine e servizi** | Motore, obiettivi, WLED, meteo, notizie, liste, sveglie, raccolta, Telegram, calendario, pacchi | Ogni connettore si configura dalla console e le routine di esempio in Figma funzionano con i simulatori |
+| **6. Routine e servizi** | Motore, obiettivi, WLED, meteo, notizie, liste, sveglie, raccolta, Telegram, calendario, pacchi | Ogni connettore si configura dalla console e le routine di esempio nelle schermate funzionano con i simulatori |
 | **7. Telecamera** | Movimento, clip, conservazione, video in casa e fuori | Un video di prova genera una clip visibile da display e browser |
 | **8. Audio e musica** | Spotify, uscita audio, eventuali comandi vocali | La schermata Musica controlla una riproduzione reale |
 | **9. Sul dispositivo** | Punti H della sezione 13, in ordine | Sette giorni accesi senza interventi, obiettivi di fluidità misurati |
