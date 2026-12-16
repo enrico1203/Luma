@@ -1,17 +1,24 @@
-"""Fixture comuni. I test con il marcatore `mqtt` richiedono un Mosquitto reale
-con Dynamic Security: LUMA_TEST_MQTT_HOST, LUMA_TEST_MQTT_PORT,
-LUMA_TEST_MQTT_USERNAME, LUMA_TEST_MQTT_PASSWORD (vedi tests/docker/)."""
+"""Fixture comuni.
+
+Ogni test usa un database PostgreSQL nuovo, creato sul server indicato da
+LUMA_TEST_DB_URL (vedi tests/docker/). I test con il marcatore `mqtt`
+richiedono un Mosquitto reale con Dynamic Security: LUMA_TEST_MQTT_HOST,
+LUMA_TEST_MQTT_PORT, LUMA_TEST_MQTT_USERNAME, LUMA_TEST_MQTT_PASSWORD."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
+import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import asyncpg
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.engine import make_url
 
 from luma.app import create_app
 from luma.config import Settings
@@ -19,8 +26,26 @@ from luma.config import Settings
 ADMIN = {"username": "anna", "password": "password-lunga-1"}
 
 
+def new_database() -> str:
+    """Crea un database vuoto e ne restituisce l'URL per SQLAlchemy."""
+    admin = make_url(os.environ["LUMA_TEST_DB_URL"])
+    name = "t_" + uuid.uuid4().hex[:12]
+
+    async def create() -> None:
+        conn = await asyncpg.connect(admin.set(drivername="postgresql").render_as_string(hide_password=False))
+        try:
+            await conn.execute(f'CREATE DATABASE "{name}"')
+        finally:
+            await conn.close()
+
+    asyncio.run(create())
+    return admin.set(database=name).render_as_string(hide_password=False)
+
+
 def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
     base: dict[str, Any] = {
+        "database_url": new_database(),
+        "database_password_file": None,
         "data_dir": tmp_path / "data",
         "secret_key_file": tmp_path / "secrets" / "luma.key",
         "mqtt_enabled": False,

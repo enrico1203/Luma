@@ -146,7 +146,7 @@ def test_restore_on_new_hub_reencrypts_secrets(tmp_path: Path) -> None:
     new = make_settings(tmp_path / "nuovo")
     new.data_dir.mkdir(parents=True)
     new_keys = KeyRing(os.urandom(32))
-    backup.stage_restore(blob, "frase-di-prova", new_keys, new.data_dir)
+    backup.stage_restore(blob, "frase-di-prova", new.data_dir)
     new.secret_key_file.parent.mkdir(parents=True)
     new.secret_key_file.write_bytes(base64.b64encode(new_keys.master))
     with TestClient(create_app(new, configure_logs=False)) as client:

@@ -76,23 +76,10 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-24.04
-    if: hashFiles('backend/pyproject.toml') != ''
-    env:
-      LUMA_TEST_MQTT_HOST: 127.0.0.1
     steps:
-      - name: broker per i test marcati mqtt
-        run: |
-          docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2.1.4-alpine \
-            mosquitto -c /mosquitto-no-auth.conf
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-      - run: pip install -e ./shared -e "./backend[test]"
-      - name: pytest
-        working-directory: backend
-        run: python -m pytest -q
+      # Stesso comando che si usa sul Pi: test in Docker con Mosquitto e PostgreSQL.
+      - run: sh backend/scripts/test-docker.sh
 
   contratto:
     name: Contratto OpenAPI

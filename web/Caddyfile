@@ -193,6 +193,14 @@ http://:8090 {
 		respond "Accesso non consentito" 403
 	}
 
+	# La prima accensione si fa solo da casa (display o rete locale): da fuori
+	# nessuno deve poter creare l'account amministratore su un hub nuovo.
+	@setup path /api/v1/setup /api/v1/setup/*
+	handle @setup {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"error":{"code":"setup_local_only","message":"La prima accensione si fa dal display o dalla rete di casa.","details":{}}}` 403
+	}
+
 	@console host {$LUMA_CONSOLE_HOST:luma.nuvola.zip}
 	handle @console {
 		import api

@@ -156,7 +156,7 @@ Comandi previsti: stato rete, scansione WiFi, connessione, rimozione rete, lumin
 | D-01 | `python:3.14-alpine` per backend e simulatori, una sola versione | Scelto il 16/12 per semplicità: una versione da provare, nessuna variabile da tenere allineata. Il 3.15 si valuterà quando servirà |
 | D-02 | Il codice condiviso con i nodi deve girare anche su Python 3.13 | È la versione di Raspberry Pi OS Trixie, dove girano i nodi |
 | D-03 | Nodo 1 come ponte LoRa, e il ponte è un modulo attivabile da configurazione | Il modulo LoRa funziona solo sul Pi Zero 2 W. Se un giorno funzionasse sul Pi 5, si sposta il ruolo senza riscrivere nulla |
-| D-04 | SQLite in modalità WAL | Un solo processo scrive, niente altro servizio da gestire |
+| D-04 | PostgreSQL in un container (`db`), con SQLAlchemy e asyncpg | Scelto dall'utente il 16/12 al posto di SQLite in WAL. Il Pi 5 ha memoria a sufficienza; backup con `pg_dump` |
 | D-05 | Sui nodi il codice gira come servizio systemd, senza Docker | Il Pi Zero 2 W ha 512 MB di RAM e il nodo 1 gestisce anche la telecamera |
 | D-06 | Alpine 3.15 come sistema operativo è escluso | È fuori supporto dal 1° novembre 2023 ed è precedente a Mesa 23.3, la prima versione con la GPU del Pi 5 |
 | D-07 | Il riferimento per l'interfaccia è `docs/design`, non Figma | Chi sviluppa sul Raspberry, persona o agente, deve trovare tutto nella repository. Se Figma cambia, si esporta di nuovo |

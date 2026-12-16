@@ -19,7 +19,7 @@ from typing import Any
 import structlog
 from pydantic import ValidationError
 from sqlalchemy import delete, select
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from luma.config import Settings
@@ -203,7 +203,7 @@ class NodeService:
                 row.applied_rev = node.applied_rev
                 row.gateway_stats = dict(node.gateway_stats or {})
             if seen:
-                stmt = sqlite_insert(SeenSeq).values(
+                stmt = pg_insert(SeenSeq).values(
                     [{"node_id": n, "seq": q, "ts": t} for n, q, t in seen]
                 ).on_conflict_do_nothing()
                 await s.execute(stmt)

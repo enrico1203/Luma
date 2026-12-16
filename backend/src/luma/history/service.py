@@ -21,7 +21,7 @@ from typing import Any, Literal
 
 import structlog
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from luma.errors import LumaError
@@ -136,7 +136,7 @@ class HistoryService:
                 model = History15m if size == BUCKET_15M else HistoryDaily
                 n = len(values)
                 avg = sum(values) / n
-                stmt = sqlite_insert(model).values(
+                stmt = pg_insert(model).values(
                     device_id=device_id, metric=metric, bucket=bucket, avg=avg, min=min(values), max=max(values), count=n
                 )
                 ex = stmt.excluded
@@ -144,8 +144,8 @@ class HistoryService:
                     index_elements=["device_id", "metric", "bucket"],
                     set_={
                         "avg": (model.avg * model.count + ex.avg * ex.count) / (model.count + ex.count),
-                        "min": func.min(model.min, ex.min),
-                        "max": func.max(model.max, ex.max),
+                        "min": func.least(model.min, ex.min),
+                        "max": func.greatest(model.max, ex.max),
                         "count": model.count + ex.count,
                     },
                 )

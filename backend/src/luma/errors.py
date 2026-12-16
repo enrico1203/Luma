@@ -91,6 +91,7 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "routine_engine_unavailable": (409, "Il motore delle routine non è ancora attivo"),
     # backup
     "backup_invalid": (422, "File di backup non valido"),
+    "backup_failed": (500, "Backup non riuscito"),
     "backup_passphrase_wrong": (422, "Frase di cifratura errata"),
     "upload_not_found": (404, "Caricamento non trovato o scaduto"),
     # tunnel

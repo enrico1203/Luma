@@ -18,7 +18,6 @@ def _configure(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        render_as_batch=True,
         compare_type=True,
     )
     with context.begin_transaction():
@@ -32,7 +31,6 @@ def run_offline() -> None:
         url=Settings().effective_database_url,
         target_metadata=target_metadata,
         literal_binds=True,
-        render_as_batch=True,
     )
     with context.begin_transaction():
         context.run_migrations()

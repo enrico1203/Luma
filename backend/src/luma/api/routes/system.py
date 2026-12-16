@@ -263,13 +263,11 @@ async def clear_tunnel(principal: Principal = Depends(require(P.system_manage)),
              responses={200: {"content": {"application/octet-stream": {}}, "description": "File di backup"}})
 async def make_backup(body: BackupIn, principal: Principal = Depends(require(P.system_manage)),
                       ctx: AppContext = Depends(get_ctx)) -> Response:
-    db = ctx.settings.sqlite_path
-    if db is None:
-        raise LumaError("not_implemented", "Il backup funziona solo con SQLite")
     await ctx.history.flush()
     await ctx.nodes.flush()
     await ctx.registry.flush()
-    blob = await asyncio.to_thread(backup.create_backup, db, ctx.keys, body.passphrase, ctx.system.version()["version"])
+    dump = await asyncio.to_thread(backup.dump_database, ctx.settings.effective_database_url)
+    blob = backup.create_backup(dump, ctx.keys, body.passphrase, ctx.system.version()["version"])
     await ctx.audit.record(principal, "system.backup", "hub", {"bytes": len(blob)})
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     return Response(
@@ -291,7 +289,7 @@ async def restore(request: Request,
     blob = await request.body()
     if len(blob) > backup.MAX_BACKUP_BYTES:
         raise LumaError("payload_too_large")
-    info = await asyncio.to_thread(backup.stage_restore, blob, passphrase, ctx.keys, ctx.settings.data_dir)
+    info = await asyncio.to_thread(backup.stage_restore, blob, passphrase, ctx.settings.data_dir)
     await ctx.audit.record(principal, "system.restore", "hub", info)
     requested = False
     if restart:

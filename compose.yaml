@@ -39,6 +39,8 @@ services:
       LUMA_ENV: ${LUMA_ENV:-production}
       LUMA_DATA_DIR: /data
       LUMA_SECRET_KEY_FILE: /run/secrets/luma_secret_key
+      LUMA_DATABASE_URL: postgresql+asyncpg://luma@db:5432/luma
+      LUMA_DATABASE_PASSWORD_FILE: /run/secrets/db_password
       LUMA_PUBLIC_CONSOLE_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
       LUMA_PUBLIC_API_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
       LUMA_MQTT_HOST: mqtt
@@ -56,6 +58,7 @@ services:
       LUMA_LOG_LEVEL: ${LUMA_LOG_LEVEL:-INFO}
     secrets:
       - luma_secret_key
+      - db_password
       - mqtt_backend_password
     # 65532: gruppo di cloudflared, per scrivere il token leggibile da lui.
     # LUMA_HOSTD_GID: gruppo del socket di luma-hostd sull'host.
@@ -76,6 +79,8 @@ services:
     cap_drop: [ALL]
     networks: [core, egress]
     depends_on:
+      db:
+        condition: service_healthy
       mqtt:
         condition: service_healthy
     healthcheck:
@@ -88,6 +93,26 @@ services:
       timeout: 5s
       start_period: 60s
       retries: 3
+
+  # PostgreSQL (D-04): solo sulla rete interna, nessuna porta pubblicata.
+  db:
+    <<: *hardening
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: luma
+      POSTGRES_DB: luma
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "luma", "-d", "luma"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
 
   web:
     <<: *hardening
@@ -223,6 +248,7 @@ networks:
 
 volumes:
   backend-data:
+  db-data:
   mqtt-data:
   tunnel:
   web-data:
@@ -231,5 +257,7 @@ volumes:
 secrets:
   luma_secret_key:
     file: ${LUMA_SECRETS_DIR:-./locale/secrets}/luma_secret_key
+  db_password:
+    file: ${LUMA_SECRETS_DIR:-./locale/secrets}/db_password
   mqtt_backend_password:
     file: ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt_backend_password

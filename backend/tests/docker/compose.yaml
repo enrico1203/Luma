@@ -1,9 +1,21 @@
-# Test del backend con un Mosquitto vero. Dalla radice della repository:
+# Test del backend con Mosquitto e PostgreSQL veri. Dalla radice della repository:
 #   LUMA_TEST_MQTT_PASSWORD=$(openssl rand -hex 16) \
 #     docker compose -p luma-backend -f backend/tests/docker/compose.yaml up --build \
 #     --abort-on-container-exit --exit-code-from tests
 # La password è generata a ogni esecuzione e non va salvata.
 services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
   mqtt:
     image: eclipse-mosquitto:2
     environment:
@@ -35,7 +47,10 @@ services:
     depends_on:
       mqtt:
         condition: service_healthy
+      db:
+        condition: service_healthy
     environment:
+      LUMA_TEST_DB_URL: postgresql+asyncpg://postgres:test@db:5432/postgres
       LUMA_TEST_MQTT_HOST: mqtt
       LUMA_TEST_MQTT_PORT: "1883"
       LUMA_TEST_MQTT_USERNAME: backend

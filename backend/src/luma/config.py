@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import Field, field_validator
+from sqlalchemy.engine import make_url
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Nomi delle animazioni usati dall'interfaccia -> id dell'effetto WLED (fx).
@@ -37,7 +38,9 @@ class Settings(BaseSettings):
     port: int = 8000
     env: str = Field("production", description="production, development o test")
     data_dir: Path = Path("/data")
-    database_url: str | None = None
+    # PostgreSQL (D-04). La password sta in un file, montato come segreto.
+    database_url: str = "postgresql+asyncpg://luma@db:5432/luma"
+    database_password_file: Path | None = Path("/run/secrets/db_password")
     secret_key_file: Path = Path("/run/secrets/luma_secret_key")
     log_level: str = "INFO"
     log_json: bool = True
@@ -122,17 +125,11 @@ class Settings(BaseSettings):
 
     @cached_property
     def effective_database_url(self) -> str:
-        if self.database_url:
-            return self.database_url
-        return f"sqlite+aiosqlite:///{self.data_dir / 'luma.db'}"
-
-    @property
-    def sqlite_path(self) -> Path | None:
-        url = self.effective_database_url
-        prefix = "sqlite+aiosqlite:///"
-        if url.startswith(prefix):
-            return Path(url[len(prefix):])
-        return None
+        """URL completo, con la password letta dal file se c'è."""
+        url = make_url(self.database_url)
+        if self.database_password_file and self.database_password_file.exists():
+            url = url.set(password=self.database_password_file.read_text().strip())
+        return url.render_as_string(hide_password=False)
 
     def mqtt_secret(self) -> str | None:
         if self.mqtt_password_file and self.mqtt_password_file.exists():

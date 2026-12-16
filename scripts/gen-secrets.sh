@@ -39,6 +39,7 @@ make_secret() {
 }
 
 make_secret "$DIR/luma_secret_key" 64
+make_secret "$DIR/db_password" 32
 if [ "$DEV" = 1 ]; then
     LUMA_SECRETS_DIR="$DIR" sh scripts/gen-mqtt-secrets.sh --dev
 else

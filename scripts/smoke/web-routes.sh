@@ -121,6 +121,8 @@ if head_has t_console "Strict-Transport-Security"; then ok "tunnel: HSTS"; else 
 creq t_chealth cloudflared "http://web:8090/api/v1/health" --header "Host: $CONSOLE_HOST"
 expect_code "tunnel: $CONSOLE_HOST /api/v1/health" t_chealth 200
 
+creq t_setup cloudflared "http://web:8090/api/v1/setup/admin" --header "Host: $CONSOLE_HOST" --request POST
+expect_code "tunnel: la prima accensione da fuori è bloccata" t_setup 403
 creq t_other cloudflared "http://web:8090/" --header "Host: altro.example"
 expect_code "tunnel: nome host sconosciuto è 404" t_other 404
 creq t_kiosk cloudflared "http://web:8081/"

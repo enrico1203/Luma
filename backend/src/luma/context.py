@@ -79,9 +79,9 @@ class AppContext:
     @classmethod
     async def build(cls, settings: Settings, *, routine_engine: RoutineEngine | None = None) -> AppContext:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
-        apply_staged_restore(settings.sqlite_path, settings.data_dir)
         keys = KeyRing(load_or_create_master_key(settings.secret_key_file, fallback_dir=settings.data_dir))
         engine = create_engine(settings.effective_database_url)
+        await apply_staged_restore(engine, settings.effective_database_url, keys, settings.data_dir)
         await run_migrations(engine)
         sessions = session_factory(engine)
         store = SettingsStore(sessions)

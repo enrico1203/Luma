@@ -4,15 +4,15 @@ Formato del file:
 
     LUMABK1\\n
     <intestazione JSON>\\n          kdf scrypt, sale, data, versione
-    <nonce 12 byte><AES-256-GCM>   dati: tar.gz con luma.db e manifest.json
+    <nonce 12 byte><AES-256-GCM>   dati: tar.gz con luma.dump e manifest.json
 
 L'intestazione è anche dato autenticato. La chiave si ricava dalla frase scelta
-dall'utente. Il backup contiene il database (copiato con l'API di backup di
-SQLite) e la chiave principale dell'hub, così il ripristino su un hub nuovo
-può ricifrare i segreti dei connettori e le chiavi radio con la chiave locale.
+dall'utente. Il backup contiene il database (``pg_dump`` in formato custom) e
+la chiave principale dell'hub, così il ripristino su un hub nuovo può
+ricifrare i segreti dei connettori e le chiavi radio con la chiave locale.
 
 Il ripristino prepara i file in <data_dir>/restore/ e li applica al riavvio
-del backend, prima di aprire il database.
+del backend, prima delle migrazioni, con ``pg_restore``.
 """
 
 from __future__ import annotations
@@ -22,9 +22,8 @@ import io
 import json
 import os
 import shutil
-import sqlite3
+import subprocess
 import tarfile
-import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,6 +32,9 @@ import structlog
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from luma.errors import LumaError
 from luma.storage.crypto import KeyRing
@@ -45,6 +47,7 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 MIN_PASSPHRASE = 8
 MAX_BACKUP_BYTES = 512 * 1024 * 1024
+FILES = {"luma.dump", "manifest.json"}
 
 
 def _derive(passphrase: str, salt: bytes, n: int, r: int, p: int) -> bytes:
@@ -57,38 +60,37 @@ def _check_passphrase(passphrase: str) -> None:
                         details={"field": "passphrase"})
 
 
-def snapshot_db(db_path: Path, dest: Path) -> None:
-    src = sqlite3.connect(str(db_path))
-    try:
-        dst = sqlite3.connect(str(dest))
-        try:
-            src.backup(dst)
-        finally:
-            dst.close()
-    finally:
-        src.close()
+def _pg_command(args: list[str], db_url: str) -> subprocess.CompletedProcess[bytes]:
+    """Esegue pg_dump o pg_restore. La password passa nell'ambiente, non nella riga di comando."""
+    url = make_url(db_url)
+    env = {**os.environ, "PGPASSWORD": url.password or ""}
+    dsn = url.set(drivername="postgresql", password=None).render_as_string(hide_password=False)
+    return subprocess.run([*args, "--dbname", dsn], env=env, capture_output=True, check=False)
 
 
-def create_backup(db_path: Path, keys: KeyRing, passphrase: str, version: str) -> bytes:
+def dump_database(db_url: str) -> bytes:
+    r = _pg_command(["pg_dump", "--format=custom", "--no-owner"], db_url)
+    if r.returncode != 0:
+        log.error("backup_dump_failed", error=r.stderr.decode(errors="replace")[-500:])
+        raise LumaError("backup_failed")
+    return r.stdout
+
+
+def create_backup(dump: bytes, keys: KeyRing, passphrase: str, version: str) -> bytes:
     _check_passphrase(passphrase)
     created = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-    with tempfile.TemporaryDirectory() as tmp:
-        snap = Path(tmp) / "luma.db"
-        snapshot_db(db_path, snap)
-        manifest = {
-            "format": 1,
-            "created_at": created,
-            "version": version,
-            "master_key_b64": base64.b64encode(keys.master).decode(),
-        }
-        buf = io.BytesIO()
-        with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-            tar.add(snap, arcname="luma.db")
-            data = json.dumps(manifest).encode()
-            info = tarfile.TarInfo("manifest.json")
+    manifest = {
+        "format": 2,
+        "created_at": created,
+        "version": version,
+        "master_key_b64": base64.b64encode(keys.master).decode(),
+    }
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, data in (("luma.dump", dump), ("manifest.json", json.dumps(manifest).encode())):
+            info = tarfile.TarInfo(name)
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
-        payload = buf.getvalue()
     salt = os.urandom(16)
     header = json.dumps(
         {"v": 1, "kdf": "scrypt", "n": SCRYPT_N, "r": SCRYPT_R, "p": SCRYPT_P,
@@ -97,7 +99,7 @@ def create_backup(db_path: Path, keys: KeyRing, passphrase: str, version: str) -
     ).encode()
     key = _derive(passphrase, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P)
     nonce = os.urandom(12)
-    return MAGIC + header + b"\n" + nonce + AESGCM(key).encrypt(nonce, payload, header)
+    return MAGIC + header + b"\n" + nonce + AESGCM(key).encrypt(nonce, buf.getvalue(), header)
 
 
 def _parse(blob: bytes, passphrase: str) -> tuple[dict[str, Any], bytes]:
@@ -127,84 +129,66 @@ def _parse(blob: bytes, passphrase: str) -> tuple[dict[str, Any], bytes]:
     return header, payload
 
 
-def _reencrypt(db_file: Path, old: KeyRing, new: KeyRing) -> None:
-    """Ricifra con la chiave di questo hub i dati cifrati con quella del backup."""
-    if old.master == new.master:
-        return
-    con = sqlite3.connect(str(db_file))
-    try:
-        cur = con.cursor()
-        for cid, blob in cur.execute("SELECT id, secrets_enc FROM connectors WHERE secrets_enc IS NOT NULL").fetchall():
-            aad = f"connector:{cid}".encode()
-            cur.execute("UPDATE connectors SET secrets_enc=? WHERE id=?",
-                        (new.box.encrypt(old.box.decrypt(blob, aad), aad), cid))
-        for nid, blob in cur.execute("SELECT id, lora_key_enc FROM nodes WHERE lora_key_enc IS NOT NULL").fetchall():
-            aad = nid.encode()
-            cur.execute("UPDATE nodes SET lora_key_enc=? WHERE id=?",
-                        (new.box.encrypt(old.box.decrypt(blob, aad), aad), nid))
-        # credenziali di abbinamento in sospeso e sessioni non servono più
-        cur.execute("UPDATE enrollment_claims SET credentials_enc=NULL, status='expired'")
-        cur.execute("UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP, revoked_reason='restore' WHERE revoked_at IS NULL")
-        con.commit()
-    finally:
-        con.close()
-
-
-def stage_restore(blob: bytes, passphrase: str, keys: KeyRing, data_dir: Path) -> dict[str, Any]:
+def stage_restore(blob: bytes, passphrase: str, data_dir: Path) -> dict[str, Any]:
+    """Controlla il backup e lo mette in <data_dir>/restore/, pronto per il prossimo avvio."""
     header, payload = _parse(blob, passphrase)
-    staging = data_dir / "restore"
-    tmpdir = Path(tempfile.mkdtemp(dir=data_dir, prefix=".restore-"))
     try:
-        try:
-            with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as tar:
-                names = {m.name: m for m in tar.getmembers()}
-                if set(names) != {"luma.db", "manifest.json"} or not all(m.isfile() for m in names.values()):
-                    raise LumaError("backup_invalid")
-                manifest = json.loads(tar.extractfile(names["manifest.json"]).read())  # type: ignore[union-attr]
-                with open(tmpdir / "luma.db", "wb") as fh:
-                    shutil.copyfileobj(tar.extractfile(names["luma.db"]), fh)  # type: ignore[arg-type]
-        except (tarfile.TarError, ValueError, OSError) as exc:
-            raise LumaError("backup_invalid") from exc
-        db_file = tmpdir / "luma.db"
-        con = sqlite3.connect(str(db_file))
-        try:
-            ok = con.execute("PRAGMA integrity_check").fetchone()
-            tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        except sqlite3.DatabaseError as exc:
-            raise LumaError("backup_invalid") from exc
-        finally:
-            con.close()
-        if not ok or ok[0] != "ok" or not {"users", "alembic_version"} <= tables:
-            raise LumaError("backup_invalid")
-        try:
-            old_keys = KeyRing(base64.b64decode(manifest["master_key_b64"]))
-            _reencrypt(db_file, old_keys, keys)
-        except (KeyError, ValueError, InvalidTag, sqlite3.DatabaseError) as exc:
-            raise LumaError("backup_invalid") from exc
-        if staging.exists():
-            shutil.rmtree(staging)
-        tmpdir.rename(staging)
-    finally:
-        if tmpdir.exists():
-            shutil.rmtree(tmpdir, ignore_errors=True)
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as tar:
+            members = {m.name: m for m in tar.getmembers()}
+            if set(members) != FILES or not all(m.isfile() for m in members.values()):
+                raise LumaError("backup_invalid")
+            files = {name: tar.extractfile(m).read() for name, m in members.items()}  # type: ignore[union-attr]
+        manifest = json.loads(files["manifest.json"])
+        base64.b64decode(manifest["master_key_b64"], validate=True)
+    except (tarfile.TarError, ValueError, KeyError, OSError) as exc:
+        raise LumaError("backup_invalid") from exc
+
+    staging = data_dir / "restore"
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    for name, data in files.items():
+        (staging / name).write_bytes(data)
+    # pg_restore --list legge solo l'indice: basta a capire se il dump è valido.
+    if subprocess.run(["pg_restore", "--list", str(staging / "luma.dump")], capture_output=True).returncode != 0:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise LumaError("backup_invalid")
     log.warning("restore_staged", created_at=header.get("created_at"))
     return {"created_at": header.get("created_at"), "version": header.get("version")}
 
 
-def apply_staged_restore(db_path: Path | None, data_dir: Path) -> bool:
-    """All'avvio, prima di aprire il database: sostituisce il database con quello ripristinato."""
-    staged = data_dir / "restore" / "luma.db"
-    if db_path is None or not staged.exists():
+async def apply_staged_restore(engine: AsyncEngine, db_url: str, keys: KeyRing, data_dir: Path) -> bool:
+    """All'avvio, prima delle migrazioni: carica il database preparato da stage_restore."""
+    staging = data_dir / "restore"
+    dump = staging / "luma.dump"
+    if not dump.exists():
         return False
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    for suffix in ("-wal", "-shm"):
-        try:
-            Path(str(db_path) + suffix).unlink()
-        except FileNotFoundError:
-            pass
-    if db_path.exists():
-        db_path.replace(db_path.with_name(db_path.name + ".before-restore"))
-    shutil.move(str(staged), str(db_path))
-    shutil.rmtree(data_dir / "restore", ignore_errors=True)
-    log.warning("restore_applied", path=str(db_path))
+    manifest = json.loads((staging / "manifest.json").read_text())
+    r = _pg_command(["pg_restore", "--clean", "--if-exists", "--no-owner", "--single-transaction", str(dump)], db_url)
+    if r.returncode != 0:
+        log.error("restore_failed", error=r.stderr.decode(errors="replace")[-500:])
+        raise LumaError("backup_invalid")
+    await _reencrypt(engine, KeyRing(base64.b64decode(manifest["master_key_b64"])), keys)
+    shutil.rmtree(staging, ignore_errors=True)
+    log.warning("restore_applied", created_at=manifest.get("created_at"))
     return True
+
+
+async def _reencrypt(engine: AsyncEngine, old: KeyRing, new: KeyRing) -> None:
+    """Ricifra con la chiave di questo hub i dati cifrati con quella del backup."""
+    if old.master == new.master:
+        return
+    async with engine.begin() as conn:
+        rows = await conn.execute(text("SELECT id, secrets_enc FROM connectors WHERE secrets_enc IS NOT NULL"))
+        for cid, blob in rows.all():
+            aad = f"connector:{cid}".encode()
+            await conn.execute(text("UPDATE connectors SET secrets_enc = :b WHERE id = :id"),
+                               {"b": new.box.encrypt(old.box.decrypt(blob, aad), aad), "id": cid})
+        rows = await conn.execute(text("SELECT id, lora_key_enc FROM nodes WHERE lora_key_enc IS NOT NULL"))
+        for nid, blob in rows.all():
+            aad = nid.encode()
+            await conn.execute(text("UPDATE nodes SET lora_key_enc = :b WHERE id = :id"),
+                               {"b": new.box.encrypt(old.box.decrypt(blob, aad), aad), "id": nid})
+        # credenziali di abbinamento in sospeso e sessioni non servono più
+        await conn.execute(text("UPDATE enrollment_claims SET credentials_enc = NULL, status = 'expired'"))
+        await conn.execute(text("UPDATE sessions SET revoked_at = now(), revoked_reason = 'restore' "
+                                "WHERE revoked_at IS NULL"))

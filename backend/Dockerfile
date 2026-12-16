@@ -6,7 +6,8 @@
 # --- dipendenze e pacchetti --------------------------------------------------
 FROM python:3.14-alpine AS build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
-RUN python -m venv /opt/venv
+# pg_dump e pg_restore per backup e ripristino, stessa versione del server (D-04)
+RUN apk add --no-cache postgresql18-client && python -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 WORKDIR /src
 # prima solo i metadati, così lo strato delle dipendenze resta in cache
@@ -32,7 +33,8 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     LUMA_DATA_DIR=/data
-RUN addgroup -S -g 10001 luma \
+RUN apk add --no-cache postgresql18-client \
+ && addgroup -S -g 10001 luma \
  && adduser -S -D -H -u 10001 -G luma luma \
  && mkdir -p /data /run/luma \
  && chown luma:luma /data

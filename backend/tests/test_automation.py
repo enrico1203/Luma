@@ -1,12 +1,14 @@
-import sqlite3
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import ctx_of, setup_admin, wait_for
+from sqlalchemy import select
+
+from conftest import ctx_of, run, setup_admin, wait_for
 from luma.connectors import Connector, ConnectorHealth, ConnectorManifest, register_connector_type
 from luma.connectors.registry import unregister_connector_type
+from luma.storage.models import ConnectorInstance
 from luma.connectors import service as connector_service
 
 SECRET = "token-segretissimo-123"
@@ -49,7 +51,7 @@ def _register(monkeypatch: pytest.MonkeyPatch) -> Any:
     unregister_connector_type("prova")
 
 
-def test_connector_lifecycle_and_secrets(client: TestClient, settings: Any) -> None:
+def test_connector_lifecycle_and_secrets(client: TestClient) -> None:
     admin = setup_admin(client)
     catalog = client.get("/api/v1/connectors/catalog", headers=admin).json()
     assert catalog[0]["type"] == "prova" and catalog[0]["secret_fields"] == ["token"]
@@ -68,9 +70,11 @@ def test_connector_lifecycle_and_secrets(client: TestClient, settings: Any) -> N
     assert ctx.state.get(f"connectors/{cid}/data") == {"city": "Milano", "has_token": True}
     assert SECRET not in client.get(f"/api/v1/connectors/{cid}", headers=admin).text
     # nel database il segreto è cifrato
-    db = sqlite3.connect(settings.sqlite_path)
-    blob = db.execute("SELECT secrets_enc FROM connectors").fetchone()[0]
-    db.close()
+    async def read_blob() -> bytes:
+        async with ctx.sessions() as s:
+            return (await s.execute(select(ConnectorInstance.secrets_enc))).scalar_one()
+
+    blob = run(client, read_blob)
     assert SECRET.encode() not in blob
     r = client.put(f"/api/v1/connectors/{cid}/secrets", headers=admin, json={"secrets": {"token": None}})
     assert r.json()["secrets_set"] == []

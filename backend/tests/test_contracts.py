@@ -1,13 +1,13 @@
 """Contratti condivisi: openapi.json, schema della configurazione dei nodi, migrazioni."""
 
+import asyncio
 import json
 from pathlib import Path
+from typing import Any
 
 import jsonschema
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Connection
 
 from luma.api.export_openapi import build_schema, default_path, render
 from luma.nodes.config import NodeConfig
@@ -77,18 +77,25 @@ def test_node_config_rejected_by_both(sample: dict) -> None:
         NodeConfig(**sample)
 
 
-def test_migrations_match_models(tmp_path: Path) -> None:
+def test_migrations_match_models() -> None:
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
 
-    from luma.storage.db import _upgrade
+    from conftest import new_database
+    from luma.storage.db import _upgrade, create_engine
     from luma.storage.models import Base
 
-    engine = create_engine(f"sqlite:///{tmp_path / 'm.db'}")
-    with engine.begin() as conn:
-        _upgrade(conn)
-    with engine.connect() as conn:
-        assert isinstance(conn, Connection)
-        mc = MigrationContext.configure(conn, opts={"render_as_batch": True, "compare_type": True})
-        diff = compare_metadata(mc, Base.metadata)
+    def compare(conn: Any) -> list[Any]:
+        return compare_metadata(MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata)
+
+    async def migrate_and_compare(url: str) -> list[Any]:
+        engine = create_engine(url)
+        async with engine.begin() as conn:
+            await conn.run_sync(_upgrade)
+        async with engine.connect() as conn:
+            diff = await conn.run_sync(compare)
+        await engine.dispose()
+        return diff
+
+    diff = asyncio.run(migrate_and_compare(new_database()))
     assert diff == [], f"i modelli sono cambiati senza una migrazione: {diff}"
