@@ -370,8 +370,8 @@
     opacity: 0.35;
   }
   .bande.anima span {
-    animation: banda calc(0.42s + (var(--i) * 7 % 5) * 0.07s) ease-in-out infinite alternate;
-    animation-delay: calc((var(--i) * 3 % 7) * -0.09s);
+    animation: banda calc(0.42s + mod(var(--i) * 7, 5) * 0.07s) ease-in-out infinite alternate;
+    animation-delay: calc(mod(var(--i) * 3, 7) * -0.09s);
     will-change: transform;
   }
   @keyframes banda {

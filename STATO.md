@@ -65,7 +65,8 @@ Da fare:
 ### `frontend/`
 
 - `packages/ui`, `packages/motion`, `packages/api-client`: scritti, 60 test vitest passati.
-- `apps/kiosk`: **non si compila.** Mancano `src/main.ts` e le schermate importate da `App.svelte` ma assenti: `Dettaglio`, `PrimaAccensione`, `Sveglia`, `Riposo`. Le altre schermate (Home, Luci, Clima, Telecamera, Routine, Musica, Aggiungi nodo, Impostazioni, Wifi) esistono e non sono ancora state confrontate con `docs/design/schermate`.
+- `apps/kiosk`: si compila, `svelte-check` senza errori (restano 5 avvertenze), JavaScript iniziale 78,6 KB compressi su 150. Il 16/12 sera ho aggiunto `main.ts` e le schermate `Dettaglio`, `PrimaAccensione`, `Sveglia` e `Riposo`. In demo (`?demo=1`, scenari con `&scenario=firstboot`, `alarm` o `nolink`) Home, Luci e Prima accensione corrispondono al design. Le altre schermate non sono ancora state confrontate una per una.
+- Prova sul display: con `sh /root/luma-dev/avvia-demo.sh` sul Pi il kiosk demo gira in Chromium sul display, servito da `python3 -m http.server` su 127.0.0.1:8081. Chromium deve girare come `dietpi`, l'utente della sessione X, e non come root; lo script del kiosk viene copiato in `/opt/luma-dev`. È una soluzione provvisoria: quella definitiva passa da Caddy e dall'unità systemd.
 - `apps/console`: da scrivere (fase 4).
 - I test Playwright di fluidità non sono ancora stati eseguiti.
 
@@ -79,7 +80,7 @@ Da fare subito:
 
 ## Prossimi passi, in ordine
 
-1. Kiosk: aggiungere i file mancanti, compilare, confrontare con le schermate e far girare Playwright.
+1. Kiosk: confrontare le altre schermate con il design e far girare i test Playwright di fluidità.
 2. Backend: correggere i 4 test e ripeterli con Python 3.14.
 3. Infrastruttura: Caddy su 8090, primo `docker compose up` sul Pi con lo stack vero, poi i simulatori con `compose.dev.yaml`.
 4. Fase 2: prova completa con due nodi simulati e perdita del 20%.

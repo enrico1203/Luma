@@ -101,11 +101,11 @@
     animation-delay: calc(var(--i) * -3s / 28);
   }
   .fuoco .led {
-    animation: fuoco calc(0.5s + (var(--i) * 7 % 5) * 0.09s) steps(4, jump-none) infinite alternate;
+    animation: fuoco calc(0.5s + mod(var(--i) * 7, 5) * 0.09s) steps(4, jump-none) infinite alternate;
   }
   .scintille .led {
-    animation: scintilla calc(1.4s + (var(--i) * 5 % 7) * 0.2s) ease-out infinite;
-    animation-delay: calc((var(--i) * 3 % 11) * -0.23s);
+    animation: scintilla calc(1.4s + mod(var(--i) * 5, 7) * 0.2s) ease-out infinite;
+    animation-delay: calc(mod(var(--i) * 3, 11) * -0.23s);
   }
   .tramonto .led {
     animation: respiro 5s ease-in-out infinite alternate;

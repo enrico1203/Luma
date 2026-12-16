@@ -16,7 +16,7 @@
   let { aperto, titolo, onchiudi, children, azioni, altezza = 420 }: Props = $props();
 
   let pannello: HTMLDivElement;
-  let velo: HTMLDivElement;
+  let velo: HTMLButtonElement;
   let radice: HTMLDivElement;
   let visibile = $state(false);
 
