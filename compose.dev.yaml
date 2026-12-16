@@ -28,6 +28,10 @@ services:
         required: false
 
   mqtt:
+    # I nodi simulati usano lo stesso nome dell’hub ricevuto all’abbinamento.
+    networks:
+      core:
+        aliases: ["${LUMA_HUB_HOSTNAME:-luma.local}"]
     environment:
       LUMA_MQTT_SEED_FILE: /etc/luma/mqtt-seed.txt
       LUMA_MQTT_CLIENT_SECRETS_DIR: /run/secrets/mqtt-clients
@@ -71,6 +75,7 @@ services:
     cap_drop: [ALL]
     environment:
       LUMA_HUB_URL: http://backend:8000
+      LUMA_HARDWARE: Simulatore n1
       LUMA_DRIVERS: sim
       LUMA_SIM_LORA: sim-lora:7400
       LUMA_EINK: png
@@ -87,6 +92,7 @@ services:
     cap_drop: [ALL]
     environment:
       LUMA_HUB_URL: http://backend:8000
+      LUMA_HARDWARE: Simulatore n2
       LUMA_DRIVERS: sim
       LUMA_SIM_LORA: sim-lora:7400
       LUMA_EINK: png

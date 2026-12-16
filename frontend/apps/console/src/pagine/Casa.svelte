@@ -1,9 +1,14 @@
 <script lang="ts">
   // Casa: dispositivi con stato e comandi, stanze, storico, ultimi comandi.
   import type { S } from '@luma/api-client';
-  import { api } from '../lib/api';
+  import { api } from '../lib/api.svelte';
   import Esito from '../componenti/Esito.svelte';
 
+  let { ruolo }: { ruolo: S<'MeOut'>['role'] } = $props();
+  let dettaglio = $state<unknown>();
+  function errore(e: Error) {
+    esito = { ok: false, testo: e.message };
+  }
   type Dispositivo = S<'DeviceOut'>;
 
   let dispositivi = $state<Dispositivo[]>([]);
@@ -54,7 +59,8 @@
 
   const rinomina = (d: Dispositivo, name: string, room_id: string | null) =>
     prova(
-      () => api.PATCH('/api/v1/devices/{device_id}', { params: { path: { device_id: d.id } }, body: { name, room_id } }),
+      () =>
+        api.PATCH('/api/v1/devices/{device_id}', { params: { path: { device_id: d.id } }, body: { name, room_id } }),
       'Dispositivo aggiornato',
     );
 
@@ -75,11 +81,16 @@
       () => (nuovaStanza = ''),
     );
   const rinominaStanza = (id: string, name: string) =>
-    prova(() => api.PATCH('/api/v1/rooms/{room_id}', { params: { path: { room_id: id } }, body: { name } }), 'Stanza rinominata');
+    prova(
+      () => api.PATCH('/api/v1/rooms/{room_id}', { params: { path: { room_id: id } }, body: { name } }),
+      'Stanza rinominata',
+    );
   const togliStanza = (id: string) =>
     prova(() => api.DELETE('/api/v1/rooms/{room_id}', { params: { path: { room_id: id } } }), 'Stanza tolta');
   const dettaglioStanza = (id: string) =>
-    prova(() => api.GET('/api/v1/rooms/{room_id}', { params: { path: { room_id: id } } }), 'Stanza letta');
+    prova(async () => {
+      dettaglio = (await api.GET('/api/v1/rooms/{room_id}', { params: { path: { room_id: id } } })).data;
+    }, 'Stanza letta');
 
   // --- storico ---
   let serie = $state<S<'SeriesInfo'>[]>([]);
@@ -99,11 +110,13 @@
   }
 
   const comando = async (id: string) =>
-    prova(() => api.GET('/api/v1/commands/{command_id}', { params: { path: { command_id: id } } }), 'Comando letto');
+    prova(async () => {
+      dettaglio = (await api.GET('/api/v1/commands/{command_id}', { params: { path: { command_id: id } } })).data;
+    }, 'Comando letto');
 
   $effect(() => {
-    carica();
-    caricaSerie();
+    carica().catch(errore);
+    if (ruolo !== 'guest') caricaSerie().catch(errore);
   });
 </script>
 
@@ -117,7 +130,7 @@
     <tbody>
       {#each dispositivi as d (d.id)}
         <tr>
-          <td><button onclick={() => apri(d.id)}>{d.name}</button></td>
+          <td><button onclick={() => apri(d.id).catch(errore)}>{d.name}</button></td>
           <td>{d.kind}</td>
           <td>{stanze.find((s) => s.id === d.room_id)?.name ?? '—'}</td>
           <td>{d.online ? 'sì' : 'no'}</td>
@@ -135,16 +148,20 @@
   <section class="scheda">
     <h2>{d.name}</h2>
     <p class="nota">Capacità: {d.capabilities.join(', ')}</p>
-    <div class="riga">
-      <label class="campo">Nome<input value={d.name} onchange={(e) => rinomina(d, e.currentTarget.value, d.room_id ?? null)} /></label>
-      <label class="campo">
-        Stanza
-        <select value={d.room_id ?? ''} onchange={(e) => rinomina(d, d.name, e.currentTarget.value || null)}>
-          <option value="">Nessuna</option>
-          {#each stanze as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
-        </select>
-      </label>
-    </div>
+    {#if ruolo === 'admin'}
+      <div class="riga">
+        <label class="campo">
+          Nome<input value={d.name} onchange={(e) => rinomina(d, e.currentTarget.value, d.room_id ?? null)} />
+        </label>
+        <label class="campo">
+          Stanza
+          <select value={d.room_id ?? ''} onchange={(e) => rinomina(d, d.name, e.currentTarget.value || null)}>
+            <option value="">Nessuna</option>
+            {#each stanze as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+          </select>
+        </label>
+      </div>
+    {/if}
     <div class="riga">
       <label class="campo">
         Capacità
@@ -155,49 +172,57 @@
       <label class="campo">Valore (JSON)<input bind:value={valoreComando} /></label>
       <button class="primario" onclick={() => inviaComando(d.id)}>Invia comando</button>
     </div>
-    {#if d.capabilities.includes('effect')}
+    {#if ruolo === 'admin' && d.capabilities.includes('effect')}
       <label class="campo">Effetti (nome → id WLED)<textarea bind:value={effetti}></textarea></label>
       <button onclick={() => salvaEffetti(d.id)}>Salva effetti</button>
     {/if}
   </section>
 {/if}
 
-<section class="scheda">
-  <h2>Stanze</h2>
-  {#each stanze as s (s.id)}
+{#if ruolo === 'admin'}
+  <section class="scheda">
+    <h2>Stanze</h2>
+    {#each stanze as s (s.id)}
+      <div class="riga">
+        <input value={s.name} onchange={(e) => rinominaStanza(s.id, e.currentTarget.value)} />
+        <button onclick={() => dettaglioStanza(s.id)}>Dettagli</button>
+        <button class="pericolo" onclick={() => togliStanza(s.id)}>Togli</button>
+      </div>
+    {/each}
     <div class="riga">
-      <input value={s.name} onchange={(e) => rinominaStanza(s.id, e.currentTarget.value)} />
-      <button onclick={() => dettaglioStanza(s.id)}>Dettagli</button>
-      <button class="pericolo" onclick={() => togliStanza(s.id)}>Togli</button>
+      <input placeholder="Nuova stanza" bind:value={nuovaStanza} />
+      <button onclick={aggiungiStanza} disabled={!nuovaStanza.trim()}>Aggiungi</button>
     </div>
-  {/each}
-  <div class="riga">
-    <input placeholder="Nuova stanza" bind:value={nuovaStanza} />
-    <button onclick={aggiungiStanza} disabled={!nuovaStanza.trim()}>Aggiungi</button>
-  </div>
-</section>
-
-<section class="scheda">
-  <h2>Storico</h2>
-  <div class="riga">
-    <select bind:value={sceltaSerie}>
-      <option value="">Scegli una serie</option>
-      {#each serie as s (s.device_id + s.metric)}<option value="{s.device_id}|{s.metric}">{s.device_id} · {s.metric}</option>{/each}
-    </select>
-    <button onclick={leggiStorico} disabled={!sceltaSerie}>Ultime 24 ore</button>
-  </div>
-  {#if punti.length}
-    <table>
-      <thead><tr><th>Ora</th><th>Valore</th><th>Min</th><th>Max</th></tr></thead>
-      <tbody>
-        {#each punti as p (p.ts)}
-          <tr><td>{new Date(p.ts).toLocaleString('it-IT')}</td><td>{p.value}</td><td>{p.min ?? ''}</td><td>{p.max ?? ''}</td></tr>
-        {/each}
-      </tbody>
-    </table>
-  {/if}
-</section>
-
+  </section>
+{/if}
+{#if ruolo !== 'guest'}
+  <section class="scheda">
+    <h2>Storico</h2>
+    <div class="riga">
+      <select bind:value={sceltaSerie}>
+        <option value="">Scegli una serie</option>
+        {#each serie as s (s.device_id + s.metric)}<option value="{s.device_id}|{s.metric}">
+            {s.device_id} · {s.metric}
+          </option>{/each}
+      </select>
+      <button onclick={() => leggiStorico().catch(errore)} disabled={!sceltaSerie}>Ultime 24 ore</button>
+    </div>
+    {#if punti.length}
+      <table>
+        <thead><tr><th>Ora</th><th>Valore</th><th>Min</th><th>Max</th></tr></thead>
+        <tbody>
+          {#each punti as p (p.ts)}
+            <tr>
+              <td>{new Date(p.ts).toLocaleString('it-IT')}</td><td>{p.value}</td><td>{p.min ?? ''}</td><td>
+                {p.max ?? ''}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+  </section>
+{/if}
 <section class="scheda">
   <h2>Ultimi comandi</h2>
   <table>
@@ -215,6 +240,14 @@
   </table>
   <p class="nota">Capacità conosciute: {capacita.map((c) => c.name).join(', ')}</p>
 </section>
+
+{#if dettaglio}
+  <section class="scheda">
+    <h2>Dettagli</h2>
+    <pre>{JSON.stringify(dettaglio, null, 2)}</pre>
+    <button onclick={() => (dettaglio = undefined)}>Chiudi</button>
+  </section>
+{/if}
 
 <style>
   .riga {

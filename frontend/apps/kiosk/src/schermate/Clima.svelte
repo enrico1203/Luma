@@ -21,7 +21,7 @@
     return dev.find((d) => d.capabilities.includes('temperature'));
   });
   const st = $derived(sensore?.state ?? {});
-  const nodo = $derived(sensore?.node_id ? luma.stato?.nodes?.[sensore.node_id] : undefined);
+  const nodo = $derived(sensore?.source.node_id ? luma.stato?.nodes?.[sensore.source.node_id] : undefined);
 
   let periodo = $state<'24h' | '7g'>('24h');
   let punti = $state<HistoryPoint[]>([]);
@@ -29,7 +29,9 @@
   // "adesso" del grafico: si aggiorna con i dati, non a ogni minuto
   let adessoGrafico = $state(new Date());
 
+  let richiesta = 0;
   async function carica(id: string, p: '24h' | '7g') {
+    const corrente = ++richiesta;
     const a = new Date();
     const da = new Date(a.getTime() - (p === '24h' ? 24 : 168) * 3600000);
     try {
@@ -40,11 +42,12 @@
         to: a.toISOString(),
         resolution: p === '24h' ? '15m' : '1h',
       });
+      if (corrente !== richiesta) return;
       punti = h.points;
       adessoGrafico = a;
       errore = false;
     } catch {
-      errore = true;
+      if (corrente === richiesta) errore = true;
     }
   }
 
@@ -52,9 +55,14 @@
     const id = sensore?.id;
     const p = periodo;
     if (!attiva || !id) return;
+    punti = [];
+    errore = false;
     carica(id, p);
     const t = setInterval(() => carica(id, p), 5 * 60000);
-    return () => clearInterval(t);
+    return () => {
+      richiesta++;
+      clearInterval(t);
+    };
   });
 
   const estremi = $derived.by(() => {
@@ -63,6 +71,10 @@
     const min = Math.min(...punti.map((p) => p.min ?? p.value));
     return { max, min };
   });
+
+  function misura(valore: number | undefined, unita: string) {
+    return valore == null ? '–' : numero(valore) + unita;
+  }
 
   interface Tessera {
     id: string;
@@ -74,14 +86,14 @@
   const tessere = $derived.by((): Tessera[] => {
     const out: Tessera[] = [];
     const c = sensore?.capabilities ?? [];
-    if (c.includes('humidity')) out.push({ id: 'h', icona: 'humidity', etichetta: 'Umidità', valore: `${numero(Number(st.humidity ?? 0))}%`, nota: umidita(st.humidity) });
+    if (c.includes('humidity')) out.push({ id: 'h', icona: 'humidity', etichetta: 'Umidità', valore: misura(st.humidity, '%'), nota: umidita(st.humidity) });
     if (c.includes('pressure'))
-      out.push({ id: 'p', icona: 'pressure', etichetta: 'Pressione', valore: `${numero(Number(st.pressure ?? 0))} hPa`, nota: pressioneTendenza(st.pressure_trend) });
+      out.push({ id: 'p', icona: 'pressure', etichetta: 'Pressione', valore: misura(st.pressure, ' hPa'), nota: pressioneTendenza(st.pressure_trend) });
     if (c.includes('illuminance'))
-      out.push({ id: 'l', icona: 'light', etichetta: 'Luce', valore: `${numero(Number(st.illuminance ?? 0))} lux`, nota: luce(st.illuminance) });
-    if (c.includes('uv_index')) out.push({ id: 'u', icona: 'sun', etichetta: 'UV', valore: numero(Number(st.uv_index ?? 0)), nota: uv(st.uv_index) });
+      out.push({ id: 'l', icona: 'light', etichetta: 'Luce', valore: misura(st.illuminance, ' lux'), nota: luce(st.illuminance) });
+    if (c.includes('uv_index')) out.push({ id: 'u', icona: 'sun', etichetta: 'UV', valore: misura(st.uv_index, ''), nota: uv(st.uv_index) });
     if (c.includes('voc_index'))
-      out.push({ id: 'v', icona: 'air', etichetta: 'Qualità aria', valore: aria(st.voc_index), nota: `Indice VOC ${numero(Number(st.voc_index ?? 0))}` });
+      out.push({ id: 'v', icona: 'air', etichetta: 'Qualità aria', valore: aria(st.voc_index) || '–', nota: st.voc_index == null ? '' : `Indice VOC ${numero(st.voc_index)}` });
     if (nodo) {
       if (nodo.uplink === 'lora')
         out.push({ id: 's', icona: 'radio', etichetta: 'Segnale LoRa', valore: nodo.rssi != null ? `−${Math.abs(nodo.rssi)} dBm` : '–', nota: segnale(nodo.rssi) });

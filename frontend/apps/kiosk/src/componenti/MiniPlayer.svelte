@@ -35,7 +35,7 @@
   );
 
   let barra: HTMLDivElement;
-  let riempimento: HTMLDivElement;
+  let riempimento = $state<HTMLDivElement>();
   const molla = new Springs({ y: 120 }, (v) => {
     if (!barra) return;
     barra.style.transform = `translate3d(0,${v.y.toFixed(2)}px,0)`;

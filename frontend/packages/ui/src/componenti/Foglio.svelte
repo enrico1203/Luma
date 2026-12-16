@@ -2,7 +2,7 @@
   // Foglio che sale dal basso: coda, dispositivi, scelta di condizioni e azioni.
   // Si chiude toccando fuori o trascinandolo verso il basso. Resta montato.
   import type { Snippet } from 'svelte';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { Springs, presets, gesture, rubberband, type DragState } from '@luma/motion';
 
   interface Props {
@@ -20,7 +20,7 @@
   let radice: HTMLDivElement;
   let visibile = $state(false);
 
-  const molla = new Springs({ y: altezza + 40 }, (v) => {
+  const molla = new Springs({ y: untrack(() => altezza + 40) }, (v) => {
     if (pannello) pannello.style.transform = `translate3d(0,${v.y.toFixed(2)}px,0)`;
     if (velo) velo.style.opacity = String(Math.max(0, 1 - v.y / altezza).toFixed(3));
   }, presets.standard);

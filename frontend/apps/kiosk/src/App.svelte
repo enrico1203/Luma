@@ -71,6 +71,14 @@
   // Un'interruzione breve non apre il WiFi: servono 30 secondi senza collegamento.
   const senzaRete = $derived(noLinkDa !== null && adessoSecondi - noLinkDa >= 30000);
   const mostraWifi = $derived(!primaAccensione && (senzaRete || nav.wifiManuale));
+  $effect(() => {
+    if (!luma.sbloccato || mostraWifi || nav.attiva === 'impostazioni' || nav.attiva === 'routine') return;
+    const timer=setTimeout(()=>luma.blocca(),60000);
+    return ()=>clearTimeout(timer);
+  });
+  $effect(() => {
+    if (stato && !stato.system.display_pin_set && luma.sbloccato) luma.blocca(false);
+  });
   const sveglia = $derived(stato?.alarms.ringing ?? null);
 
   let riposo = $state(false);
@@ -215,7 +223,7 @@
       }
       case 'clima': {
         const d = dev.find((x) => x.id === nav.riferimento?.id && x.capabilities.includes('temperature')) ?? dev.find((x) => x.capabilities.includes('temperature'));
-        const n = d?.node_id ? s.nodes[d.node_id] : undefined;
+        const n = d?.source.node_id ? s.nodes[d.source.node_id] : undefined;
         if (!n) return { icona: 'radio', testo: d ? d.name : 'Nessun sensore' };
         if (!n.online) return { icona: 'radio', testo: `${n.name} non risponde` };
         if (n.uplink === 'lora') return { icona: 'radio', testo: `${n.name}, segnale LoRa ${segnale(n.rssi).toLowerCase()}` };
@@ -223,7 +231,7 @@
       }
       case 'telecamera': {
         const d = dev.find((x) => x.capabilities.includes('camera'));
-        const n = d?.node_id ? s.nodes[d.node_id] : undefined;
+        const n = d?.source.node_id ? s.nodes[d.source.node_id] : undefined;
         if (!d) return { icona: 'camera', testo: 'Nessuna telecamera' };
         const nome = n?.name ?? d.name;
         return { icona: 'camera', testo: `${nome} ${(n?.online ?? d.online) ? 'in linea' : 'non risponde'}` };
@@ -281,7 +289,7 @@
         {:else if id === 'routine'}
           <Routine attiva={nav.attiva === 'routine' && !riposo} />
         {:else if id === 'impostazioni'}
-          <Impostazioni attiva={nav.attiva === 'impostazioni' && !riposo} />
+          <Impostazioni attiva={nav.attiva === 'impostazioni' && !riposo && !mostraWifi && !primaAccensione} />
         {:else if id === 'dettaglio'}
           <Dettaglio attiva={nav.attiva === 'dettaglio' && !riposo} />
         {/if}

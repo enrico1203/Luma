@@ -27,8 +27,8 @@
   const effetto = $derived(effettoPerId(st.effect));
   const colore = $derived((st.color as Rgb | undefined) ?? coloriLed[0].rgb);
   const luminosita = $derived(Number(st.brightness ?? 100));
-  const suono = $derived(!!st.sound_reactive);
-  const testo = $derived(!led?.online ? 'Non raggiungibile' : acceso ? descrizione(st.effect, colore, tema === 'scuro' && suono) : 'Spenta');
+  const suono = $derived(st.effect === 'suono');
+  const testo = $derived(!led?.online ? 'Non raggiungibile' : acceso ? suono ? 'Segue il suono' : descrizione(st.effect, colore) : 'Spenta');
   const scuro = $derived(tema === 'scuro');
 
   let etichettaLuminosita: HTMLSpanElement | null = $state(null);
@@ -49,7 +49,7 @@
     luma.dispositivo(led.id, 'brightness', v, { brightness: v, on: true });
   }
   function scegliSuono(v: boolean) {
-    if (led) luma.dispositivo(led.id, 'sound_reactive', v, { sound_reactive: v });
+    scegliEffetto(v ? 'suono' : 'tinta');
   }
 
   const bande = [8, 14, 22, 17, 26, 30, 20, 24, 13, 18, 10, 6];
@@ -102,8 +102,8 @@
             <button
               type="button"
               class="tessera"
-              class:attiva={acceso && effetto.id === e.id}
-              aria-pressed={acceso && effetto.id === e.id}
+              class:attiva={acceso && !suono && effetto.id === e.id}
+              aria-pressed={acceso && !suono && effetto.id === e.id}
               onclick={() => scegliEffetto(e.id)}
             >
               <AnteprimaLed effetto={e} {colore} {scuro} />
@@ -122,7 +122,7 @@
               <button
                 type="button"
                 class="campione"
-                class:scelto={scelto && effetto.usaColore}
+                class:scelto={scelto && !suono && effetto.usaColore}
                 role="radio"
                 aria-checked={scelto}
                 aria-label={c.nome}

@@ -143,6 +143,11 @@ def test_kiosk_header_and_pin(client: TestClient) -> None:
     r = client.post("/api/v1/auth/kiosk/unlock", headers=kiosk, json={"pin": "2468"})
     assert r.status_code == 200 and r.json()["unlocked"] is True
     assert client.patch("/api/v1/settings", headers=kiosk, json={"home_name": "x"}).status_code == 200
+    # Una sostituzione del PIN revoca subito lo sblocco precedente.
+    pin = "".join(str(i) for i in range(8))
+    assert client.put("/api/v1/settings/display-pin", headers=admin, json={"pin": pin}).status_code == 204
+    assert client.patch("/api/v1/settings", headers=kiosk, json={"home_name": "y"}).status_code == 403
+    assert client.post("/api/v1/auth/kiosk/unlock", headers=kiosk, json={"pin": pin}).status_code == 200
     client.post("/api/v1/auth/kiosk/lock", headers=kiosk)
     assert client.patch("/api/v1/settings", headers=kiosk, json={"home_name": "y"}).status_code == 403
     # un browser non può dichiararsi kiosk se il backend non si fida dell'intestazione

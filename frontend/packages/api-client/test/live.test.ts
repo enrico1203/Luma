@@ -87,20 +87,17 @@ describe('LiveConnection', () => {
     expect(got.filter((m) => m.type === 'patch').length).toBe(1);
   });
 
-  it('un buco nella numerazione chiede resume e scarta finché non torna in ordine', () => {
-    const { live, sockets } = setup();
+  it('accetta i salti dovuti alle patch raggruppate e agli eventi riservati', () => {
+    const { live, sockets, got } = setup();
     const s = sockets[0];
     s.open();
     s.msg({ type: 'snapshot', seq: 10, state: state() });
     s.msg({ type: 'patch', seq: 12, path: 'devices/led/state/on', value: true });
-    expect(live.seq).toBe(10);
-    expect(JSON.parse(s.sent[0])).toEqual({ type: 'resume', seq: 10 });
-    s.msg({ type: 'patch', seq: 13, path: 'devices/led/state/on', value: true });
-    expect(s.sent.length).toBe(1); // non ripete la richiesta
-    s.msg({ type: 'patch', seq: 11, path: 'devices/led/state/on', value: false });
-    s.msg({ type: 'patch', seq: 12, path: 'devices/led/state/on', value: true });
-    expect(live.seq).toBe(12);
+    s.msg({ type: 'event', seq: 15, event: { kind: 'layout_changed', layout_id: 'kiosk' } });
+    expect(s.sent).toEqual([]);
+    expect(live.seq).toBe(15);
     expect(live.state?.devices.led.state.on).toBe(true);
+    expect(got.at(-1)).toMatchObject({ type: 'event', seq: 15 });
   });
 
   it('i duplicati dopo un resume si ignorano', () => {

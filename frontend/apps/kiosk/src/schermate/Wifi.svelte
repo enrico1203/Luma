@@ -2,6 +2,7 @@
   // Configurazione WiFi: compare da sola quando l'hub è senza collegamento da
   // almeno 30 secondi (stato no_link), oppure a mano dall'icona della rete.
   import { Pulsante } from '@luma/ui';
+  import Sblocco from '../componenti/Sblocco.svelte';
   import Livello from '../componenti/Livello.svelte';
   import SceltaWifi from '../componenti/SceltaWifi.svelte';
   import { luma } from '../lib/luma.svelte';
@@ -38,7 +39,11 @@
       {/if}
     </div>
     <div class="contenuto">
-      <SceltaWifi attivo={aperto} oncollegato={onchiudi} />
+      {#if aperto && luma.sbloccato}
+        <SceltaWifi attivo={aperto} oncollegato={onchiudi} />
+      {:else if aperto}
+        <Sblocco />
+      {/if}
     </div>
   </div>
 </Livello>

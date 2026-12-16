@@ -17,7 +17,7 @@
   const colorato = $derived(acceso && e.usaColore && !eArancio(st.color));
   const foto = $derived(acceso ? (colorato ? fotoParete.spenta : fotoParete[e.id]) : fotoParete.spenta);
   const maschera = $derived(colorato ? mascheraParete[e.id] : undefined);
-  const testo = $derived(!dispositivo.online ? 'Non raggiungibile' : acceso ? descrizione(st.effect, st.color) : 'Spenta');
+  const testo = $derived(!dispositivo.online ? 'Non raggiungibile' : acceso ? st.effect === 'suono' ? 'Segue il suono' : descrizione(st.effect, st.color) : 'Spenta');
 
   function cambia(v: boolean) {
     luma.dispositivo(dispositivo.id, 'switch', v, { on: v });

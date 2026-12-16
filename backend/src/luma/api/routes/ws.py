@@ -56,6 +56,7 @@ EVENT_PERMS: dict[str, P] = {
     "alarm_snoozed": P.alarms_read,
     "reminder_due": P.reminders_read,
     "layout_changed": P.layouts_read,
+    "display_locked": P.system_read,
 }
 
 
@@ -158,17 +159,20 @@ class _Conn:
             self.last_seq = seq
 
     async def resume(self, seq: int) -> None:
-        msgs = self.ctx.state.since(seq)
-        if msgs is None:
-            await self.snapshot()
-            return
         async with self.lock:
-            while not self.sub.queue.empty():
-                self.sub.queue.get_nowait()
-            for m in coalesce(msgs):
-                if visible(self.principal, m):
-                    await self.send(m.body)
-            self.last_seq = self.ctx.state.seq
+            msgs = self.ctx.state.since(seq)
+            if msgs is not None:
+                # Congela il limite prima del primo await. I nuovi messaggi
+                # restano in coda per writer anche durante un invio lento.
+                limite = self.ctx.state.seq
+                while not self.sub.queue.empty():
+                    self.sub.queue.get_nowait()
+                for m in coalesce(msgs):
+                    if visible(self.principal, m):
+                        await self.send(m.body)
+                self.last_seq = limite
+                return
+        await self.snapshot()
 
     async def writer(self) -> None:
         batch_s = self.ctx.settings.ws_batch_ms / 1000

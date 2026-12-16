@@ -7,10 +7,15 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run test",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@luma/api-client": "*",
     "@luma/ui": "*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "vitest": "^5.1.2"
   }
 }

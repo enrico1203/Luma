@@ -1,5 +1,5 @@
 // Connessione WebSocket a /api/v1/ws: fotografia iniziale, poi modifiche
-// numerate. Se si perde un numero o cade la connessione si chiede di ripartire
+// numerate. Se cade la connessione si chiede di ripartire
 // dall'ultimo ricevuto ("resume"); il server rimanda le modifiche mancanti o
 // una nuova fotografia. Riconnessione con attese crescenti.
 
@@ -31,6 +31,8 @@ export interface Backoff {
 export interface LiveOptions {
   url: string;
   socket?: SocketFactory;
+  /** Prima di riprovare, lascia al client il tempo di rinnovare la sessione. */
+  onUnauthorized?: () => Promise<void>;
   backoff?: Partial<Backoff>;
   /** dopo quanti ms di connessione stabile l'attesa torna al minimo */
   stableAfterMs?: number;
@@ -74,7 +76,6 @@ export class LiveConnection {
   private attempt = 0;
   private retryTimer: unknown = null;
   private stableTimer: unknown = null;
-  private resyncing = false;
   private stopped = false;
   private backoff: Backoff;
   private opts: LiveOptions;
@@ -151,8 +152,18 @@ export class LiveConnection {
     s.onerror = () => {
       /* segue sempre onclose */
     };
-    s.onclose = () => {
+    s.onclose = async ({ code }) => {
       if (this.socket !== s) return;
+      if (code === 4401 && this.opts.onUnauthorized) {
+        this.clearTimers();
+        this.setStatus('reconnecting');
+        try {
+          await this.opts.onUnauthorized();
+        } catch {
+          // Un errore di rete segue la stessa attesa delle disconnessioni.
+        }
+        if (this.socket !== s) return;
+      }
       this.socket = null;
       if (this.stopped) return;
       this.scheduleRetry();
@@ -170,7 +181,6 @@ export class LiveConnection {
 
   private sendResume() {
     const msg: ClientMessage = { type: 'resume', seq: this.seq };
-    this.resyncing = true;
     if (this.socket && this.socket.readyState === OPEN) this.socket.send(JSON.stringify(msg));
   }
 
@@ -186,7 +196,6 @@ export class LiveConnection {
     if (msg.type === 'snapshot') {
       this.state = msg.state;
       this.seq = msg.seq;
-      this.resyncing = false;
       this.emit({ type: 'snapshot', state: msg.state, seq: msg.seq });
       return;
     }
@@ -194,13 +203,9 @@ export class LiveConnection {
     if (msg.type !== 'patch' && msg.type !== 'event') return;
     if (!this.state) return; // senza fotografia non si applica nulla
     if (msg.seq <= this.seq) return; // già visto (dopo un resume)
-    if (msg.seq !== this.seq + 1) {
-      // Manca qualcosa: si chiede di ripartire e si scarta finché non torna in ordine.
-      if (!this.resyncing) this.sendResume();
-      return;
-    }
+    // Il server raggruppa le patch e filtra gli eventi in base ai permessi.
+    // Sullo stesso WebSocket l'ordine è garantito, la numerazione può saltare.
     this.seq = msg.seq;
-    this.resyncing = false;
     if (msg.type === 'patch') {
       const remove = msg.op === 'remove';
       applyPatch(this.state as unknown as Record<string, unknown>, msg.path, msg.value, remove);

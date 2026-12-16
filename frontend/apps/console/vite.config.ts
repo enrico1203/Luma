@@ -8,5 +8,10 @@ const api = process.env.LUMA_API;
 export default defineConfig({
   plugins: [svelte()],
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
-  server: { port: 5174, proxy: api ? { '/api': { target: api, ws: true } } : undefined },
+  server: {
+    port: 5174,
+    proxy: api ? { '/api': { target: api, ws: true } } : undefined,
+    // gli schemi JSON stanno in contracts/, fuori da frontend/
+    fs: { allow: ['../../..'] },
+  },
 });

@@ -2,7 +2,7 @@
   // Cursore per luminosità, volume e avanzamento.
   // Durante il trascinamento la posizione si scrive direttamente su transform,
   // fuori dalla reattività; il valore si comunica al rilascio (onchange).
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { gesture, Springs, presets, clamp, type DragState, type GesturePoint } from '@luma/motion';
 
   interface Props {
@@ -61,7 +61,7 @@
     handle.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
   }
 
-  const spring = new Springs({ p: norm(value) }, (v) => paint(v.p), presets.rapida);
+  const spring = new Springs({ p: untrack(() => norm(value)) }, (v) => paint(v.p), presets.rapida);
 
   $effect(() => {
     const p = norm(value);

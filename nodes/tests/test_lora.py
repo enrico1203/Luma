@@ -279,3 +279,27 @@ def test_tampered_and_foreign_packets_are_ignored(tmp_path, broker):
         await n1.stop()
 
     run(main())
+
+
+def test_presence_recovers_last_reading_when_sensor_stops(tmp_path, broker):
+    """Una lettura persa prima della decima deve arrivare anche senza nuove letture."""
+
+    async def main():
+        cfg = copy.deepcopy(N2_CONFIG)
+        cfg["modules"] = {}
+        channel, n1, n2, _ = await setup(tmp_path, broker, n2_config=cfg)
+        up = n2.rt.uplink
+        try:
+            await wait_for(lambda: "luma/nodes/n2/state" in broker.retained and up.online and not up.pending_count())
+            channel.config.loss = 1.0
+            rec = await n2.rt.emit_reading({"temperature": 10.0})
+            await wait_for(lambda: up.sends_since_ack == 1 and channel.totals.lost > 0)
+            channel.config.loss = 0.0
+            up.state_changed()
+            await wait_for(lambda: up.pending_count() == 0)
+            assert [m["seq"] for m in payloads(broker, "luma/nodes/n2/telemetry")] == [rec["seq"]]
+        finally:
+            await n2.stop()
+            await n1.stop()
+
+    run(main())

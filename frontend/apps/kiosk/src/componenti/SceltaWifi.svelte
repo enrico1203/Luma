@@ -28,6 +28,7 @@
     try {
       const r = (await luma.client.system.wifiNetworks()).result as { networks: WifiNetwork[] };
       reti = r.networks;
+      if (errore === 'Ricerca delle reti non riuscita') errore = null;
     } catch {
       errore = 'Ricerca delle reti non riuscita';
     }
@@ -46,6 +47,7 @@
   function apri(r: WifiNetwork) {
     scelta = r;
     nascosta = false;
+    mostra = false;
     password = '';
     errore = null;
     campo = 'password';
@@ -56,6 +58,7 @@
     scelta = null;
     nascosta = true;
     ssid = '';
+    mostra = false;
     password = '';
     campo = 'ssid';
     errore = null;
@@ -64,6 +67,8 @@
   function indietro() {
     scelta = null;
     nascosta = false;
+    password = '';
+    mostra = false;
     errore = null;
   }
 
@@ -78,9 +83,11 @@
       luma.avviso(`Collegato a ${nome}`, 'ok');
       scelta = null;
       nascosta = false;
+      mostra = false;
       password = '';
       oncollegato?.();
     } catch (e) {
+      if (!inScrittura) scelta = null;
       errore = (e as Error).message || 'Collegamento non riuscito';
     }
     collegamento = false;

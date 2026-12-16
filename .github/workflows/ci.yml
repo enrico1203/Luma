@@ -50,7 +50,7 @@ jobs:
 
   tipi:
     name: Tipi del backend (mypy)
-    runs-on: ubuntu-24.04 != ''
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -70,7 +70,7 @@ jobs:
 
   contratto:
     name: Contratto OpenAPI
-    runs-on: ubuntu-24.04 != ''
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -91,6 +91,12 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -e "./shared[test,jsonschema]" -e ./simulators/sim_lora -e "./nodes[test]" pytest-asyncio
+      - name: Mosquitto per la prova dei due nodi
+        run: |
+          printf 'listener 1883\nallow_anonymous true\n' > "$RUNNER_TEMP/mosquitto.conf"
+          docker run -d --name broker-prova -p 127.0.0.1:21883:1883 \
+            -v "$RUNNER_TEMP/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" eclipse-mosquitto:2
+          echo "LUMA_TEST_MQTT=127.0.0.1:21883" >> "$GITHUB_ENV"
       # Una cartella alla volta: ognuna ha il suo conftest.
       - run: |
           for d in shared/tests simulators/sim_lora nodes/tests host/hostd/tests; do
@@ -114,7 +120,7 @@ jobs:
 
   frontend:
     name: Frontend (check, vitest, build)
-    runs-on: ubuntu-24.04 != ''
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -129,6 +135,9 @@ jobs:
       - run: npm run check --if-present
       - run: npm test --if-present
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -w apps/console -- console.spec.ts
+      - run: npm run test:e2e -w apps/kiosk -- display.spec.ts fluidita.spec.ts --workers=1
       - uses: actions/upload-artifact@v5
         with:
           name: frontend-dist
@@ -160,6 +169,32 @@ jobs:
         env:
           LUMA_VERSION: ci
         run: docker compose -f compose.yaml -f compose.dev.yaml --profile hostd --profile nodi build
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Chromium per la prima accensione
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Prima accensione dalla console e dal display su due hub vuoti
+        env:
+          LUMA_VERSION: ci
+        run: |
+          prova() {
+            docker compose -p "avvio-$GITHUB_RUN_ID-$1" -f compose.yaml -f compose.dev.yaml -f compose.avvio.yaml --profile hostd "${@:2}"
+          }
+          for app in console kiosk; do
+            trap 'prova "$app" down -v' EXIT
+            prova "$app" up --no-build --wait --wait-timeout 180 backend web sim-wled
+            if [ "$app" = console ]; then
+              LUMA_TEST_HUB_VUOTO=1 npm --prefix frontend run test:e2e -w apps/console -- hub.spec.ts
+            else
+              LUMA_TEST_KIOSK_VUOTO=1 npm --prefix frontend run test:e2e -w apps/kiosk -- avvio.spec.ts
+            fi
+            prova "$app" down -v
+            trap - EXIT
+          done
       - name: prova dello stack
         env:
           LUMA_VERSION: ci

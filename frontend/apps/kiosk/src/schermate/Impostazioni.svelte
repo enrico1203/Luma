@@ -2,9 +2,8 @@
   // Impostazioni del display, protette da PIN (piano, sezione 6).
   // Il PIN lo verifica il backend; lo sblocco dura fino a expires_at e si
   // perde un minuto dopo essere usciti dalla schermata.
-  import { Scheda, Tastiera, SelettoreSegmenti, SelettorePassi, Cursore, Pulsante, Icon } from '@luma/ui';
-  import { Springs, presets } from '@luma/motion';
-  import { onDestroy } from 'svelte';
+  import { Scheda, SelettoreSegmenti, SelettorePassi, Cursore, Pulsante, Icon } from '@luma/ui';
+  import Sblocco from '../componenti/Sblocco.svelte';
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
   import { orologio } from '../lib/orologio.svelte';
@@ -16,56 +15,9 @@
   }
   let { attiva }: Props = $props();
 
-  let sbloccato = $state(false);
-  let scadenza = 0;
-  let pin = $state('');
-  let errore = $state<string | null>(null);
-  let verifica = $state(false);
-  const pinImpostato = $derived(luma.stato?.system.display_pin_set ?? true);
-
-  // si blocca di nuovo un minuto dopo essere usciti, o alla scadenza
   $effect(() => {
-    if (attiva) return;
-    const t = setTimeout(() => {
-      sbloccato = false;
-      pin = '';
-      nav.impostazioni = 'menu';
-    }, 60000);
-    return () => clearTimeout(t);
+    if (!luma.sbloccato) nav.impostazioni = 'menu';
   });
-  $effect(() => {
-    if (!sbloccato || !scadenza) return;
-    const t = setTimeout(() => (sbloccato = false), Math.max(0, scadenza - Date.now()));
-    return () => clearTimeout(t);
-  });
-
-  let puntini: HTMLDivElement;
-  const scossa = new Springs({ x: 0 }, (v) => {
-    if (puntini) puntini.style.transform = `translate3d(${v.x.toFixed(2)}px,0,0)`;
-  }, presets.elastica);
-
-  async function controlla() {
-    if (pin.length < 4 || verifica) return;
-    verifica = true;
-    try {
-      const r = await luma.client.auth.unlockKiosk(pin);
-      scadenza = Date.now() + r.expires_in * 1000;
-      sbloccato = true;
-      errore = null;
-    } catch (e) {
-      errore = (e as Error).message || 'PIN errato';
-      scossa.set({ x: 0 });
-      scossa.to({ x: 0 }, { velocity: { x: 900 } });
-    }
-    pin = '';
-    verifica = false;
-  }
-
-  $effect(() => {
-    if (pin.length === 6) controlla();
-  });
-
-  onDestroy(() => scossa.destroy());
 
   const sistema = $derived(luma.stato?.system);
 
@@ -110,32 +62,17 @@
 </script>
 
 <div class="impostazioni">
-  {#if nav.impostazioni === 'aggiungi-nodo' && (sbloccato || !pinImpostato)}
+  {#if nav.impostazioni === 'aggiungi-nodo' && luma.sbloccato}
     <AggiungiNodo {attiva} />
-  {:else if !sbloccato && pinImpostato}
-    <div class="pin">
-      <div class="pin-testo">
-        <h1 class="luma-titolo">Impostazioni</h1>
-        <p class="luma-sottotitolo">Inserisci il PIN del display</p>
-        <div class="puntini" bind:this={puntini} aria-label="{pin.length} cifre inserite">
-          {#each Array.from({ length: 6 }, (_, i) => i) as i (i)}
-            <span class:pieno={i < pin.length} class:opzionale={i >= 4}></span>
-          {/each}
-        </div>
-        {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
-        <p class="aiuto">Il PIN si imposta e si cambia dalla console web.</p>
-      </div>
-      <Tastiera modalita="pin" bind:valore={pin} lunghezzaMax={6} invio="OK" invioAttivo={pin.length >= 4 && !verifica} oninvio={controlla} />
-    </div>
+  {:else if !luma.sbloccato}
+    {#if attiva && !nav.wifiManuale}<Sblocco />{/if}
   {:else}
     <div class="testata">
       <div>
         <h1 class="luma-titolo">Impostazioni</h1>
         <p class="luma-sottotitolo">Versione {sistema?.version ?? ''}</p>
       </div>
-      {#if pinImpostato}
-        <Pulsante onclick={() => ((sbloccato = false), (pin = ''))}>Blocca</Pulsante>
-      {/if}
+      <Pulsante onclick={()=>luma.blocca()}>Blocca</Pulsante>
     </div>
     <div class="griglia">
       <Scheda style="grid-row:span 2;display:flex;flex-direction:column;gap:18px">
@@ -191,7 +128,7 @@
             <li>
               <span class="pallino" class:spento={!n.online} aria-hidden="true"></span>
               <strong>{n.name}</strong>
-              <span>{n.uplink === 'lora' ? 'LoRa' : 'WiFi'} · {n.online ? `visto ${fa(orologio.adesso, n.last_seen)}` : 'non risponde'}{n.desired_rev && n.rev !== n.desired_rev ? ' · configurazione in attesa' : ''}</span>
+              <span>{n.uplink === 'lora' ? 'LoRa' : 'WiFi'} · {n.online ? `visto ${fa(orologio.adesso, n.last_seen)}` : 'non risponde'}{n.desired_rev && n.applied_rev !== n.desired_rev ? ' · configurazione in attesa' : ''}</span>
             </li>
           {:else}
             <li class="nota">Nessun nodo.</li>
@@ -206,52 +143,6 @@
   .impostazioni {
     position: absolute;
     inset: 0;
-  }
-  .pin {
-    position: absolute;
-    inset: 0;
-    padding: 20px 36px 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .pin-testo {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-self: flex-start;
-  }
-  .puntini {
-    margin-top: 40px;
-    display: flex;
-    gap: 16px;
-    will-change: transform;
-  }
-  .puntini span {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 2px var(--luma-alpha-text-40);
-    transition: transform 120ms ease-out;
-  }
-  .puntini span.opzionale {
-    box-shadow: inset 0 0 0 2px var(--luma-alpha-text-14);
-  }
-  .puntini span.pieno {
-    background: var(--luma-accent);
-    box-shadow: none;
-    transform: scale(1.1);
-  }
-  .errore {
-    margin-top: 12px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--luma-accent-red);
-  }
-  .aiuto {
-    margin-top: 24px;
-    font-size: 14px;
-    color: var(--luma-alpha-text-55);
   }
   .testata {
     position: absolute;

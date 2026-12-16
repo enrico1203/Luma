@@ -15,3 +15,4 @@ export { default as Passi } from './componenti/Passi.svelte';
 export { default as Campo } from './componenti/Campo.svelte';
 export { default as Foglio } from './componenti/Foglio.svelte';
 export { icone } from './generati/icone';
+export { default as CodiceQr } from './componenti/CodiceQr.svelte';

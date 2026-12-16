@@ -32,8 +32,8 @@ const regole: Middleware = {
   },
 };
 
-export function createApi(baseUrl = '') {
-  const api = createFetchClient<paths>({ baseUrl, credentials: 'same-origin' });
+export function createApi(baseUrl = '', invia?: (request: Request) => Promise<Response>) {
+  const api = createFetchClient<paths>({ baseUrl, credentials: 'same-origin', fetch: invia ?? globalThis.fetch });
   api.use(regole);
   return api;
 }

@@ -26,7 +26,7 @@ from luma_node.drivers.env_sim import SimEnvSensors
 from luma_node.drivers.factory import Drivers
 from luma_node.identity import Identity
 from luma_node.runtime import NodeRuntime
-from luma_node.storage import DataDir
+from luma_node.storage import DataDir, write_json
 from luma_node.system import SimSystem
 from luma_proto.enroll import LoraCredentials, MqttCredentials
 from sim_lora import Channel, ChannelConfig
@@ -121,6 +121,10 @@ def test_phase2_two_nodes_20_percent_loss(tmp_path):
             ):
                 s = make_settings(tmp_path, node_id, sim_lora=lora_target)
                 data = DataDir(tmp_path / node_id)
+                # Come in enroll_flow, il nodo riceve la prima configurazione
+                # prima di accendere la radio. La revisione 2 viaggia via LoRa.
+                if lora:
+                    write_json(data.config, n2_cfg)
                 drivers = Drivers(s, env_override=SimEnvSensors(seed=9))
                 rt = NodeRuntime(s, Identity(node_id, mqtt, lora), data, drivers, SimSystem())
                 await rt.start()

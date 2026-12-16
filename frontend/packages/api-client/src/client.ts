@@ -6,7 +6,8 @@
 // (npm run genera-tipi dopo ogni modifica dell'API).
 
 import type { components, paths } from './generati/api';
-import { createHttp, type Http, type HttpOptions } from './http';
+import type { PathsWithMethod, SuccessResponseJSON } from 'openapi-typescript-helpers';
+import { createHttp, type Http, type HttpOptions, type Method, type RequestOptions } from './http';
 
 /** Schema dell'API per nome, per esempio S<'SetupOut'>. */
 export type S<N extends keyof components['schemas']> = components['schemas'][N];
@@ -20,100 +21,134 @@ export function path<P extends keyof paths>(p: P, params: Record<string, string>
 
 export function createClient(options: HttpOptions | Http = {}) {
   const http: Http = 'request' in options ? (options as Http) : createHttp(options as HttpOptions);
-  const r = http.request;
+  // Il contratto stabilisce sia il metodo ammesso sia la risposta di successo.
+  function r<M extends Method, P extends PathsWithMethod<paths, Lowercase<M>>>(
+    method: M,
+    route: P,
+    params?: Record<string, string>,
+    options?: RequestOptions,
+  ) {
+    type Operation = NonNullable<paths[P][Lowercase<M>]>;
+    return http.request<SuccessResponseJSON<Operation>>(method, path(route, params), options);
+  }
 
   return {
     http,
 
     auth: {
-      login: (body: S<'LoginIn'>) => r<S<'TokenOut'>>('POST', path('/api/v1/auth/login'), { body }),
-      logout: () => r<void>('POST', path('/api/v1/auth/logout')),
-      me: () => r<S<'MeOut'>>('GET', path('/api/v1/auth/me')),
-      unlockKiosk: (pin: string) =>
-        r<S<'UnlockOut'>>('POST', path('/api/v1/auth/kiosk/unlock'), { body: { pin } satisfies S<'PinIn'> }),
-      lockKiosk: () => r<void>('POST', path('/api/v1/auth/kiosk/lock')),
+      login: (body: S<'LoginIn'>) => r('POST', '/api/v1/auth/login', {}, { body }),
+      logout: () => r('POST', '/api/v1/auth/logout'),
+      me: () => r('GET', '/api/v1/auth/me'),
+      unlockKiosk: (pin: string) => r('POST', '/api/v1/auth/kiosk/unlock', {}, { body: { pin } satisfies S<'PinIn'> }),
+      lockKiosk: () => r('POST', '/api/v1/auth/kiosk/lock'),
     },
 
     devices: {
       command: (id: string, body: S<'CommandIn'>) =>
-        r<S<'CommandAccepted'>>('POST', path('/api/v1/devices/{device_id}/commands', { device_id: id }), {
-          body,
-          idempotent: true,
-        }),
+        r(
+          'POST',
+          '/api/v1/devices/{device_id}/commands',
+          { device_id: id },
+          {
+            body,
+            idempotent: true,
+          },
+        ),
     },
 
     history: (query: { device_id: string; metric: string; from: string; to: string; resolution?: string }) =>
-      r<S<'SeriesOut'>>('GET', path('/api/v1/history'), { query }),
+      r('GET', '/api/v1/history', {}, { query }),
 
     layouts: {
-      get: (id: string) => r<S<'LayoutOut'>>('GET', path('/api/v1/layouts/{layout_id}', { layout_id: id })),
-      put: (id: string, body: S<'LayoutIn'>) =>
-        r<S<'LayoutOut'>>('PUT', path('/api/v1/layouts/{layout_id}', { layout_id: id }), { body }),
+      get: (id: string) => r('GET', '/api/v1/layouts/{layout_id}', { layout_id: id }),
+      put: (id: string, body: S<'LayoutIn'>) => r('PUT', '/api/v1/layouts/{layout_id}', { layout_id: id }, { body }),
     },
 
     routines: {
-      create: (body: S<'RoutineIn'>) =>
-        r<S<'RoutineOut'>>('POST', path('/api/v1/routines'), { body, idempotent: true }),
+      create: (body: S<'RoutineIn'>) => r('POST', '/api/v1/routines', {}, { body, idempotent: true }),
       update: (id: string, body: S<'RoutinePatch'>) =>
-        r<S<'RoutineOut'>>('PATCH', path('/api/v1/routines/{routine_id}', { routine_id: id }), { body }),
-      remove: (id: string) => r<void>('DELETE', path('/api/v1/routines/{routine_id}', { routine_id: id })),
-      test: (id: string) =>
-        r<S<'TestOut'>>('POST', path('/api/v1/routines/{routine_id}/test', { routine_id: id }), { idempotent: true }),
-      goals: () => r<{ items: S<'GoalOut'>[] }>('GET', path('/api/v1/routines/goals')),
+        r('PATCH', '/api/v1/routines/{routine_id}', { routine_id: id }, { body }),
+      remove: (id: string) => r('DELETE', '/api/v1/routines/{routine_id}', { routine_id: id }),
+      test: (id: string) => r('POST', '/api/v1/routines/{routine_id}/test', { routine_id: id }, { idempotent: true }),
+      goals: () => r('GET', '/api/v1/routines/goals'),
     },
 
     nodes: {
-      enrollments: () => r<S<'Page_ClaimOut_'>>('GET', path('/api/v1/nodes/enrollments')),
+      enrollments: () => r('GET', '/api/v1/nodes/enrollments'),
       approve: (claimId: string, body: S<'ApproveIn'>) =>
-        r<S<'NodeDetail'>>('POST', path('/api/v1/nodes/enrollments/{claim_id}/approve', { claim_id: claimId }), {
-          body,
-          idempotent: true,
-        }),
-      reject: (claimId: string) =>
-        r<void>('POST', path('/api/v1/nodes/enrollments/{claim_id}/reject', { claim_id: claimId })),
+        r(
+          'POST',
+          '/api/v1/nodes/enrollments/{claim_id}/approve',
+          { claim_id: claimId },
+          {
+            body,
+            idempotent: true,
+          },
+        ),
+      reject: (claimId: string) => r('POST', '/api/v1/nodes/enrollments/{claim_id}/reject', { claim_id: claimId }),
       command: (id: string, body: S<'NodeCommandIn'>) =>
-        r<S<'CommandAccepted'>>('POST', path('/api/v1/nodes/{node_id}/commands', { node_id: id }), {
-          body,
-          idempotent: true,
-        }),
+        r(
+          'POST',
+          '/api/v1/nodes/{node_id}/commands',
+          { node_id: id },
+          {
+            body,
+            idempotent: true,
+          },
+        ),
     },
 
     settings: {
-      get: () => r<S<'SettingsOut'>>('GET', path('/api/v1/settings')),
-      update: (body: S<'SettingsPatch'>) => r<S<'SettingsOut'>>('PATCH', path('/api/v1/settings'), { body }),
+      get: () => r('GET', '/api/v1/settings'),
+      update: (body: S<'SettingsPatch'>) => r('PATCH', '/api/v1/settings', {}, { body }),
     },
 
     system: {
       brightness: (percent: number) =>
-        r<S<'HostResult'>>('PUT', path('/api/v1/system/display/brightness'), {
-          body: { percent } satisfies S<'BrightnessIn'>,
-        }),
-      wifiNetworks: () => r<S<'HostResult'>>('GET', path('/api/v1/system/network/wifi')),
+        r(
+          'PUT',
+          '/api/v1/system/display/brightness',
+          {},
+          {
+            body: { percent } satisfies S<'BrightnessIn'>,
+          },
+        ),
+      wifiNetworks: () => r('GET', '/api/v1/system/network/wifi'),
       wifiConnect: (body: S<'WifiConnectIn'>) =>
-        r<S<'HostResult'>>('POST', path('/api/v1/system/network/wifi/connect'), {
-          body,
-          idempotent: true,
-          timeoutMs: 45000,
-        }),
+        r(
+          'POST',
+          '/api/v1/system/network/wifi/connect',
+          {},
+          {
+            body,
+            idempotent: true,
+            timeoutMs: 45000,
+          },
+        ),
     },
 
     setup: {
-      status: () => r<S<'SetupOut'>>('GET', path('/api/v1/setup')),
-      admin: (body: S<'AdminIn'>) => r<S<'TokenOut'>>('POST', path('/api/v1/setup/admin'), { body }),
-      places: (q: string) => r<S<'PlacesOut'>>('GET', path('/api/v1/setup/places'), { query: { q } }),
-      location: (body: S<'Location'>) => r<S<'SetupOut'>>('PUT', path('/api/v1/setup/location'), { body }),
-      tunnel: (token: string) =>
-        r<S<'TunnelOut'>>('PUT', path('/api/v1/setup/tunnel'), { body: { token } satisfies S<'TunnelTokenIn'> }),
-      complete: () => r<S<'SetupOut'>>('POST', path('/api/v1/setup/complete')),
+      status: () => r('GET', '/api/v1/setup'),
+      general: (body: S<'GeneralIn'>) => r('PUT', '/api/v1/setup/general', {}, { body }),
+      admin: (body: S<'AdminIn'>) => r('POST', '/api/v1/setup/admin', {}, { body }),
+      places: (q: string) => r('GET', '/api/v1/setup/places', {}, { query: { q } }),
+      location: (body: S<'Location'>) => r('PUT', '/api/v1/setup/location', {}, { body }),
+      tunnel: (token: string) => r('PUT', '/api/v1/setup/tunnel', {}, { body: { token } satisfies S<'TunnelTokenIn'> }),
+      complete: () => r('POST', '/api/v1/setup/complete'),
     },
 
     alarms: {
       snooze: (minutes = 9) =>
-        r<void>('POST', path('/api/v1/alarms/ringing/snooze'), {
-          body: { minutes } satisfies S<'SnoozeIn'>,
-          idempotent: true,
-        }),
-      dismiss: () => r<void>('POST', path('/api/v1/alarms/ringing/dismiss'), { idempotent: true }),
+        r(
+          'POST',
+          '/api/v1/alarms/ringing/snooze',
+          {},
+          {
+            body: { minutes } satisfies S<'SnoozeIn'>,
+            idempotent: true,
+          },
+        ),
+      dismiss: () => r('POST', '/api/v1/alarms/ringing/dismiss', {}, { idempotent: true }),
     },
   };
 }

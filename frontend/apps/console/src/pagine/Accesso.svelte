@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api } from '../lib/api';
+  import { api } from '../lib/api.svelte';
 
   interface Props {
     onentrato: () => void;
@@ -34,7 +34,7 @@
   <label class="campo">Password<input type="password" bind:value={password} autocomplete="current-password" required /></label>
   {#if errore}<p class="errore">{errore}</p>{/if}
   <button class="primario" disabled={attesa}>Entra</button>
-  <p class="nota">Se l'hub è nuovo, la prima accensione si fa dal display.</p>
+  <p class="nota">Per configurare un nuovo hub, usa il display o apri la console dalla rete di casa.</p>
 </form>
 
 <style>

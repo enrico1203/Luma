@@ -9,7 +9,8 @@
     "build": "npm run assets && vite build && node scripts/misura-bundle.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test": "vitest run test/unit"
   },
   "dependencies": {
     "@luma/api-client": "*",
@@ -22,6 +23,7 @@
     "sharp": "^0.35.6",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

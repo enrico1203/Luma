@@ -666,3 +666,19 @@ Consultate il 16 dicembre 2026.
 - Google OAuth, stato "Testing": https://support.google.com/cloud/answer/15549945
 - WLED, modalità audio: https://kno.wled.ge/advanced/audio-reactive/
 - Passaggio di Raspberry Pi OS a Wayland: https://www.raspberrypi.com/news/a-new-release-of-raspberry-pi-os/
+
+## 17. Registro di sviluppo
+
+### 16 dicembre 2026, fase 4
+
+- Ho ripreso il lavoro locale su prima accensione, rete e nodi. Ho aggiunto alla console liste, promemoria, sveglie, profili, account, sessioni, chiavi API, QR di abbinamento e configurazione dei connettori dal catalogo.
+- Sul Pi ho avviato via SSH uno stack temporaneo con PostgreSQL vuoto e sim-hostd. La prova in Chromium ha completato la prima accensione senza modificare lo stack principale. Ho corretto un clic perso durante il caricamento delle liste e verificato la persistenza della spunta dopo il ricaricamento. La prova ha anche avviato e fermato una sveglia.
+- Ho collegato le pagine Routine, Display e Sistema. L’editor SE/ALLORA salva i parametri in JSON. La console legge gli obiettivi e gli schemi dal backend. Motore e servizi concreti restano nella fase 6.
+- Il controllo della console confronta le chiamate delle pagine con le 126 operazioni di OpenAPI. Ne trova 121 e documenta le cinque riservate ai nodi, al display e all’iPhone. In Chromium ho verificato anche rinnovo della sessione, QR, salvataggio della disposizione, download del backup cifrato e preparazione del ripristino con sim-hostd. Il database principale è rimasto invariato.
+- Sul Raspberry ho compilato le immagini ARM64 del backend e del web. Sono passati 73 test del backend. Ho corretto la ripresa del WebSocket quando cambiano i dati durante l’invio e quando i permessi nascondono alcuni eventi.
+- Ho verificato la fase 2 sul Pi con Mosquitto reale e radio simulata. I 50 test dei nodi sono passati. Con perdita impostata al 20%, il ponte ha ricevuto 47 letture distinte, senza duplicati. La conferma della presenza ora riporta anche le letture ricevute, così il nodo recupera l’ultima lettura persa anche se il sensore si ferma. In una seconda prova dalla console ho attivato l’umidità sul nodo 2 e verificato la revisione 2 e lo storico attraverso il nodo 1.
+- Sul display ho corretto lo sblocco con PIN da 4 a 8 cifre, il blocco sul server, la lettura delle sveglie e il collegamento dei sensori ai nodi. La Home rilegge la disposizione dopo una nuova fotografia dello stato. Ho aggiunto la prima scheda anche quando la Home è vuota.
+- Per la fase 3 ho misurato il cursore delle luci in Chromium a 1024 × 600 con CPU rallentata sei volte. Il timer ordinario ha restituito anche 16,8 ms. Con la pagina di prova isolata, che aumenta la precisione del timer, cinque esecuzioni consecutive hanno rispettato i limiti del piano. La prova riguarda questo gesto sul Mac. H-01 resta aperto.
+- Ho messo in CI due prove di prima accensione con Caddy, ognuna su un hub vuoto. `compose.avvio.yaml` pubblica solo le porte locali della console e del display. Ho eseguito le due prove via SSH sul Pi. La console ha creato anche un ospite con accesso alla striscia LED. L’ospite ha visto solo Casa e Persone. In una sessione separata il display si è collegato alla rete simulata Ospiti dopo lo sblocco con il PIN.
+- Ho corretto un blocco del kiosk dopo la creazione di una routine dalla console. Il WebSocket invia solo il riepilogo. Il client ora ricava da OpenAPI il tipo restituito da ogni chiamata REST e gestisce anche un elenco di obiettivi vuoto. La console rinnova la sessione alla scadenza del WebSocket e chiede di rientrare dopo una revoca.
+- In Clima una lettura assente compare come un trattino. Se si cambia intervallo, la risposta precedente non può sostituire il grafico nuovo. Ho verificato in Chromium anche il segnale LoRa del nodo associato e lo scorrimento tra le pagine della Home.

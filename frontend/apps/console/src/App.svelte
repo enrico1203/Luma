@@ -3,8 +3,10 @@
   import { onMount } from 'svelte';
   import { Icon, type NomeIcona } from '@luma/ui';
   import type { S } from '@luma/api-client';
-  import { api, stato } from './lib/api';
+  import { api, stato } from './lib/api.svelte';
   import { pagine, rotta } from './lib/rotte.svelte';
+  import { avvio } from './lib/avvio';
+  import PrimaAccensione from './pagine/PrimaAccensione.svelte';
   import Accesso from './pagine/Accesso.svelte';
   import Casa from './pagine/Casa.svelte';
   import Nodi from './pagine/Nodi.svelte';
@@ -18,36 +20,63 @@
   let utente = $state<S<'MeOut'> | null>(null);
   let pronto = $state(false);
 
+  let setup = $state<S<'SetupOut'> | null>(null);
+  let errore = $state('');
+
   async function controllaAccesso() {
+    pronto = false;
+    errore = '';
     try {
-      const { data } = await api.GET('/api/v1/auth/me');
-      utente = data!;
-      stato.collega();
-    } catch {
-      utente = null;
+      const risultato = await avvio(api);
+      utente = risultato.utente;
+      setup = risultato.setup;
+      if (utente && !setup) stato.collega(() => (utente = null));
+    } catch (e) {
+      errore = e instanceof TypeError ? 'L’hub non risponde.' : (e as Error).message;
+    } finally {
+      pronto = true;
     }
-    pronto = true;
   }
 
   async function esci() {
-    await api.POST('/api/v1/auth/logout').catch(() => {});
-    stato.scollega();
-    utente = null;
+    try {
+      await api.POST('/api/v1/auth/logout');
+      stato.scollega();
+      utente = null;
+      setup = null;
+    } catch {
+      errore = 'Uscita non riuscita. Verifica la connessione e riprova.';
+    }
   }
 
+  const visibili = $derived(
+    pagine.filter(({ id }) => {
+      if (utente?.role === 'admin') return true;
+      if (id === 'casa' || id === 'persone') return true;
+      return utente?.role === 'member' && !['display', 'sistema'].includes(id);
+    }),
+  );
+  const pagina = $derived(visibili.some((p) => p.id === rotta.attuale) ? rotta.attuale : 'casa');
   onMount(controllaAccesso);
 </script>
 
 {#if !pronto}
   <p class="nota" style="padding:24px">Collegamento all'hub…</p>
+{:else if errore}
+  <section class="scheda">
+    <p role="alert">{errore}</p>
+    <button onclick={controllaAccesso}>Riprova</button>
+  </section>
+{:else if setup}
+  <PrimaAccensione iniziale={setup} oncontinua={controllaAccesso} onesci={esci} />
 {:else if !utente}
   <Accesso onentrato={controllaAccesso} />
 {:else}
   <div class="guscio">
     <nav>
       <span class="marchio">LUMA</span>
-      {#each pagine as p (p.id)}
-        <a href="#/{p.id}" class:attiva={rotta.attuale === p.id}>
+      {#each visibili as p (p.id)}
+        <a href="#/{p.id}" class:attiva={pagina === p.id}>
           <Icon name={p.icona as NomeIcona} size={20} />{p.titolo}
         </a>
       {/each}
@@ -57,14 +86,14 @@
       </div>
     </nav>
     <main>
-      {#if rotta.attuale === 'casa'}<Casa />
-      {:else if rotta.attuale === 'nodi'}<Nodi />
-      {:else if rotta.attuale === 'routine'}<Routine />
-      {:else if rotta.attuale === 'connettori'}<Connettori />
-      {:else if rotta.attuale === 'personali'}<Personali />
-      {:else if rotta.attuale === 'persone'}<Persone />
-      {:else if rotta.attuale === 'display'}<Display />
-      {:else if rotta.attuale === 'sistema'}<Sistema />
+      {#if pagina === 'casa'}<Casa ruolo={utente.role} />
+      {:else if pagina === 'nodi'}<Nodi admin={utente.role === 'admin'} />
+      {:else if pagina === 'routine'}<Routine />
+      {:else if pagina === 'connettori'}<Connettori admin={utente.role === 'admin'} />
+      {:else if pagina === 'personali'}<Personali />
+      {:else if pagina === 'persone'}<Persone {utente} />
+      {:else if pagina === 'display'}<Display />
+      {:else if pagina === 'sistema'}<Sistema />
       {/if}
     </main>
   </div>
@@ -128,9 +157,14 @@
       overflow-x: auto;
       padding: 10px;
     }
-    .marchio,
-    .utente {
+    .marchio {
       display: none;
+    }
+    nav a,
+    .utente {
+      flex: none;
+      white-space: nowrap;
+      gap: 8px;
     }
     main {
       padding: 16px;

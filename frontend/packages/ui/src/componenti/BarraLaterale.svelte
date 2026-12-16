@@ -12,7 +12,7 @@
 <script lang="ts">
   // Barra laterale da 84 px con voci da 52×52. La voce attiva ha sfondo
   // alpha/accent-18 e icona accent; lo sfondo scorre con una molla.
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { Springs, presets } from '@luma/motion';
   import Icon from './Icon.svelte';
 
@@ -39,7 +39,7 @@
 
   let evidenza: HTMLDivElement;
   let visibile = false;
-  const molla = new Springs({ y: yDi(attiva) ?? PRIMA }, (v) => {
+  const molla = new Springs({ y: untrack(() => yDi(attiva) ?? PRIMA) }, (v) => {
     if (evidenza) evidenza.style.transform = `translate3d(0,${v.y.toFixed(2)}px,0)`;
   }, presets.standard);
 

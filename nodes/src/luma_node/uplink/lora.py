@@ -278,6 +278,7 @@ class LoraUplink:
             return
         ack, rx = res
         self._ack_ok(rx, epoch)
+        self.sends_since_ack = 0
         try:
             window = RxWindow.unpack(ack.detail)
         except PayloadError:
@@ -344,7 +345,16 @@ class LoraUplink:
             self.presence_due = True
             self._ack_missed()
             return
-        self._ack_ok(res[1], epoch)
+        ack, rx = res
+        self._ack_ok(rx, epoch)
+        if ack.status == AckStatus.OK:
+            try:
+                window = RxWindow.unpack(ack.detail)
+            except PayloadError:
+                # I ponti precedenti confermano solo la presenza.
+                return
+            self.sends_since_ack = 0
+            self._apply_window(p.seq, window, set())
 
     def _ack_timeout(self) -> float:
         return max(0.2, self.timing.ack_timeout_s * self.scale)
@@ -353,7 +363,6 @@ class LoraUplink:
         was_offline = self.online is False
         self.online = True
         self.failures = 0
-        self.sends_since_ack = 0
         self.probe_delay = self.timing.offline_probe_min_s * self.scale
         current = epoch == self.radio_epoch
         if current:

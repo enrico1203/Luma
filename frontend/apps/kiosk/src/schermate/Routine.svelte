@@ -2,12 +2,12 @@
   // Routine: elenco con interruttori e creazione SE/ALLORA, da un sensore o da
   // un obiettivo. Le scelte si fanno in fogli che salgono dal basso.
   import { Scheda, Interruttore, SelettoreSegmenti, SelettorePassi, Pulsante, Icon, Foglio, Tastiera, Campo } from '@luma/ui';
-  import type { Action, Capability, Condition, Routine, RoutineDraft, S, Trigger } from '@luma/api-client';
+  import type { Action, Capability, Condition, RoutineSummary, RoutineDraft, S, Trigger } from '@luma/api-client';
 
   type Obiettivo = S<'GoalOut'>;
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
-  import { aBlocco, riassunto, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
+  import { aBlocco, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
   import { effetti } from '../lib/effetti';
   import { nomiSensori, unitaSensori } from '../lib/sensori';
   import { plurale } from '../lib/formato';
@@ -25,7 +25,7 @@
   const routine = $derived(Object.values(luma.stato?.routines ?? {}).sort((a, b) => a.name.localeCompare(b.name, 'it')));
 
   // --- interruttori delle routine esistenti (ottimistici) ---
-  async function abilita(r: Routine, v: boolean) {
+  async function abilita(r: RoutineSummary, v: boolean) {
     const s = luma.stato;
     if (!s) return;
     s.routines[r.id].enabled = v;
@@ -39,15 +39,19 @@
 
   // --- obiettivi ---
   let obiettivi = $state<Obiettivo[]>([]);
+  let statoObiettivi = $state('');
   async function caricaObiettivi() {
+    statoObiettivi = 'Caricamento degli obiettivi…';
     try {
-      obiettivi = (await luma.client.routines.goals()).items;
+      obiettivi = await luma.client.routines.goals();
+      statoObiettivi = 'Non ci sono obiettivi disponibili.';
     } catch {
       obiettivi = [];
+      statoObiettivi = 'Impossibile caricare gli obiettivi.';
     }
   }
   $effect(() => {
-    if (attiva && bozza.mode === 'goal' && !obiettivi.length) caricaObiettivi();
+    if (attiva && bozza.mode === 'goal') caricaObiettivi();
   });
   let obiettivoScelto = $state<Obiettivo | null>(null);
   function scegliObiettivo(g: Obiettivo) {
@@ -233,7 +237,7 @@
 <div class="routine">
   <div class="testata">
     <h1 class="luma-titolo">Routine</h1>
-    <p class="luma-sottotitolo">{bozza.mode === 'goal' ? 'Nuova routine da un obiettivo' : 'Nuova routine da un sensore'}</p>
+    <p class="luma-sottotitolo">{!luma.sbloccato ? 'Per modificare le routine, sblocca il display in Impostazioni.' : bozza.mode === 'goal' ? 'Nuova routine da un obiettivo' : 'Nuova routine da un sensore'}</p>
   </div>
 
   <div class="pannelli">
@@ -248,9 +252,9 @@
           <Scheda pad={16} style="height:90px;display:flex;align-items:center;justify-content:space-between;gap:12px">
             <div class="rt">
               <strong>{r.name}</strong>
-              <span>{riassunto(luma.stato, r)}</span>
+              <span>{r.enabled ? 'Attiva' : 'Disattivata'}</span>
             </div>
-            <Interruttore checked={r.enabled} label="Attiva {r.name}" onchange={(v) => abilita(r, v)} />
+            <Interruttore disabled={!luma.sbloccato} checked={r.enabled} label="Attiva {r.name}" onchange={(v) => abilita(r, v)} />
           </Scheda>
         </div>
       {/each}
@@ -280,7 +284,7 @@
               <span>{g.missing.length ? `Manca: ${g.missing.join(', ')}` : g.description}</span>
             </button>
           {:else}
-            <p class="nota">Caricamento degli obiettivi…</p>
+            <p class="nota">{statoObiettivi}</p>
           {/each}
         </div>
       {:else}
@@ -311,8 +315,8 @@
         {#if obiettivoScelto?.missing.length}
           <span class="manca">Per questo obiettivo manca: {obiettivoScelto.missing.join(', ')}</span>
         {/if}
-        <Pulsante icona="play" onclick={esegui} attesa={prova} disabled={!completa}>Prova</Pulsante>
-        <Pulsante variante="primario" icona="check" onclick={salva} attesa={salvataggio} disabled={!completa}>Salva routine</Pulsante>
+        <Pulsante icona="play" onclick={esegui} attesa={prova} disabled={!completa || !luma.sbloccato}>Prova</Pulsante>
+        <Pulsante variante="primario" icona="check" onclick={salva} attesa={salvataggio} disabled={!completa || !luma.sbloccato}>Salva routine</Pulsante>
       </div>
     </Scheda>
   </div>

@@ -546,7 +546,10 @@ class LoraGatewayModule(Module):
         peer.mark_seen(p.seq)
         await self._reconcile_rev(peer, p.rev)
         if p.ack_request:
-            await self.link.send_ack(peer.addr, rx.packet.counter, peer.key, AckStatus.OK)
+            # Anche se il sensore si ferma prima della decima lettura, il
+            # nodo deve sapere quali campioni sono arrivati e quali mancano.
+            window = RxWindow.from_seen(p.seq, peer.seen)
+            await self.link.send_ack(peer.addr, rx.packet.counter, peer.key, AckStatus.OK, window.pack())
 
     async def _reconcile_rev(self, peer: Peer, rev: int) -> None:
         """Confronta la revisione dichiarata dal nodo con quella che il ponte crede confermata."""

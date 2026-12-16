@@ -1,9 +1,7 @@
 import type { components } from './generati/api';
 
-// Tipi dell'API pubblica, scritti a mano seguendo contracts/api.md.
-// Quando esisterà contracts/openapi.json verranno generati (scripts/genera-tipi.mjs)
-// e questo file diventerà un adattatore sopra i tipi generati.
-// Nomi dei campi in snake_case come nell'API.
+// Stato del WebSocket e modelli dell’interfaccia. Le risposte REST vengono
+// da generati/api.ts, prodotto a partire da contracts/openapi.json.
 
 export type Capability =
   | 'switch'
@@ -49,13 +47,11 @@ export interface Device {
   name: string;
   room_id: string | null;
   kind: string;
-  source: { type: string; [key: string]: unknown };
+  source: { type: string; node_id?: string; [key: string]: unknown };
   online: boolean;
   capabilities: Capability[];
   state: DeviceState;
   updated_at: string;
-  /** nodo che fornisce il dispositivo, se c'è */
-  node_id?: string | null;
 }
 
 export interface Room {
@@ -75,6 +71,7 @@ export interface NodeInfo {
   version?: string;
   rev?: number;
   desired_rev?: number;
+  applied_rev?: number | null;
   ip?: string | null;
   uptime_s?: number;
   rssi?: number | null;
@@ -170,8 +167,10 @@ export interface RoutineDraft {
   actions: Action[];
 }
 
-/** Routine salvata, come il backend la manda nello stato e da GET /routines. */
+/** Routine completa restituita da GET /routines. */
 export type Routine = components['schemas']['RoutineOut'];
+/** Il WebSocket trasmette solo i dati dell’elenco. */
+export type RoutineSummary = Pick<Routine, 'id' | 'name' | 'enabled' | 'updated_at'>;
 
 
 /** Stato della rete calcolato da luma-hostd (piano, sezione 7). */
@@ -187,7 +186,9 @@ export interface SystemState {
     /** da quando vale state (ISO 8601) */
     state_since?: string | null;
     primary?: 'ethernet' | 'wifi' | null;
-    wifi?: { connected?: boolean; ssid?: string | null; signal?: number | null } | null;
+    backend?: string;
+    ethernet?: { interfaces: Array<{ carrier: boolean; addresses: string[] }> };
+    wifi?: { addresses?: string[]; connected?: boolean; ssid?: string | null; signal?: number | null } | null;
   };
   setup: {
     completed: boolean;
@@ -277,7 +278,7 @@ export interface State {
   rooms: Record<string, Room>;
   nodes: Record<string, NodeInfo>;
   connectors: Record<string, Connector>;
-  routines: Record<string, Routine>;
+  routines: Record<string, RoutineSummary>;
   system: SystemState;
   media: MediaState | null;
   alarms: AlarmsState;

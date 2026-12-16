@@ -20,9 +20,13 @@
   "dependencies": {
     "@fontsource/aboreto": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
-    "@luma/motion": "*"
+    "@luma/motion": "*",
+    "qrcode": "^1.5.4"
   },
   "peerDependencies": {
     "svelte": "^5.40.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6"
   }
 }

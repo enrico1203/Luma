@@ -49,7 +49,7 @@
         return { icona: 'sun', etichetta: w.place, valore: gradi(w.temperature_c, 0), nota: maiuscola(w.condition) };
       }
       case 'alarm': {
-        const sveglie = Object.values(s?.alarms ?? {}).filter((a) => a.enabled).sort((a, b) => a.time.localeCompare(b.time));
+        const sveglie = Object.values(s?.alarms?.items ?? {}).filter((a) => a.enabled).sort((a, b) => a.time.localeCompare(b.time));
         if (!sveglie.length) return { icona: 'clock', etichetta: 'Sveglia', valore: 'Nessuna sveglia' };
         return { icona: 'clock', etichetta: 'Sveglia', valore: `Alle ${sveglie[0].time}`, nota: sveglie[0].label };
       }

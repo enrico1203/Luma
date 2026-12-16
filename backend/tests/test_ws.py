@@ -139,3 +139,31 @@ def test_cookie_websocket_checks_origin(client: TestClient) -> None:
         ) as ws:
             ws.receive_json()
     assert rifiuto.value.code == 4403
+
+
+def test_resume_preserves_changes_during_send() -> None:
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from luma.api.routes.ws import _Conn
+    from luma.core.permissions import Principal, Role
+    from luma.core.state import StateStore
+
+    async def prova() -> None:
+        state = StateStore()
+        principal = Principal(user_id="display", username="display", role=Role.display, kind="kiosk")
+        ws = AsyncMock()
+        conn = _Conn(ws, SimpleNamespace(state=state), principal)
+        state.set("devices/led/state/on", True)
+        ultimo = state.seq
+
+        async def durante_invio(_: str) -> None:
+            state.set("devices/led/state/on", False)
+
+        ws.send_text.side_effect = durante_invio
+        await conn.resume(0)
+        assert conn.last_seq == ultimo
+        assert conn.sub.queue.get_nowait().seq == ultimo + 1
+
+    asyncio.run(prova())

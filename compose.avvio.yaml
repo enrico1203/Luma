@@ -1,0 +1,10 @@
+# Solo per le prove di prima accensione, dopo compose.yaml e compose.dev.yaml.
+# Usare un progetto nuovo per ogni prova. Nessun servizio sulla LAN o sul tunnel.
+services:
+  mqtt:
+    ports: !reset []
+  web:
+    networks: !override [core, lan]
+    ports: !override
+      - "127.0.0.1:18426:8080"
+      - "127.0.0.1:18427:8081"

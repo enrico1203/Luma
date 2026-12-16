@@ -66,7 +66,7 @@
       case 'alarm':
         return {
           titolo: 'Sveglie',
-          righe: Object.values(luma.stato?.alarms ?? {}).map((a) => ({
+          righe: Object.values(luma.stato?.alarms?.items ?? {}).map((a) => ({
             titolo: a.time,
             dettaglio: `${a.label || 'Sveglia'}${a.enabled ? '' : ' · disattivata'}`,
           })),

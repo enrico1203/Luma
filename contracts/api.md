@@ -20,6 +20,12 @@ Autenticazione con cookie oppure `?token=`. Messaggi del server:
 
 Il client può mandare `{"type":"resume","seq":118}`: se il server ha ancora quelle modifiche le rimanda, altrimenti manda una nuova fotografia.
 
+I numeri di sequenza crescono ma possono avere salti perché il server filtra gli eventi per ruolo e raggruppa le modifiche. Il client scarta le modifiche già applicate. Una nuova fotografia sostituisce lo stato locale e stabilisce la sequenza di partenza.
+
+Lo stato di ciascuna routine comprende solo `id`, `name`, `enabled` e `updated_at`. La definizione completa si legge da `GET /routines/{routine_id}`.
+
+Le sveglie sono in `alarms.items`, indicizzate per identificativo. La sveglia in corso è in `alarms.ringing`, altrimenti il valore è nullo. Per un dispositivo associato a un nodo si legge `source.node_id`. Il display consulta `system.setup`, `system.network`, `system.display` e `system.display_pin_set`. Dopo `layout_changed` rilegge la disposizione indicata da `layout_id`. Dopo `display_locked` chiude le impostazioni protette.
+
 Chiavi principali dello stato: `devices`, `rooms`, `nodes`, `connectors`, `routines`, `system`, `media`, `alarms`.
 
 ## Dispositivi e capacità

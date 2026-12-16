@@ -406,6 +406,14 @@
     </div>
   </div>
 
+  {#if !luma.schede.length && !nav.modifica}
+    <div class="prima-scheda">
+      <h1 class="luma-titolo">Home</h1>
+      <p class="luma-sottotitolo">Scegli cosa mostrare sul display.</p>
+      <Pulsante icona="plus" variante="primario" onclick={() => (aggiungi = true)}>Aggiungi scheda</Pulsante>
+    </div>
+  {/if}
+
   {#if numeroPagine > 1}
     <div class="pallini" aria-label="Pagina {pagina + 1} di {numeroPagine}">
       {#each Array.from({ length: numeroPagine }, (_, i) => i) as i (i)}
@@ -441,6 +449,17 @@
   .home {
     position: absolute;
     inset: 0;
+  }
+  .prima-scheda {
+    position: absolute;
+    inset: 20px 36px 48px;
+    background: var(--luma-surface);
+    border-radius: var(--luma-raggio-scheda);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--luma-gap);
   }
   .finestra {
     position: absolute;

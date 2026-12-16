@@ -1,0 +1,163 @@
+import { expect, test } from '@playwright/test';
+
+test('il display accetta otto cifre, blocca la sessione e aggiorna la Home dalla console', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  let versione = 0;
+  let aggiorna: () => void;
+  let sblocchi = 0,
+    blocchi = 0;
+  await page.routeWebSocket('**/api/v1/ws', (ws) => {
+    ws.send(
+      JSON.stringify({
+        type: 'snapshot',
+        seq: 1,
+        state: {
+          devices: {
+            led: {
+              id: 'led',
+              kind: 'light',
+              source: { type: 'wled' },
+              name: 'Striscia LED',
+              online: true,
+              capabilities: ['switch', 'brightness', 'effect', 'color'],
+              state: { on: true, effect: 'onda', brightness: 30 },
+            },
+          },
+          system: {
+            setup: { completed: true },
+            network: { state: 'online', primary: 'ethernet' },
+            display: { idle_s: 0, theme: 'light' },
+            display_pin_set: true,
+          },
+          nodes: {},
+          rooms: {},
+          connectors: {},
+          routines: { r1: { id: 'r1', name: 'Giardino', enabled: true, updated_at: new Date().toISOString() } },
+          alarms: { items: { a: { id: 'a', time: '07:15', enabled: true, label: 'Mattina' } }, ringing: null },
+          media: null,
+        },
+      }),
+    );
+    aggiorna = () => {
+      versione++;
+      ws.send(
+        JSON.stringify({
+          type: 'event',
+          seq: 4,
+          event: { kind: 'layout_changed', layout_id: 'kiosk', version: versione },
+        }),
+      );
+    };
+  });
+  await page.route('**/api/v1/layouts/kiosk', (r) =>
+    r.fulfill({
+      json: {
+        id: 'kiosk',
+        version: versione,
+        data: { cards: versione ? [{ id: 'uno', kind: 'alarm', ref: null, size: 'small' }] : [] },
+      },
+    }),
+  );
+  await page.route('**/api/v1/auth/kiosk/unlock', (r) => {
+    sblocchi++;
+    expect(r.request().postDataJSON().pin).toHaveLength(8);
+    return r.fulfill({ json: { unlocked: true, expires_in: 120 } });
+  });
+  await page.route('**/api/v1/auth/kiosk/lock', (r) => {
+    blocchi++;
+    return r.fulfill({ json: { unlocked: false, expires_in: 0 } });
+  });
+  const premi = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  let richieste = 0;
+  await page.route('**/api/v1/routines/goals', (r) => {
+    richieste++;
+    return r.fulfill({ json: [] });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Aggiungi scheda' })).toBeVisible();
+  aggiorna!();
+  await expect(page.getByTestId('scheda')).toBeVisible();
+  await expect(page.getByText('Alle 07:15')).toBeVisible();
+  await premi('Routine');
+  await expect(page.getByRole('switch', { name: 'Attiva Giardino' })).toBeDisabled();
+  await page.getByRole('radio', { name: 'Da un obiettivo' }).click();
+  await expect(page.getByText('Non ci sono obiettivi disponibili.')).toBeVisible();
+  await premi('Impostazioni');
+  expect(richieste).toBe(1);
+  await expect(page.getByText('Inserisci il PIN del display')).toBeVisible();
+  await page.keyboard.type(Array.from({ length: 8 }, (_, i) => i).join(''));
+  await premi('OK');
+  await premi('Blocca');
+  await expect(page.getByText('Inserisci il PIN del display')).toBeVisible();
+  await expect.poll(() => blocchi).toBe(1);
+  expect(sblocchi).toBe(1);
+  expect(errori).toEqual([]);
+});
+
+test('Clima distingue un valore assente da zero e ignora lo storico arrivato in ritardo', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.routeWebSocket('**/api/v1/ws', (ws) =>
+    ws.send(
+      JSON.stringify({
+        type: 'snapshot',
+        seq: 7,
+        state: {
+          devices: {
+            esterno: {
+              id: 'esterno',
+              kind: 'sensor',
+              name: 'Giardino',
+              source: { type: 'node', node_id: 'n2' },
+              online: true,
+              updated_at: new Date().toISOString(),
+              capabilities: ['temperature', 'humidity', 'illuminance'],
+              state: { temperature: 8.4, illuminance: 0 },
+            },
+          },
+          nodes: { n2: { id: 'n2', name: 'Nodo 2', uplink: 'lora', online: true, rssi: -87 } },
+          system: {
+            setup: { completed: true },
+            network: { state: 'online', primary: 'ethernet' },
+            display: { idle_s: 0, theme: 'light' },
+          },
+          rooms: {},
+          connectors: {},
+          routines: {},
+          alarms: { items: {}, ringing: null },
+          media: null,
+        },
+      }),
+    ),
+  );
+  await page.route('**/api/v1/layouts/kiosk', (r) => r.fulfill({ json: { id: 'kiosk', data: { cards: [] } } }));
+  const breve = Promise.withResolvers<void>();
+  const iniziata = Promise.withResolvers<void>();
+  await page.route('**/api/v1/history?*', async (r) => {
+    const params = new URL(r.request().url()).searchParams;
+    expect(params.get('device_id')).toBe('esterno');
+    const giorno = params.get('resolution') === '15m';
+    if (giorno) {
+      iniziata.resolve();
+      await breve.promise;
+    }
+    await r.fulfill({ json: { points: [{ ts: new Date(Date.now() - 60000).toISOString(), value: giorno ? 8 : 17 }] } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Clima' }).click();
+  await iniziata.promise;
+  await expect(page.getByText('Nodo 2, segnale LoRa buono')).toBeVisible();
+  await expect(page.getByText('0 lux', { exact: true })).toBeVisible();
+  await expect(page.getByText('–', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: '7 giorni' }).click();
+  await expect(page.getByText('Max 17,0°')).toBeVisible();
+  const fine = page.waitForResponse((r) => r.url().includes('resolution=15m'));
+  breve.resolve();
+  await (await fine).finished();
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await expect(page.getByText('Max 17,0°')).toBeVisible();
+  expect(errori).toEqual([]);
+});
