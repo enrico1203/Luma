@@ -7,18 +7,15 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    },
-    "./demo": {
-      "types": "./src/demo/index.ts",
-      "default": "./src/demo/index.ts"
     }
   },
   "scripts": {
     "test": "vitest run",
     "check": "tsc -p tsconfig.json",
-    "genera-tipi": "node scripts/genera-tipi.mjs"
+    "genera-tipi": "openapi-typescript ../../../contracts/openapi.json -o src/generati/api.ts"
   },
   "devDependencies": {
+    "openapi-typescript": "^7.13.0",
     "vitest": "^5.1.2"
   }
 }

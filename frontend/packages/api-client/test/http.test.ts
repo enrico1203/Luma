@@ -26,7 +26,7 @@ describe('http', () => {
   it('trasforma {error:{code}} in ApiError con codice e messaggio', async () => {
     const f = fakeFetch([ok({ error: { code: 'node_not_found', message: 'Nodo non trovato', details: { id: 'n9' } } }, 404)]);
     const http = createHttp({ fetch: f.fn });
-    const e = await http.request('GET', '/nodes/n9').catch((x) => x);
+    const e = (await http.request('GET', '/nodes/n9').catch((x: unknown) => x)) as ApiError;
     expect(e).toBeInstanceOf(ApiError);
     expect(e.code).toBe('node_not_found');
     expect(e.status).toBe(404);
@@ -36,7 +36,7 @@ describe('http', () => {
 
   it('usa un codice di riserva quando il corpo non è JSON', async () => {
     const f = fakeFetch([new Response('<html>bad gateway</html>', { status: 502 })]);
-    const e = await createHttp({ fetch: f.fn }).request('GET', '/state').catch((x) => x);
+    const e = (await createHttp({ fetch: f.fn }).request('GET', '/state').catch((x: unknown) => x)) as ApiError;
     expect(e.code).toBe('server_error');
     expect(e.transient).toBe(true);
   });
@@ -70,7 +70,7 @@ describe('http', () => {
   it('i comandi hanno una Idempotency-Key e la ripetono quando la rete cade', async () => {
     const f = fakeFetch([new TypeError('rete'), ok({ command_id: 'c1', status: 'sent' }, 202)]);
     const client = createClient({ fetch: f.fn, commandRetries: 2 });
-    const r = await client.devices.command('led', 'switch', true);
+    const r = await client.devices.command('led', { capability: 'switch', value: true });
     expect(r).toEqual({ command_id: 'c1', status: 'sent' });
     const k1 = new Headers(f.calls[0].init.headers).get('Idempotency-Key');
     const k2 = new Headers(f.calls[1].init.headers).get('Idempotency-Key');
@@ -81,7 +81,7 @@ describe('http', () => {
 
   it('senza chiave di idempotenza non ripete', async () => {
     const f = fakeFetch([new TypeError('rete'), ok({})]);
-    const e = await createHttp({ fetch: f.fn }).request('PUT', '/layouts/kiosk', { body: {} }).catch((x) => x);
+    const e = (await createHttp({ fetch: f.fn }).request('PUT', '/layouts/kiosk', { body: {} }).catch((x: unknown) => x)) as ApiError;
     expect(e.code).toBe('network_error');
     expect(f.calls.length).toBe(1);
   });
@@ -90,7 +90,7 @@ describe('http', () => {
     const never = vi.fn((_u: RequestInfo | URL, init: RequestInit = {}) =>
       new Promise<Response>((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')))),
     );
-    const e = await createHttp({ fetch: never as unknown as typeof fetch, timeoutMs: 20 }).request('GET', '/state').catch((x) => x);
+    const e = (await createHttp({ fetch: never as unknown as typeof fetch, timeoutMs: 20 }).request('GET', '/state').catch((x: unknown) => x)) as ApiError;
     expect(e.code).toBe('timeout');
   });
 

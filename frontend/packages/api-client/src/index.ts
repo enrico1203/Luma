@@ -1,14 +1,13 @@
 export * from './schema';
 export { ApiError, createHttp, newIdempotencyKey } from './http';
 export type { Auth, Http, HttpOptions, RequestOptions, Method } from './http';
-export { createClient } from './client';
-export type { LumaClient, MediaAction, NodeConfirmation } from './client';
+export { createClient, path } from './client';
+export type { LumaClient, S } from './client';
 export { LiveConnection, nextDelay, sameOriginWsUrl } from './live';
 export type { LiveOptions, LiveMessage, LiveStatus, SocketLike, SocketFactory, Backoff } from './live';
 export { applyPatch, getPath, splitPath } from './patch';
 export { trackCommands } from './commands';
 export type { CommandTracker } from './commands';
-export { endpoints } from './endpoints';
 
 import { createClient } from './client';
 import { LiveConnection, sameOriginWsUrl, type SocketFactory } from './live';

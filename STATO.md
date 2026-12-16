@@ -90,6 +90,12 @@ Decisioni prese il 16/12 notte:
 - La modalità demo del frontend (`packages/api-client/src/demo`, circa 1000 righe) si toglie: per lavorare senza hardware si usa lo stack di sviluppo con i simulatori, e il kiosk in sviluppo si collega a quello (`LUMA_API=http://<pi>:80 npm run dev`).
 - La forma dello stato del WebSocket si scrive in `contracts/api.md`. Il backend deve pubblicare `system/setup`, `system/network` e `system/display` già all'avvio (oggi compaiono solo dopo la prima modifica).
 
+Fatto il 16/12 notte:
+- backend: `system/setup.steps`, `system/display` all'avvio (con `idle_s`), `GET /setup/places`;
+- `packages/api-client`: `client.ts` riscritto con i percorsi veri, controllati da `path()` sui tipi generati (`npm run genera-tipi -w packages/api-client`, che scrive `src/generati/api.ts`); tolti `endpoints.ts` e la demo; 18 test vitest passano.
+
+Da fare: adattare `apps/kiosk` al client nuovo. `npx svelte-check --tsconfig ./tsconfig.json` in `frontend/apps/kiosk` elenca i 37 punti da cambiare. Vanno adattati anche i tipi dello stato in `packages/api-client/src/schema.ts`, che sono scritti a mano: `system.network` usa `state` e `state_since`, `system.setup` usa `steps`, `alarms` è `{items, ringing}`. Poi va tolto `?demo=1` da `host/kiosk/avvia-demo.sh`.
+
 Mappa delle chiamate del kiosk (sinistra) verso l'API vera (destra):
 
 | Kiosk | Backend |
