@@ -2,6 +2,8 @@ export * from './schema';
 export { ApiError, createHttp, newIdempotencyKey } from './http';
 export type { Auth, Http, HttpOptions, RequestOptions, Method } from './http';
 export { createClient, path } from './client';
+export { createApi } from './api';
+export type { Api } from './api';
 export type { LumaClient, S } from './client';
 export { LiveConnection, nextDelay, sameOriginWsUrl } from './live';
 export type { LiveOptions, LiveMessage, LiveStatus, SocketLike, SocketFactory, Backoff } from './live';

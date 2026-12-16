@@ -1,0 +1,54 @@
+/* Stile della console: pagine da leggere e moduli, su computer e telefono.
+   Colori solo dai token (docs/design/token.css). */
+body {
+  margin: 0;
+  background: var(--luma-bg);
+  color: var(--luma-text);
+  font-family: var(--luma-font);
+  font-size: 15px;
+}
+h1 { font-size: 28px; font-weight: 800; margin: 0 0 4px; }
+h2 { font-size: 18px; font-weight: 700; margin: 0 0 12px; }
+p.nota, .nota { color: var(--luma-alpha-text-60); font-size: 13px; }
+
+.scheda {
+  background: var(--luma-surface);
+  border-radius: var(--luma-raggio-scheda);
+  padding: var(--luma-pad-scheda);
+  margin-bottom: var(--luma-gap);
+}
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--luma-alpha-text-8); vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--luma-alpha-text-60); }
+
+label.campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+input, select, textarea {
+  font: inherit;
+  font-weight: 500;
+  color: var(--luma-text);
+  background: var(--luma-bg);
+  border: 1px solid var(--luma-alpha-text-14);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+textarea { font-family: ui-monospace, monospace; font-size: 13px; min-height: 160px; }
+input[type='checkbox'] { width: 18px; height: 18px; }
+
+button {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  background: var(--luma-alpha-text-8);
+  color: var(--luma-text);
+  cursor: pointer;
+}
+button.primario { background: var(--luma-accent); color: var(--luma-su-accento); }
+button.pericolo { background: var(--luma-alpha-accent-red-25); color: var(--luma-accent-red); }
+button:disabled { opacity: 0.5; cursor: default; }
+.azioni { display: flex; gap: 8px; flex-wrap: wrap; }
+.errore { color: var(--luma-accent-red); font-weight: 600; }
+.ok { color: var(--luma-accent-light); font-weight: 600; }
+pre { white-space: pre-wrap; font-size: 12px; margin: 0; }
