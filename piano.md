@@ -364,6 +364,8 @@ Copre tutto, senza eccezioni nascoste. Ogni operazione dell'API è associata a u
 |---|---|
 | Casa | dispositivi, stanze, storico, telecamera |
 | Nodi | aggiunta, sensori attivi, intervalli, ruolo, pagina e-ink, segnale, diagnostica |
+| Luma Agent | conversazioni, conferme, provider, modello, chiave, limite giornaliero |
+| Notifiche e pacchi | avvisi dell'hub, elenco dei pacchi |
 | Routine | editor SE/ALLORA, obiettivi, prova, cronologia |
 | Connettori | Telegram, Google Calendar, Spotify, meteo, notizie, pacchi, raccolta, WLED |
 | Persone | account, ruoli, dispositivi collegati, chiavi API |
@@ -429,9 +431,9 @@ L'utente sceglie un obiettivo. LUMA controlla quali capacità servono, quali ci 
 
 L'agente vive nel backend (`backend/src/luma/agent/`) e parla con un modello cloud tramite un'API compatibile con OpenAI (D-20). Non ha un accesso privilegiato: usa la stessa API pubblica dei client.
 
-- **Strumenti.** Si generano da `contracts/openapi.json`: un'operazione dell'API è uno strumento dell'agente. Una funzione nuova dell'API diventa disponibile all'agente senza scrivere codice. Ci sono in più strumenti composti, per esempio "manda su Telegram il fotogramma della telecamera".
+- **Strumenti.** Il modello riceve l'elenco delle operazioni di OpenAPI e due strumenti: `api_details` per leggere i parametri di un'operazione, `api_call` per chiamarla. Una funzione nuova dell'API è subito disponibile. Uno strumento per ogni operazione avrebbe richiesto di spedire più di 130 schemi a ogni frase. Accesso, chiavi, backup, token e PIN sono esclusi: si inseriscono dalla console.
 - **Permessi.** L'agente agisce come la persona che gli parla e ha i suoi permessi. Con la voce sul display vale l'account del display, oppure un account scelto nelle impostazioni.
-- **Conferme.** Le azioni che cambiano impostazioni, account, rete, accesso esterno o che cancellano qualcosa chiedono conferma prima di partire, con un pulsante sul display, in console e su iPhone.
+- **Conferme.** Le azioni che cambiano impostazioni, account, rete, accesso esterno o che cancellano qualcosa chiedono conferma prima di partire, con un pulsante sul display, in console e su iPhone. Lo decide il backend in base all'operazione, non il modello. La richiesta mostra anche l'operazione dell'API, perché il riassunto è scritto dal modello.
 - **Registro.** Ogni chiamata dell'agente finisce nel registro di chi ha cambiato cosa, con la frase che l'ha causata.
 - **Configurazione.** Nelle impostazioni: attivo o no, indirizzo del provider, modello, chiave (cifrata come i segreti dei connettori), lingua, voce, account usato dalla voce, limite di richieste al giorno.
 - **Dove si usa.** `/api/v1/agent/conversations` per console e iPhone, con le risposte in streaming. Il display ha un pannello dell'agente con la tastiera, che si apre anche quando sente "Hey Luma". Le risposte sono sempre a testo; l'app iPhone può leggerle a voce.
@@ -593,6 +595,7 @@ Appena arriva un pezzo di hardware conviene chiudere i suoi punti H senza aspett
 | `sim-lora` | Coppia di moduli LoRa | Ritardo, perdita, pacchetti corrotti o ripetuti, conteggio del tempo di trasmissione |
 | `sim-wled` | ESP32 | Comandi e stato come WLED |
 | `sim-camera` | Telecamera | Video da file con movimento noto |
+| `sim-llm` | Modello AI in cloud | Poche frasi note, risposte in streaming, chiamate agli strumenti |
 | `sim-hostd` | Host del Pi | Reti WiFi finte, password sbagliata, cavo staccato, assenza di internet |
 | `sim-eink` | Display e-ink | Salva la pagina come PNG |
 
@@ -682,3 +685,12 @@ Consultate il 16 dicembre 2026.
 - Ho messo in CI due prove di prima accensione con Caddy, ognuna su un hub vuoto. `compose.avvio.yaml` pubblica solo le porte locali della console e del display. Ho eseguito le due prove via SSH sul Pi. La console ha creato anche un ospite con accesso alla striscia LED. L’ospite ha visto solo Casa e Persone. In una sessione separata il display si è collegato alla rete simulata Ospiti dopo lo sblocco con il PIN.
 - Ho corretto un blocco del kiosk dopo la creazione di una routine dalla console. Il WebSocket invia solo il riepilogo. Il client ora ricava da OpenAPI il tipo restituito da ogni chiamata REST e gestisce anche un elenco di obiettivi vuoto. La console rinnova la sessione alla scadenza del WebSocket e chiede di rientrare dopo una revoca.
 - In Clima una lettura assente compare come un trattino. Se si cambia intervallo, la risposta precedente non può sostituire il grafico nuovo. Ho verificato in Chromium anche il segnale LoRa del nodo associato e lo scorrimento tra le pagine della Home.
+
+### 17 dicembre 2026, fase 6
+
+- Il motore delle routine esegue i blocchi della sezione 8, con margine sulla soglia, pausa tra due esecuzioni e blocco dei cicli. Ogni blocco ha un modello che valida i parametri e li descrive in `GET /routines/blocks`. Console e display leggono gli stessi blocchi, quindi la console non chiede più JSON.
+- Gli obiettivi compilano una routine modificabile e dicono cosa manca, per esempio un sensore di luce.
+- Sono pronti i connettori meteo, notizie, calendario, raccolta, pacchi e Telegram. I test usano risposte simulate. Telegram, Google Calendar e 17TRACK vanno ancora provati con un account vero.
+- Luma Agent risponde dalla console e dal pannello del display. Ho provato il percorso completo su un hub vuoto sul Pi, con PostgreSQL, Caddy e il modello finto `sim-llm`: l'agente ha creato una routine dopo la conferma. Manca la prova con un provider vero, che richiede una chiave.
+- Passano 97 test del backend, quelli del frontend e le due prove di prima accensione. Lo stack principale sul Pi è aggiornato alla fase 6. Una copia del database precedente è sul Pi in `/root/luma-dev/salvataggi`.
+- L'azione "registrazione" delle routine arriva con la fase 7, la musica con la fase 8.

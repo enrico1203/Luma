@@ -51,12 +51,13 @@ test('configura un hub vuoto e salva dati sul backend', async ({ page, browser }
   await scrivi('Nome routine', 'Giardino');
   await premi('Aggiungi evento');
   await premi('Aggiungi azione');
-  const blocchi = page.locator('.blocco');
-  await blocchi.nth(0).getByLabel('Tipo').selectOption('device_state');
-  for (const i of [0, 1]) {
-    await blocchi.nth(i).getByLabel('Dispositivo').selectOption('led');
-    await blocchi.nth(i).getByLabel('Capacità').selectOption('switch');
-    await blocchi.nth(i).getByLabel('Valore').selectOption(i ? 'false' : 'true');
+  // In ogni blocco: tipo, dispositivo, capacità, valore.
+  const scelte = (i: number) => page.locator('.blocco').nth(i).locator('select');
+  await scelte(0).nth(0).selectOption('device_state');
+  for (const [i, valore] of ['true', 'false'].entries()) {
+    await scelte(i).nth(1).selectOption('led');
+    await scelte(i).nth(2).selectOption('switch');
+    await scelte(i).nth(3).selectOption(valore);
   }
   await premi('Salva routine');
   await expect(page.getByText('Routine salvata.')).toBeVisible();
@@ -65,10 +66,10 @@ test('configura un hub vuoto e salva dati sul backend', async ({ page, browser }
   await vai('Luma Agent');
   await page.getByLabel('Luma Agent attivo').check();
   await scrivi('Indirizzo del provider (API compatibile con OpenAI)', 'http://sim-llm:8092');
-  await scrivi('Modello', 'sim-luma');
+  await page.getByLabel('Modello', { exact: true }).fill('sim-luma');
   await premi('Salva configurazione');
   await expect(page.getByText('Configurazione salvata.')).toBeVisible();
-  await scrivi('Messaggio', 'Crea una routine per la notte');
+  await page.getByLabel('Messaggio', { exact: true }).fill('Crea una routine per la notte');
   await premi('Invia');
   await premi('Conferma');
   await expect(page.getByText('Fatto.')).toBeVisible();

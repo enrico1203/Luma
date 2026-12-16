@@ -186,7 +186,7 @@ jobs:
           }
           for app in console kiosk; do
             trap 'prova "$app" down -v' EXIT
-            prova "$app" up --no-build --wait --wait-timeout 180 backend web sim-wled
+            prova "$app" up --no-build --wait --wait-timeout 180 backend web sim-wled sim-llm
             if [ "$app" = console ]; then
               LUMA_TEST_HUB_VUOTO=1 npm --prefix frontend run test:e2e -w apps/console -- hub.spec.ts
             else
