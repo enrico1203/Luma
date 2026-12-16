@@ -34,15 +34,13 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-      args:
-        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
     environment:
       TZ: ${TZ:-Europe/Rome}
       LUMA_ENV: ${LUMA_ENV:-production}
       LUMA_DATA_DIR: /data
       LUMA_SECRET_KEY_FILE: /run/secrets/luma_secret_key
       LUMA_PUBLIC_CONSOLE_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
-      LUMA_PUBLIC_API_URL: https://${LUMA_API_HOST:-lumaapi.nuvola.zip}
+      LUMA_PUBLIC_API_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
       LUMA_MQTT_HOST: mqtt
       LUMA_MQTT_PORT: "1883"
       LUMA_MQTT_USERNAME: backend
@@ -104,7 +102,6 @@ services:
       LUMA_BACKEND_UPSTREAM: backend:8000
       LUMA_CLOUDFLARED_METRICS_UPSTREAM: cloudflared:20241
       LUMA_CONSOLE_HOST: ${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
-      LUMA_API_HOST: ${LUMA_API_HOST:-lumaapi.nuvola.zip}
       LUMA_EDGE_SUBNET: ${LUMA_EDGE_SUBNET:-10.89.250.0/28}
       LUMA_EDGE_GATEWAY: ${LUMA_EDGE_GATEWAY:-10.89.250.1}
       LUMA_MAX_REQUEST_BODY: ${LUMA_MAX_REQUEST_BODY:-64MB}

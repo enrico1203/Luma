@@ -21,6 +21,6 @@ COPY web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /out/kiosk /srv/kiosk
 COPY --from=build /out/console /srv/console
 RUN caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-EXPOSE 8080 8081 8082 8083
+EXPOSE 8080 8081 8090 8083
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8099/health"]

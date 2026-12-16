@@ -3,7 +3,7 @@
 #   :8081  kiosk. Docker lo pubblica solo su 127.0.0.1 dell'host. Serve il
 #          display e marca le richieste con X-Luma-Listener: kiosk.
 #   :8080  rete di casa (pubblicato sulla porta 80). Console e API.
-#   :8082  tunnel. Accetta solo richieste dalla rete docker "edge", dove c'è
+#   :8090  tunnel. Accetta solo richieste dalla rete docker "edge", dove c'è
 #          soltanto cloudflared. Instrada per nome host.
 #   :8083  metriche di cloudflared per il backend (/ready, /metrics), solo
 #          dalla rete interna. Così il backend non deve stare sulla rete edge.
@@ -15,7 +15,6 @@
 # Variabili d'ambiente (vedi .env.example):
 #   LUMA_BACKEND_UPSTREAM   backend:8000
 #   LUMA_CONSOLE_HOST       luma.nuvola.zip
-#   LUMA_API_HOST           lumaapi.nuvola.zip (vuota = disattivato)
 #   LUMA_EDGE_SUBNET        sottorete della rete docker "edge"
 #   LUMA_EDGE_GATEWAY       gateway della rete "edge", cioè l'host: le porte
 #                           pubblicate su 127.0.0.1 possono arrivare da qui
@@ -27,7 +26,7 @@
 	persist_config off
 	grace_period 5s
 
-	servers :8082 {
+	servers :8090 {
 		# Solo dietro cloudflared ci si fida dell'indirizzo del client che
 		# arriva nelle intestazioni.
 		trusted_proxies static {$LUMA_EDGE_SUBNET:10.89.250.0/28}
@@ -178,10 +177,10 @@ http://:8080 {
 }
 
 # ---------------------------------------------------------------------------
-# Tunnel: cloudflared -> web:8082, un instradamento per nome host
+# Tunnel: cloudflared -> web:8090, un instradamento per nome host
 # ---------------------------------------------------------------------------
 
-http://:8082 {
+http://:8090 {
 	import base
 
 	header Strict-Transport-Security "max-age=31536000"
@@ -198,22 +197,6 @@ http://:8082 {
 	handle @console {
 		import api
 		import spa /srv/console
-	}
-
-	@apihost host {$LUMA_API_HOST:api-disattivata.invalid}
-	handle @apihost {
-		import api
-
-		handle / {
-			header Content-Type "application/json; charset=utf-8"
-			header Cache-Control "no-store"
-			respond `{"service":"luma","api":"/api/v1","health":"/api/v1/health","websocket":"/api/v1/ws"}` 200
-		}
-
-		handle {
-			header Content-Type "application/json; charset=utf-8"
-			respond `{"error":{"code":"not_found","message":"Risorsa non trovata. L'API è sotto /api/v1.","details":{}}}` 404
-		}
 	}
 
 	handle {

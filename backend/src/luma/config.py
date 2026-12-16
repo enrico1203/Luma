@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     timezone: str = "Europe/Rome"
 
     # Indirizzi pubblici (tramite cloudflared)
-    public_api_url: str = "https://lumaapi.nuvola.zip"
+    public_api_url: str = "https://luma.nuvola.zip"
     public_console_url: str = "https://luma.nuvola.zip"
     allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 

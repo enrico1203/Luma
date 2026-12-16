@@ -41,8 +41,6 @@ services:
     build:
       context: .
       dockerfile: simulators/sim_hostd/Dockerfile
-      args:
-        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
@@ -50,35 +48,37 @@ services:
       - hostd-run:/run/luma
     networks: [core]
 
-  # Nodo 1: WiFi e ponte LoRa verso n2.
-  sim-node-n1:
+  # Canale radio simulato: collega i moduli LoRa finti dei nodi, con perdite.
+  sim-lora:
     profiles: [nodi]
     image: ${LUMA_IMAGE_PREFIX:-luma}/sim-node:${LUMA_VERSION:-dev}
     build:
       context: .
       dockerfile: simulators/sim_node/Dockerfile
-      args:
-        PYTHON_VERSION: ${PYTHON_VERSION:-3.13}
+    command: ["sim-lora", "--port", "7400", "--loss", "${SIM_LORA_LOSS:-0.2}"]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    networks: [core]
+
+  # Nodo 1 (WiFi, ponte LoRa) e nodo 2 (solo LoRa). Partono senza identità e
+  # chiedono l'abbinamento all'hub: si approvano da "Aggiungi un nodo".
+  sim-node-n1:
+    profiles: [nodi]
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-node:${LUMA_VERSION:-dev}
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     environment:
-      SIM_NODE_ID: n1
-      SIM_NODE_UPLINK: mqtt
-      SIM_NODE_GATEWAY: "1"
-      SIM_NODE_MQTT_HOST: mqtt
-      SIM_NODE_MQTT_PORT: "1883"
-      SIM_NODE_MQTT_USERNAME: n1
-      SIM_NODE_MQTT_PASSWORD_FILE: /run/secrets/mqtt_client_n1
-      SIM_LORA_BIND: 0.0.0.0:7000
-    secrets:
-      - mqtt_client_n1
+      LUMA_HUB_URL: http://backend:8000
+      LUMA_DRIVERS: sim
+      LUMA_SIM_LORA: sim-lora:7400
+      LUMA_EINK: png
+    volumes:
+      - sim-node-n1:/data
     networks: [core]
-    depends_on:
-      mqtt:
-        condition: service_healthy
+    depends_on: [sim-lora]
 
-  # Nodo 2: solo LoRa, passa da sim_lora verso il ponte n1.
   sim-node-n2:
     profiles: [nodi]
     image: ${LUMA_IMAGE_PREFIX:-luma}/sim-node:${LUMA_VERSION:-dev}
@@ -86,22 +86,20 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     environment:
-      SIM_NODE_ID: n2
-      SIM_NODE_UPLINK: lora
-      SIM_LORA_PEER: sim-node-n1:7000
-      SIM_LORA_LOSS: ${SIM_LORA_LOSS:-0.2}
+      LUMA_HUB_URL: http://backend:8000
+      LUMA_DRIVERS: sim
+      LUMA_SIM_LORA: sim-lora:7400
+      LUMA_EINK: png
+    volumes:
+      - sim-node-n2:/data
     networks: [core]
-    depends_on:
-      sim-node-n1:
-        condition: service_started
+    depends_on: [sim-lora]
 
   sim-wled:
     image: ${LUMA_IMAGE_PREFIX:-luma}/sim-wled:${LUMA_VERSION:-dev}
     build:
       context: .
       dockerfile: simulators/sim_wled/Dockerfile
-      args:
-        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
@@ -136,9 +134,9 @@ services:
 
 volumes:
   hostd-run:
+  sim-node-n1:
+  sim-node-n2:
 
 secrets:
   mqtt_client_wled:
     file: ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt-clients/wled
-  mqtt_client_n1:
-    file: ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt-clients/n1

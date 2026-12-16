@@ -1,5 +1,5 @@
 # Test del backend con un Mosquitto vero. Dalla radice della repository:
-#   LUMA_TEST_MQTT_PASSWORD=$(openssl rand -hex 16) PYTHON_VERSION=3.15 \
+#   LUMA_TEST_MQTT_PASSWORD=$(openssl rand -hex 16) \
 #     docker compose -p luma-backend -f backend/tests/docker/compose.yaml up --build \
 #     --abort-on-container-exit --exit-code-from tests
 # La password è generata a ogni esecuzione e non va salvata.
@@ -32,8 +32,6 @@ services:
       context: ../../..
       dockerfile: backend/Dockerfile
       target: test
-      args:
-        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
     depends_on:
       mqtt:
         condition: service_healthy
@@ -42,4 +40,6 @@ services:
       LUMA_TEST_MQTT_PORT: "1883"
       LUMA_TEST_MQTT_USERNAME: backend
       LUMA_TEST_MQTT_PASSWORD: ${LUMA_TEST_MQTT_PASSWORD}
-    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "${PYTEST_ARGS:-tests}"]
+      PYTEST_ARGS: ${PYTEST_ARGS:-tests}
+    # sh -c divide PYTEST_ARGS in più argomenti: file e opzioni insieme.
+    command: ["sh", "-c", "python -m pytest -q -p no:cacheprovider $$PYTEST_ARGS"]

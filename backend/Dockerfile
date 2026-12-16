@@ -1,11 +1,10 @@
 # Backend dell'hub LUMA.
 # Contesto di build: la radice della repository (serve ../shared/luma_proto).
 #   docker build -f backend/Dockerfile -t luma-backend .
-# Per passare a Python 3.14 basta cambiare l'ARG (D-01).
-ARG PYTHON_VERSION=3.15
+# Python 3.14 su Alpine (D-01).
 
 # --- dipendenze e pacchetti --------------------------------------------------
-FROM python:${PYTHON_VERSION}-alpine AS build
+FROM python:3.14-alpine AS build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
 RUN python -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
@@ -28,7 +27,7 @@ ENV LUMA_OPENAPI_PATH=/src/contracts/openapi.json
 CMD ["python", "-m", "pytest", "-q"]
 
 # --- immagine finale ---------------------------------------------------------
-FROM python:${PYTHON_VERSION}-alpine AS runtime
+FROM python:3.14-alpine AS runtime
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

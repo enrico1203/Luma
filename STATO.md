@@ -16,6 +16,7 @@ Regole e requisiti stanno in `AGENTS.md` e `piano.md`. I contratti condivisi sta
 ## Decisioni prese in questa sessione
 
 - D-10: Svelte 5 con Vite e TypeScript.
+- D-01: solo Python 3.14 (`python:3.14-alpine`) per backend e simulatori. I nodi restano sul 3.13 di Raspberry Pi OS.
 - D-11: un solo nome host, `luma.nuvola.zip`, con console su `/` e API su `/api/v1`, anche per l'iPhone.
 - Cloudflare è pronto. Esiste un tunnel `luma` con un Public Hostname, `luma.nuvola.zip` → `http://web:8090`. Il token sta sul Pi in `/etc/luma/tunnel-token` (root, permessi 600). Il 16/12 la connessione del tunnel è stata provata: quattro connessioni registrate, nessuna origine dietro.
 
@@ -40,7 +41,8 @@ Da fare:
 ### `simulators/`
 
 - `sim_lora`: pronto, 5 test passati.
-- `sim_hostd`, `sim_wled`, `sim_camera`, `sim_node`: scritti, non ancora provati insieme in `compose.dev.yaml`.
+- `sim_hostd`, `sim_wled`, `sim_camera`: scritti, non ancora provati insieme in `compose.dev.yaml`.
+- `sim_node`: manca `simulators/sim_node/Dockerfile`, anche se `compose.dev.yaml` lo usa. Va scritto con `python:3.13-alpine`, la versione dei nodi.
 
 ### `host/`: `luma-hostd`, kiosk, installazione
 
@@ -50,15 +52,10 @@ Da fare:
 
 ### `backend/`
 
-Il nucleo è quasi pronto. In Docker con Python 3.15: 68 test passati, 4 falliti.
+Il nucleo è pronto. In Docker con Python 3.14 tutta la suite passa (16/12 sera, container dei test uscito con codice 0).
 Contiene: auth (argon2id, JWT, refresh a rotazione, CSRF, ruoli, kiosk tramite intestazione), dispositivi a capacità, driver WLED, nodi (abbinamento, Dynamic Security di Mosquitto, configurazioni a revisioni, deduplica), storico, WebSocket con snapshot, patch e resume, liste, sveglie e promemoria, sistema (client di hostd, backup, tunnel), prima accensione, migrazioni Alembic, `contracts/openapi.json`. In `routines/` ci sono già motore e obiettivi, ancora da verificare.
-Test: `sh backend/scripts/test-docker.sh 3.15`, dalla radice della repository e sul Pi.
+Test: `sh backend/scripts/test-docker.sh`, dalla radice della repository e sul Pi. Per file o opzioni: `sh backend/scripts/test-docker.sh "tests/test_ws.py -x"`.
 Da fare:
-- correggere i test falliti, che comprendono:
-  - `test_nodes.py::test_enrollment_flow` (`KeyError: 'lora'`);
-  - `test_history.py::test_batched_writes`;
-  - un test MQTT che non riceve `luma/gateways/n1/peers`;
-- verificare con Python 3.14;
 - scrivere i connettori concreti della fase 6;
 - scrivere il pacchetto `media` della fase 7.
 
@@ -73,21 +70,20 @@ Da fare:
 ### Infrastruttura
 
 `compose.yaml`, `compose.dev.yaml`, `web/` (Caddy), `mqtt/` (Mosquitto con Dynamic Security), `media/` (go2rtc), `cloudflared/`, `.github/workflows/ci.yml`, `.gitleaks.toml`, `scripts/`, `Makefile`. Lo stack completo non è ancora stato avviato.
+Fatto il 16/12 sera: l'ascoltatore del tunnel in Caddy è passato da 8082 a 8090, come in Cloudflare, e il secondo nome host (`lumaapi`) è stato tolto da Caddy, compose, backend e script.
 Da fare subito:
-- In `web/Caddyfile` l'ascoltatore del tunnel è `:8082`, ma Cloudflare punta a `web:8090`: va portato su 8090, aggiornando anche compose e commenti.
-- Con D-11 il secondo host non serve più: lasciare vuota `LUMA_API_HOST` e togliere i riferimenti a `lumaapi`.
-- L'immagine di `cloudflared` gira con uid 65532: il token in `/etc/luma/tunnel-token` va reso leggibile a quell'utente, cioè proprietario 65532 e permessi 600, oppure copiato nel volume.
+- Il token del tunnel arriva a `cloudflared` dal volume `tunnel` (file `token`), dove lo scrive il backend durante la prima accensione o dalla console. Al primo avvio sul Pi si può inserire dalla prima accensione, oppure copiare da `/etc/luma/tunnel-token` dentro il volume. L'entrypoint sistema i permessi per l'uid 65532.
 
 ## Prossimi passi, in ordine
 
 1. Kiosk: confrontare le altre schermate con il design e far girare i test Playwright di fluidità.
-2. Backend: correggere i 4 test e ripeterli con Python 3.14.
-3. Infrastruttura: Caddy su 8090, primo `docker compose up` sul Pi con lo stack vero, poi i simulatori con `compose.dev.yaml`.
-4. Fase 2: prova completa con due nodi simulati e perdita del 20%.
-5. Fase 4: console web con il file di copertura dell'API.
-6. Fase 5: kiosk sul display del Pi, prova del tunnel da rete mobile, scansione delle porte.
-7. Fasi 6, 7 e 8, come da piano.
+2. Infrastruttura: primo `docker compose up` sul Pi con lo stack vero, poi i simulatori con `compose.dev.yaml`.
+3. Fase 2: prova completa con due nodi simulati e perdita del 20%.
+4. Fase 4: console web con il file di copertura dell'API.
+5. Fase 5: kiosk sul display del Pi, prova del tunnel da rete mobile, scansione delle porte.
+6. Fasi 6, 7 e 8, come da piano.
 
 ## Cronologia
 
+- 16/12 sera: kiosk compilabile e acceso in demo sul display; suite del backend verde con Python 3.14; solo Python 3.14 (D-01); tunnel su `web:8090` con un solo nome host; Dockerfile del nodo simulato.
 - 16/12: contratti in `contracts/`, D-10 e D-11, tunnel Cloudflare preparato, prima stesura di tutte le parti tranne la console.

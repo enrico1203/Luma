@@ -2,7 +2,7 @@
 # Contesto di build: la radice della repository, perché il protocollo è quello
 # vero di host/hostd/luma_hostd (nessuna copia da tenere allineata).
 #   docker build -f simulators/sim_hostd/Dockerfile -t luma-sim-hostd .
-FROM python:3.15-alpine
+FROM python:3.14-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app
 WORKDIR /app

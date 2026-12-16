@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Versione principale del backend. La CI prova anche la riserva 3.14.
-  PYTHON_VERSION: "3.15"
+  # Versione del backend (D-01).
+  PYTHON_VERSION: "3.14"
   NODE_VERSION: "22"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
@@ -28,7 +28,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          allow-prereleases: true
       - run: pip install "ruff>=0.14"
       - name: ruff check
         run: ruff check .
@@ -58,19 +57,26 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          allow-prereleases: true
           cache: pip
       - run: pip install -e ./shared -e "./backend[test]" "mypy>=1.18"
       - run: mypy backend/src
 
+  nodi:
+    name: Protocollo e nodi (Python 3.13, come Raspberry Pi OS)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ./shared -e ./simulators/sim_lora -e "./nodes[test]" pytest-asyncio
+      - run: python -m pytest -q shared/tests simulators/sim_lora nodes/tests
+
   backend:
-    name: Backend, Python ${{ matrix.python }}
+    name: Backend
     runs-on: ubuntu-24.04
     if: hashFiles('backend/pyproject.toml') != ''
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.15", "3.14"]
     env:
       LUMA_TEST_MQTT_HOST: 127.0.0.1
     steps:
@@ -81,8 +87,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: ${{ matrix.python }}
-          allow-prereleases: true
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - run: pip install -e ./shared -e "./backend[test]"
       - name: pytest
@@ -98,7 +103,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          allow-prereleases: true
           cache: pip
       - run: pip install -e ./shared -e ./backend
       - name: rigenera e confronta contracts/openapi.json

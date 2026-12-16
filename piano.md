@@ -27,7 +27,7 @@ Fonti: **C** chat del 16/12, **F** pagina Infrastruttura e note di Figma, **M** 
 | ID | Requisito | Fonte | Fase |
 |---|---|---|---|
 | R-01 | Raspberry Pi 5 con display touch da 7", 1024×600, orizzontale | F | 3, 9 |
-| R-02 | Backend in Python su immagine Alpine (`python:3.15-alpine`, riserva 3.14) | C | 0 |
+| R-02 | Backend in Python su immagine Alpine (`python:3.14-alpine`) | C | 0 |
 | R-03 | L'interfaccia parte sul display tramite X server, in Chromium a schermo intero | C | 9 |
 | R-04 | Fluidità in stile Apple Home: trascinamenti, molle, transizioni continue | C, F | 3, 9 |
 | R-05 | Hub collegato via Ethernet o WiFi. Senza rete, il display mostra la schermata per configurare il WiFi | C | 4 |
@@ -125,7 +125,7 @@ flowchart LR
 
 | Componente | Dove gira | Compito |
 |---|---|---|
-| `backend` | container `python:3.15-alpine` | API, WebSocket, routine, connettori, storico |
+| `backend` | container `python:3.14-alpine` | API, WebSocket, routine, connettori, storico |
 | `web` | container Caddy su Alpine | serve i due frontend e inoltra `/api` al backend |
 | `mqtt` | container Mosquitto | messaggi con nodi ed ESP32, solo in rete locale |
 | `cloudflared` | container ufficiale | unica via d'accesso dall'esterno |
@@ -153,7 +153,7 @@ Comandi previsti: stato rete, scansione WiFi, connessione, rimozione rete, lumin
 
 | ID | Decisione | Motivo |
 |---|---|---|
-| D-01 | `python:3.15-alpine`, oggi Python 3.15.3 su Alpine 3.25. Versione in una sola variabile, CI su 3.15 e 3.14 | Verificato il 16/12: le librerie della sezione 6 e le loro dipendenze, 53 pacchetti, hanno wheel pronte per Alpine ARM64 sia con 3.15 sia con 3.14. Se una dipendenza futura non le ha per 3.15, si passa a 3.14 cambiando la variabile |
+| D-01 | `python:3.14-alpine` per backend e simulatori, una sola versione | Scelto il 16/12 per semplicità: una versione da provare, nessuna variabile da tenere allineata. Il 3.15 si valuterà quando servirà |
 | D-02 | Il codice condiviso con i nodi deve girare anche su Python 3.13 | È la versione di Raspberry Pi OS Trixie, dove girano i nodi |
 | D-03 | Nodo 1 come ponte LoRa, e il ponte è un modulo attivabile da configurazione | Il modulo LoRa funziona solo sul Pi Zero 2 W. Se un giorno funzionasse sul Pi 5, si sposta il ruolo senza riscrivere nulla |
 | D-04 | SQLite in modalità WAL | Un solo processo scrive, niente altro servizio da gestire |
@@ -540,7 +540,7 @@ Le fasi da 0 a 8 si sviluppano senza hardware. Ogni fase finisce con qualcosa ch
 
 | Fase | Cosa si costruisce | È finita quando |
 |---|---|---|
-| **0. Base** | Struttura, immagini ARM64, CI, `AGENTS.md`, skill `unslop`, controllo dei segreti | `docker compose up` parte da zero su un Mac Apple Silicon e la CI è verde con Python 3.15 e 3.14 |
+| **0. Base** | Struttura, immagini ARM64, CI, `AGENTS.md`, skill `unslop`, controllo dei segreti | `docker compose up` parte da zero su un Mac Apple Silicon e la CI è verde |
 | **1. Nucleo** | Dispositivi e capacità, eventi, comandi, account e ruoli, storico, WebSocket, OpenAPI | Un nodo simulato compare nell'API, un comando riceve l'esito, un ospite non può cambiare le impostazioni |
 | **2. Nodi e radio** | `luma-node`, configurazione a revisioni, codec LoRa, ponte, e-ink simulato | Due nodi simulati con il 20% di pacchetti persi: nessun dato duplicato, cambio dei sensori dalla console applicato via radio |
 | **3. Display** | Libreria dei movimenti, Home, schede, modifica della disposizione, Luci, Clima | I gesti rispettano i limiti con la CPU rallentata 6 volte |

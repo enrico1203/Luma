@@ -18,6 +18,9 @@ class SyncClient:
         self.messages: queue.Queue[tuple[str, bytes, bool]] = queue.Queue()
         self.connected = threading.Event()
         self.rc: Any = None
+        # Dynamic Security disconnette un client quando ne cambiano i ruoli:
+        # al ricollegamento le iscrizioni vanno rifatte, come fa un nodo vero.
+        self.topics: list[str] = []
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id or f"t-{uuid.uuid4().hex[:8]}",
                                   protocol=mqtt.MQTTv311)
         self.client.username_pw_set(username, password)
@@ -34,9 +37,12 @@ class SyncClient:
 
     def _on_connect(self, client: Any, userdata: Any, flags: Any, rc: Any, props: Any = None) -> None:
         self.rc = rc
+        for topic in self.topics:
+            client.subscribe(topic, qos=1)
         self.connected.set()
 
     def subscribe(self, topic: str) -> None:
+        self.topics.append(topic)
         result, mid = self.client.subscribe(topic, qos=1)
         assert result == mqtt.MQTT_ERR_SUCCESS
 

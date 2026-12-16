@@ -5,7 +5,7 @@
 #   COMPOSE_CMD   comando compose dello stack (es. "docker compose -p luma -f compose.yaml")
 #   KIOSK_URL     ascoltatore del kiosk dall'host (http://127.0.0.1:8081)
 #   LAN_URL       ascoltatore di casa dall'host (http://127.0.0.1:80)
-#   CONSOLE_HOST, API_HOST  nomi pubblici (luma.nuvola.zip, lumaapi.nuvola.zip)
+#   CONSOLE_HOST  nome pubblico (luma.nuvola.zip)
 #   ECHO_PATH     facoltativo: percorso del backend che risponde con le
 #                 intestazioni ricevute (solo con il backend finto di prova)
 #   BODY_LIMIT_MB facoltativo: limite configurato, per provare il 413
@@ -18,7 +18,6 @@ set -eu
 KIOSK_URL="${KIOSK_URL:-http://127.0.0.1:8081}"
 LAN_URL="${LAN_URL:-http://127.0.0.1:80}"
 CONSOLE_HOST="${CONSOLE_HOST:-luma.nuvola.zip}"
-API_HOST="${API_HOST:-lumaapi.nuvola.zip}"
 ECHO_PATH="${ECHO_PATH:-}"
 fails=0
 tmp="$(mktemp -d)"
@@ -115,21 +114,14 @@ if [ -n "$ECHO_PATH" ]; then
 fi
 
 # --- tunnel (da cloudflared) --------------------------------------------
-creq t_console cloudflared "http://web:8082/" --header "Host: $CONSOLE_HOST"
+creq t_console cloudflared "http://web:8090/" --header "Host: $CONSOLE_HOST"
 expect_code "tunnel: $CONSOLE_HOST / è la console" t_console 200
 if body_has t_console "<html"; then ok "tunnel: $CONSOLE_HOST serve html"; else ko "tunnel: $CONSOLE_HOST serve html"; fi
 if head_has t_console "Strict-Transport-Security"; then ok "tunnel: HSTS"; else ko "tunnel: HSTS"; fi
-creq t_chealth cloudflared "http://web:8082/api/v1/health" --header "Host: $CONSOLE_HOST"
+creq t_chealth cloudflared "http://web:8090/api/v1/health" --header "Host: $CONSOLE_HOST"
 expect_code "tunnel: $CONSOLE_HOST /api/v1/health" t_chealth 200
 
-creq t_api cloudflared "http://web:8082/" --header "Host: $API_HOST"
-expect_code "tunnel: $API_HOST / risponde" t_api 200
-if body_has t_api '"api":"/api/v1"'; then ok "tunnel: $API_HOST / è il JSON informativo"; else ko "tunnel: $API_HOST / è il JSON informativo"; fi
-creq t_ahealth cloudflared "http://web:8082/api/v1/health" --header "Host: $API_HOST"
-expect_code "tunnel: $API_HOST /api/v1/health" t_ahealth 200
-creq t_anoconsole cloudflared "http://web:8082/index.html" --header "Host: $API_HOST"
-expect_code "tunnel: $API_HOST non serve la console" t_anoconsole 404
-creq t_other cloudflared "http://web:8082/" --header "Host: altro.example"
+creq t_other cloudflared "http://web:8090/" --header "Host: altro.example"
 expect_code "tunnel: nome host sconosciuto è 404" t_other 404
 creq t_kiosk cloudflared "http://web:8081/"
 expect_code "tunnel: cloudflared non arriva al kiosk" t_kiosk 403
@@ -139,7 +131,7 @@ creq t_metrics cloudflared "http://web:8083/ready"
 expect_code "tunnel: cloudflared non arriva alle metriche" t_metrics 403
 
 if [ -n "$ECHO_PATH" ]; then
-    creq t_echo cloudflared "http://web:8082$ECHO_PATH" --header "Host: $API_HOST" \
+    creq t_echo cloudflared "http://web:8090$ECHO_PATH" --header "Host: $CONSOLE_HOST" \
         --header "X-Luma-Listener: kiosk" --header "Cf-Connecting-Ip: 203.0.113.9"
     if body_has t_echo 'x-luma-listener'; then ko "tunnel: X-Luma-Listener rimosso" "$(cat "$tmp/t_echo.body")"; else ok "tunnel: X-Luma-Listener rimosso"; fi
     if body_has t_echo '"x-real-ip": \["203.0.113.9"\]'; then ok "tunnel: X-Real-IP da Cf-Connecting-Ip"; else ko "tunnel: X-Real-IP da Cf-Connecting-Ip" "$(cat "$tmp/t_echo.body")"; fi
@@ -147,7 +139,7 @@ if [ -n "$ECHO_PATH" ]; then
 fi
 
 # --- dall'interno -------------------------------------------------------
-creq i_tunnel mqtt "http://web:8082/" --header "Host: $CONSOLE_HOST"
+creq i_tunnel mqtt "http://web:8090/" --header "Host: $CONSOLE_HOST"
 expect_code "interno: l'ascoltatore del tunnel rifiuta chi non è cloudflared" i_tunnel 403
 creq i_metrics mqtt "http://web:8083/ready"
 case "$(code i_metrics)" in

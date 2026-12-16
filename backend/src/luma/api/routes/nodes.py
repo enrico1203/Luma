@@ -132,7 +132,7 @@ async def enroll(body: EnrollIn, request: Request, ctx: AppContext = Depends(get
     return EnrollOut(claim_id=claim.id, poll_after_s=3)
 
 
-@router.get("/nodes/enroll/{claim_id}", response_model=EnrollStatus, response_model_exclude_none=True,
+@router.get("/nodes/enroll/{claim_id}", response_model=EnrollStatus, response_model_exclude_unset=True,
             summary="Il nodo controlla l'esito dell'abbinamento (senza accesso)")
 async def enroll_status(claim_id: str, request: Request, response: Response,
                         ctx: AppContext = Depends(get_ctx)) -> dict:

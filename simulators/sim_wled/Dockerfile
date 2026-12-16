@@ -1,7 +1,6 @@
 # sim-wled: un ESP32 con WLED, per lo sviluppo senza hardware.
 # Contesto di build: radice della repository.
-ARG PYTHON_VERSION=3.15
-FROM python:${PYTHON_VERSION}-alpine
+FROM python:3.14-alpine
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY simulators/sim_wled/pyproject.toml ./

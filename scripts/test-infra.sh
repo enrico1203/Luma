@@ -21,7 +21,6 @@ export SECRETS_DIR="${LUMA_SECRETS_DIR:-./locale/secrets}"
 export KIOSK_URL="${KIOSK_URL:-http://127.0.0.1:${LUMA_KIOSK_PORT:-8081}}"
 export LAN_URL="${LAN_URL:-http://127.0.0.1:${LUMA_HTTP_PORT:-80}}"
 export CONSOLE_HOST="${LUMA_CONSOLE_HOST:-luma.nuvola.zip}"
-export API_HOST="${LUMA_API_HOST:-lumaapi.nuvola.zip}"
 export TUNNEL_VOLUME="${PROJECT}_tunnel"
 export MQTT_EXEC="$COMPOSE_CMD exec -T mqtt"
 

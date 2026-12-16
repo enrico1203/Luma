@@ -67,6 +67,6 @@ def test_batched_writes(client: TestClient) -> None:
     ctx.history.record("n2", "pressure", time.time(), 1013.2)
     assert ctx.history.pending == 1
     deadline = time.time() + 3
-    while ctx.history.pending and time.time() < deadline:
+    while ctx.history.written == 0 and time.time() < deadline:
         time.sleep(0.05)
     assert ctx.history.pending == 0 and ctx.history.written >= 1

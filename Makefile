@@ -15,7 +15,6 @@ DEV_PROFILES := $(if $(wildcard simulators/sim_hostd/Dockerfile),--profile hostd
 
 SHELLCHECK_IMAGE ?= koalaman/shellcheck-alpine:stable
 CADDY_IMAGE ?= caddy:2.11.9-alpine
-PYTHON_VERSION ?= 3.15
 
 .PHONY: help env secrets secrets-dev up down dev dev-down logs ps config build \
         test test-infra lint shellcheck caddy-validate sim-wled-test secrets-check sync
@@ -82,7 +81,7 @@ caddy-validate:
 		caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
 sim-wled-test:
-	docker run --rm -v "$(CURDIR)/simulators/sim_wled:/src" -w /src python:$(PYTHON_VERSION)-alpine \
+	docker run --rm -v "$(CURDIR)/simulators/sim_wled:/src" -w /src python:3.14-alpine \
 		sh -c "pip install -q --root-user-action=ignore '.[test]' && python -m pytest -q -p no:cacheprovider"
 
 test: lint sim-wled-test
