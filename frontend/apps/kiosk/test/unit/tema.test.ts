@@ -5,8 +5,8 @@ const alle = (h: number, m = 0) => new Date(2026, 11, 16, h, m);
 
 describe('tema', () => {
   it('scelta esplicita', () => {
-    expect(temaDa('scuro', alle(12))).toBe('scuro');
-    expect(temaDa('chiaro', alle(23))).toBe('chiaro');
+    expect(temaDa('dark', alle(12))).toBe('scuro');
+    expect(temaDa('light', alle(23))).toBe('chiaro');
   });
   it('automatico senza meteo: sera dalle 19 alle 7', () => {
     expect(temaDa('auto', alle(18, 59))).toBe('chiaro');

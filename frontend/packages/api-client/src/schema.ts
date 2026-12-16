@@ -1,3 +1,5 @@
+import type { components } from './generati/api';
+
 // Tipi dell'API pubblica, scritti a mano seguendo contracts/api.md.
 // Quando esisterà contracts/openapi.json verranno generati (scripts/genera-tipi.mjs)
 // e questo file diventerà un adattatore sopra i tipi generati.
@@ -168,52 +170,40 @@ export interface RoutineDraft {
   actions: Action[];
 }
 
-export interface Routine extends RoutineDraft {
-  id: string;
-  last_run_at?: string | null;
-  updated_at?: string;
-}
+/** Routine salvata, come il backend la manda nello stato e da GET /routines. */
+export type Routine = components['schemas']['RoutineOut'];
 
-export interface RoutineGoal {
-  id: string;
-  title: string;
-  description: string;
-  needs: Capability[];
-  missing: Capability[];
-  draft: RoutineDraft;
-}
 
-export interface RoutineTestResult {
-  triggers: Array<{ index: number; met: boolean }>;
-  conditions: Array<{ index: number; met: boolean }>;
-  actions: Array<{ index: number; status: CommandStatus; detail?: string }>;
-}
+/** Stato della rete calcolato da luma-hostd (piano, sezione 7). */
+export type NetworkState = 'online' | 'no_internet' | 'no_link';
 
-export type NetworkStatus = 'ok' | 'no_internet' | 'tunnel_down' | 'no_link';
-
+// Forme scritte dal backend nello stato del WebSocket (contracts/api.md).
 export interface SystemState {
   version: string;
   network: {
-    status: NetworkStatus;
-    via: 'ethernet' | 'wifi' | null;
-    ssid?: string | null;
-    signal?: number | null;
-    /** da quando manca il collegamento (ISO 8601) */
-    since?: string | null;
+    /** false se luma-hostd non risponde */
+    available: boolean;
+    state?: NetworkState;
+    /** da quando vale state (ISO 8601) */
+    state_since?: string | null;
+    primary?: 'ethernet' | 'wifi' | null;
+    wifi?: { connected?: boolean; ssid?: string | null; signal?: number | null } | null;
   };
   setup: {
     completed: boolean;
-    /** passi già fatti della prima accensione */
-    done: string[];
+    has_admin: boolean;
+    steps: { admin: boolean; location: boolean; tunnel: boolean };
   };
   display: {
-    theme: 'auto' | 'chiaro' | 'scuro';
-    brightness: number;
-    /** secondi senza tocchi prima dello schermo a riposo */
+    theme: 'auto' | 'light' | 'dark';
+    /** secondi senza tocchi prima dello schermo a riposo (0 = mai) */
     idle_s: number;
-    pin_set: boolean;
+    idle_brightness: number;
   };
-  tunnel?: { status: 'ok' | 'down' | 'off' };
+  /** c'è un PIN per le impostazioni del display */
+  display_pin_set: boolean;
+  tunnel?: { configured: boolean; connected?: boolean };
+  mqtt?: { connected: boolean };
 }
 
 export interface MediaState {
@@ -244,9 +234,13 @@ export interface Alarm {
   label: string;
   days: number[];
   enabled: boolean;
-  ringing: boolean;
-  ringing_since?: string | null;
-  snoozed_until?: string | null;
+  next_at?: string | null;
+}
+
+export interface AlarmsState {
+  items: Record<string, Alarm>;
+  /** sveglia che sta suonando, se c'è */
+  ringing: { alarm_id: string; label: string; since: string } | null;
 }
 
 export type CardKind =
@@ -286,7 +280,7 @@ export interface State {
   routines: Record<string, Routine>;
   system: SystemState;
   media: MediaState | null;
-  alarms: Record<string, Alarm>;
+  alarms: AlarmsState;
 }
 
 export type CommandStatus = 'sent' | 'confirmed' | 'expired' | 'failed';
@@ -325,18 +319,8 @@ export interface Page<T> {
   next_cursor: string | null;
 }
 
-export interface HistoryPoint {
-  ts: string;
-  value: number;
-  min?: number;
-  max?: number;
-}
-
-export interface History {
-  device_id: string;
-  capability: Capability;
-  points: HistoryPoint[];
-}
+/** Un punto dello storico, come GET /history lo restituisce. */
+export type HistoryPoint = components['schemas']['Point'];
 
 export interface Clip {
   id: string;
@@ -347,13 +331,16 @@ export interface Clip {
   video_url: string;
 }
 
+/** Rete WiFi come la restituisce luma-hostd (wifi_scan). */
 export interface WifiNetwork {
   ssid: string;
   /** 0–100 */
   signal: number;
   secure: boolean;
-  known: boolean;
-  active: boolean;
+  /** è la rete a cui l'hub è collegato */
+  in_use: boolean;
+  /** NetworkManager ne ha già la password */
+  saved: boolean;
 }
 
 export interface MediaQueueItem {

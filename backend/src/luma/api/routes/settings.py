@@ -84,6 +84,7 @@ async def set_pin(
     body: PinSet, principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)
 ) -> Response:
     await ctx.auth.set_pin(body.pin)
+    ctx.state.set("system/display_pin_set", True)
     await ctx.audit.record(principal, "settings.display_pin", "display")
     return Response(status_code=204)
 
@@ -94,5 +95,6 @@ async def clear_pin(
 ) -> Response:
     await ctx.auth.clear_pin()
     ctx.auth.lock_kiosk()
+    ctx.state.set("system/display_pin_set", False)
     await ctx.audit.record(principal, "settings.display_pin_removed", "display")
     return Response(status_code=204)

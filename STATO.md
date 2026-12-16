@@ -94,7 +94,7 @@ Fatto il 16/12 notte:
 - backend: `system/setup.steps`, `system/display` all'avvio (con `idle_s`), `GET /setup/places`;
 - `packages/api-client`: `client.ts` riscritto con i percorsi veri, controllati da `path()` sui tipi generati (`npm run genera-tipi -w packages/api-client`, che scrive `src/generati/api.ts`); tolti `endpoints.ts` e la demo; 18 test vitest passano.
 
-Da fare: adattare `apps/kiosk` al client nuovo. `npx svelte-check --tsconfig ./tsconfig.json` in `frontend/apps/kiosk` elenca i 37 punti da cambiare. Vanno adattati anche i tipi dello stato in `packages/api-client/src/schema.ts`, che sono scritti a mano: `system.network` usa `state` e `state_since`, `system.setup` usa `steps`, `alarms` è `{items, ringing}`. Poi va tolto `?demo=1` da `host/kiosk/avvia-demo.sh`.
+Fatto anche il kiosk (16/12 notte): compila senza errori con il client nuovo, 50 test vitest passano, la demo non c'è più. Il display apre il kiosk vero con `sh host/kiosk/apri-display.sh` sul Pi. Ancora da verificare sul display: prima accensione, abbinamento di un nodo simulato, WiFi con sim-hostd.
 
 Mappa delle chiamate del kiosk (sinistra) verso l'API vera (destra):
 
@@ -120,6 +120,8 @@ Mappa delle chiamate del kiosk (sinistra) verso l'API vera (destra):
 Forme dello stato da far coincidere: `alarms` nel backend è `{items, ringing}`, nel kiosk un elenco per id; `system` nel backend ha `setup`, `network`, `display`, `tunnel`, `mqtt`, `enrollments`, `version`.
 
 ## Prossimi passi, in ordine
+
+**Nuovo requisito con la massima priorità (16/12): Luma Agent.** È nel piano: requisiti R-50–R-53, sezione 8 ("Luma Agent"), decisioni D-20–D-22, fasi 6 (agente a testo) e 8 (voce "Hey Luma"). Va costruito subito dopo l'allineamento del kiosk e la console, perché le sue funzioni passano dalla stessa API. L'hub non parla: sente "Hey Luma", risponde a testo sullo schermo ed esegue l'azione; la voce in uscita c'è solo sull'iPhone.
 
 0. **Urgenti, trovati il 16/12 sera:**
    - Il client dell'API del frontend (`frontend/packages/api-client/src/endpoints.ts`) è stato scritto senza guardare il backend e molti percorsi non coincidono con `contracts/openapi.json`: per esempio `/system/setup/*` contro `/setup/*`, `/nodes/pending` contro `/nodes/enrollments` e `/alarms/{id}/snooze` contro `/alarms/ringing/snooze`. Con il backend vero il kiosk non funziona finché non vengono allineati. Va controllata anche la forma dello stato del WebSocket.

@@ -21,7 +21,7 @@
   let pin = $state('');
   let errore = $state<string | null>(null);
   let verifica = $state(false);
-  const pinImpostato = $derived(luma.stato?.system.display.pin_set ?? true);
+  const pinImpostato = $derived(luma.stato?.system.display_pin_set ?? true);
 
   // si blocca di nuovo un minuto dopo essere usciti, o alla scadenza
   $effect(() => {
@@ -48,8 +48,8 @@
     if (pin.length < 4 || verifica) return;
     verifica = true;
     try {
-      const r = await luma.client.auth.verifyPin(pin);
-      scadenza = Date.parse(r.expires_at);
+      const r = await luma.client.auth.unlockKiosk(pin);
+      scadenza = Date.now() + r.expires_in * 1000;
       sbloccato = true;
       errore = null;
     } catch (e) {
@@ -68,6 +68,17 @@
   onDestroy(() => scossa.destroy());
 
   const sistema = $derived(luma.stato?.system);
+
+  // La luminosità non è un'impostazione salvata: va direttamente a luma-hostd.
+  let luminosita = $state(80);
+  async function cambiaLuminosita(v: number) {
+    luminosita = v;
+    try {
+      await luma.client.system.brightness(v);
+    } catch {
+      luma.avviso('Questo display non permette di cambiare la luminosità', 'errore');
+    }
+  }
   const display = $derived(sistema?.display);
   const nodi = $derived(Object.values(luma.stato?.nodes ?? {}));
 
@@ -77,7 +88,7 @@
     const prima = $state.snapshot(s.system.display);
     Object.assign(s.system.display, patch);
     try {
-      await luma.client.system.display(patch);
+      await luma.client.settings.update({ display: { ...$state.snapshot(s.system.display) } });
     } catch {
       s.system.display = prima;
       luma.avviso('Impostazione non salvata', 'errore');
@@ -88,13 +99,13 @@
   const testoRete = $derived.by(() => {
     const r = sistema?.network;
     if (!r) return '';
-    if (r.status === 'no_link') return 'Nessuna rete';
-    const via = r.via === 'ethernet' ? 'Cavo Ethernet' : `WiFi ${r.ssid ?? ''}`.trim();
-    if (r.status === 'no_internet') return `${via}, senza internet`;
+    if (r.state === 'no_link') return 'Nessuna rete';
+    const via = r.primary === 'ethernet' ? 'Cavo Ethernet' : `WiFi ${r.wifi?.ssid ?? ''}`.trim();
+    if (r.state === 'no_internet') return `${via}, senza internet`;
     return via;
   });
   const testoTunnel = $derived(
-    sistema?.tunnel?.status === 'ok' ? 'Attivo' : sistema?.tunnel?.status === 'down' ? 'Fermo: dall’esterno non si entra' : 'Non configurato',
+    !sistema?.tunnel?.configured ? 'Non configurato' : sistema.tunnel.connected ? 'Attivo' : 'Fermo: dall’esterno non si entra',
   );
 </script>
 
@@ -135,20 +146,20 @@
             label="Tema"
             segmenti={[
               { id: 'auto', label: 'Automatico' },
-              { id: 'chiaro', label: 'Chiaro' },
-              { id: 'scuro', label: 'Scuro' },
+              { id: 'light', label: 'Chiaro' },
+              { id: 'dark', label: 'Scuro' },
             ]}
             valore={display?.theme ?? 'auto'}
-            onchange={(v) => cambiaDisplay({ theme: v as 'auto' | 'chiaro' | 'scuro' })}
+            onchange={(v) => cambiaDisplay({ theme: v as 'auto' | 'light' | 'dark' })}
           />
           <span class="nota">In automatico diventa scuro dopo il tramonto.</span>
         </div>
         <div class="campo">
           <div class="riga-et">
             <span class="luma-etichetta">Luminosità</span>
-            <span class="valore" bind:this={etichettaLuce}>{display?.brightness ?? 0}%</span>
+            <span class="valore" bind:this={etichettaLuce}>{luminosita}%</span>
           </div>
-          <Cursore value={display?.brightness ?? 80} min={5} label="Luminosità del display" etichetta={etichettaLuce} onchange={(v) => cambiaDisplay({ brightness: v })} />
+          <Cursore value={luminosita} min={5} label="Luminosità del display" etichetta={etichettaLuce} onchange={cambiaLuminosita} />
         </div>
         <div class="campo">
           <span class="luma-etichetta">Schermo a riposo dopo</span>
@@ -166,7 +177,7 @@
       <Scheda style="display:flex;flex-direction:column;gap:12px">
         <h2>Rete</h2>
         <div class="stato-riga"><Icon name="wifi" size={20} /><span>{testoRete}</span></div>
-        <div class="stato-riga" class:avviso={sistema?.tunnel?.status === 'down'}><Icon name="radio" size={20} /><span>Accesso da fuori casa: {testoTunnel}</span></div>
+        <div class="stato-riga" class:avviso={sistema?.tunnel?.configured && !sistema.tunnel.connected}><Icon name="radio" size={20} /><span>Accesso da fuori casa: {testoTunnel}</span></div>
         <div class="spinta"><Pulsante onclick={() => (nav.wifiManuale = true)}>Configura il WiFi</Pulsante></div>
       </Scheda>
 

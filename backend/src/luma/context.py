@@ -181,6 +181,7 @@ class AppContext:
         self.nodes.start()
         self.state.set("system/version", self.system.version()["version"])
         self.state.set("system/display", self.store.display().model_dump())
+        self.state.set("system/display_pin_set", self.auth.pin_set)
         self.state.set("system/mqtt", {"connected": False})
         self.system.start()
         await self.connectors.start()

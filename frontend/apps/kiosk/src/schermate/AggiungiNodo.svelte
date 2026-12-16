@@ -1,13 +1,13 @@
 <script lang="ts">
   // Aggiungi un nodo, in tre passi:
-  // 1. il nodo acceso in casa compare con il codice mostrato sul suo e-ink:
-  //    si controlla che coincida e si sceglie come comunica;
+  // 1. il nodo acceso in casa compare qui; si digita il codice che mostra
+  //    sul suo e-ink (prova che il nodo è davvero lì) e si sceglie come comunica;
   // 2. si scelgono i sensori (o i moduli) da attivare;
   // 3. si dà un nome e si conferma. La configurazione segue
   //    contracts/schemas/node-config.schema.json.
   import { onDestroy } from 'svelte';
   import { Scheda, Interruttore, Pulsante, Icon, SelettoreSegmenti, Tastiera, Campo, type NomeIcona } from '@luma/ui';
-  import type { PendingNode } from '@luma/api-client';
+  import type { S } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
   import { fotoNodo } from '../lib/immagini';
@@ -18,9 +18,11 @@
   let { attiva }: Props = $props();
 
   let passo = $state<1 | 2 | 3 | 4>(1);
-  let trovati = $state<PendingNode[]>([]);
+  type Richiesta = S<'ClaimOut'>;
+  let trovati = $state<Richiesta[]>([]);
+  let codice = $state('');
   let cercando = $state(false);
-  let scelto = $state<PendingNode | null>(null);
+  let scelto = $state<Richiesta | null>(null);
   let collegamento = $state<'mqtt' | 'lora'>('mqtt');
   let nome = $state('');
   let invio = $state(false);
@@ -49,7 +51,7 @@
   async function cerca() {
     cercando = true;
     try {
-      trovati = (await luma.client.nodes.pending()).items;
+      trovati = (await luma.client.nodes.enrollments()).items;
       if (!scelto && trovati.length) seleziona(trovati[0]);
     } catch {
       trovati = [];
@@ -57,10 +59,11 @@
     cercando = false;
   }
 
-  function seleziona(p: PendingNode) {
+  function seleziona(p: Richiesta) {
     scelto = p;
-    collegamento = p.hardware.lora && ponte && !p.hardware.camera ? 'lora' : 'mqtt';
-    moduli = { eink: p.hardware.eink, camera: p.hardware.camera, lora_gateway: p.hardware.lora && !ponte };
+    codice = '';
+    collegamento = 'mqtt';
+    moduli = { eink: true, camera: false, lora_gateway: !ponte };
     nome = `Nodo ${Object.keys(luma.stato?.nodes ?? {}).length + 1}`;
   }
 
@@ -86,23 +89,23 @@
     if (!scelto) return;
     invio = true;
     errore = null;
-    const config = {
-      rev: 1,
+    const body: S<'ApproveIn'> = {
+      code: codice,
       name: nome.trim().slice(0, 32),
       uplink: collegamento === 'lora' && ponte ? { type: 'lora', gateway: ponte.id } : { type: 'mqtt' },
       modules: {
         env_hat: {
-          enabled: scelto.hardware.env_hat && Object.values(sensori).some(Boolean),
-          sensors: sensoriDisponibili.filter((s) => sensori[s.id]).map((s) => s.id),
+          enabled: Object.values(sensori).some(Boolean),
+          sensors: sensoriDisponibili.filter((s) => sensori[s.id]).map((s) => s.id) as S<'EnvHat'>['sensors'],
           interval_s: 60,
         },
-        eink: { enabled: scelto.hardware.eink && moduli.eink, page: 'normal' },
-        camera: { enabled: scelto.hardware.camera && moduli.camera },
-        lora_gateway: { enabled: scelto.hardware.lora && moduli.lora_gateway },
+        eink: { enabled: moduli.eink, page: 'normal' },
+        camera: { enabled: moduli.camera },
+        lora_gateway: { enabled: moduli.lora_gateway },
       },
     };
     try {
-      await luma.client.nodes.confirm(scelto.id, { code: scelto.code, config });
+      await luma.client.nodes.approve(scelto.claim_id, body);
       passo = 4;
     } catch (e) {
       errore = (e as Error).message || 'Nodo non aggiunto';
@@ -112,17 +115,15 @@
 
   const sottotitolo = $derived(
     passo === 1
-      ? 'Passo 1 di 3, controlla il codice sul nodo'
+      ? 'Passo 1 di 3, digita il codice che mostra il nodo'
       : passo === 2
-        ? scelto?.hardware.env_hat
-          ? 'Passo 2 di 3, scegli i sensori da attivare'
-          : 'Passo 2 di 3, scegli cosa attivare'
+        ? 'Passo 2 di 3, scegli i sensori da attivare'
         : passo === 3
           ? 'Passo 3 di 3, dai un nome al nodo'
           : 'Configurazione inviata',
   );
   const descrizioneNodo = $derived(
-    scelto ? `${scelto.model.replace('Raspberry ', '')}, ${collegamento === 'lora' ? 'via LoRa' : 'via WiFi'}` : 'Nessun nodo trovato',
+    scelto ? `${scelto.hardware.replace('Raspberry ', '')}, ${collegamento === 'lora' ? 'via LoRa' : 'via WiFi'}` : 'Nessun nodo trovato',
   );
 
   onDestroy(() => {});
@@ -159,24 +160,25 @@
           <Scheda style="height:332px;display:flex;flex-direction:column;gap:20px">
             {#if trovati.length > 1}
               <div class="scelte">
-                {#each trovati as p (p.id)}
-                  <button type="button" class="scelta" class:attiva={scelto.id === p.id} onclick={() => seleziona(p)}>{p.hostname ?? p.model}</button>
+                {#each trovati as p (p.claim_id)}
+                  <button type="button" class="scelta" class:attiva={scelto.claim_id === p.claim_id} onclick={() => seleziona(p)}>{p.hardware}</button>
                 {/each}
               </div>
             {/if}
             <div>
               <span class="luma-etichetta">Codice sul display del nodo</span>
-              <div class="codice" aria-label="Codice {scelto.code.split('').join(' ')}">
-                {#each scelto.code.split('') as c, i (i)}
+              <div class="codice" aria-label="Codice digitato">
+                {#each Array.from({ length: 6 }, (_, i) => codice[i] ?? '') as c, i (i)}
                   <span>{c}</span>
                 {/each}
               </div>
+              <Tastiera bind:valore={codice} modalita="pin" lunghezzaMax={6} invio="Avanti" invioAttivo={codice.length === 6} oninvio={() => (passo = 2)} />
             </div>
             <div class="collegamento">
               <span class="luma-etichetta">Come comunica</span>
               <SelettoreSegmenti
                 label="Collegamento"
-                segmenti={scelto.hardware.lora ? [{ id: 'mqtt', label: 'WiFi di casa' }, { id: 'lora', label: 'Solo LoRa' }] : [{ id: 'mqtt', label: 'WiFi di casa' }]}
+                segmenti={[{ id: 'mqtt', label: 'WiFi di casa' }, { id: 'lora', label: 'Solo LoRa' }]}
                 valore={collegamento}
                 onchange={(v) => (collegamento = v as 'mqtt' | 'lora')}
               />
@@ -190,7 +192,7 @@
         {/if}
       {:else if passo === 2}
         <div class="griglia">
-          {#if scelto?.hardware.env_hat}
+          {#if scelto}
             {#each sensoriDisponibili as s (s.id)}
               <Scheda style="height:100px;display:flex;align-items:center;justify-content:space-between">
                 <span class="sens"><span class="ic"><Icon name={s.icona} /></span>{s.nome}</span>
@@ -198,19 +200,19 @@
               </Scheda>
             {/each}
           {/if}
-          {#if scelto?.hardware.eink}
+          {#if scelto}
             <Scheda style="height:100px;display:flex;align-items:center;justify-content:space-between">
               <span class="sens"><span class="ic"><Icon name="settings" /></span>Display e-ink</span>
               <Interruttore checked={moduli.eink} label="Display e-ink" onchange={(v) => (moduli.eink = v)} />
             </Scheda>
           {/if}
-          {#if scelto?.hardware.camera}
+          {#if scelto}
             <Scheda style="height:100px;display:flex;align-items:center;justify-content:space-between">
               <span class="sens"><span class="ic"><Icon name="camera" /></span>Telecamera</span>
               <Interruttore checked={moduli.camera} label="Telecamera" onchange={(v) => (moduli.camera = v)} />
             </Scheda>
           {/if}
-          {#if scelto?.hardware.lora && collegamento === 'mqtt'}
+          {#if scelto && collegamento === 'mqtt'}
             <Scheda style="height:100px;display:flex;align-items:center;justify-content:space-between">
               <span class="sens"><span class="ic"><Icon name="radio" /></span>Ponte LoRa</span>
               <Interruttore checked={moduli.lora_gateway} label="Ponte LoRa" onchange={(v) => (moduli.lora_gateway = v)} />

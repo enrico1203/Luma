@@ -2,13 +2,13 @@
   // Sveglia che suona: ora, etichetta, "Posponi" e "Ferma". L'audio arriverà
   // con l'uscita audio (H-05): per ora la sveglia è solo visiva.
   import { Pulsante } from '@luma/ui';
-  import type { Alarm } from '@luma/api-client';
+  import type { AlarmsState } from '@luma/api-client';
   import Livello from '../componenti/Livello.svelte';
   import { luma } from '../lib/luma.svelte';
   import { orologio } from '../lib/orologio.svelte';
 
   interface Props {
-    sveglia: Alarm | null;
+    sveglia: AlarmsState['ringing'];
   }
   let { sveglia }: Props = $props();
   let attesa = $state<'posponi' | 'ferma' | null>(null);
@@ -19,8 +19,8 @@
     if (!sveglia || attesa) return;
     attesa = tipo;
     try {
-      if (tipo === 'posponi') await luma.client.alarms.snooze(sveglia.id, 9);
-      else await luma.client.alarms.dismiss(sveglia.id);
+      if (tipo === 'posponi') await luma.client.alarms.snooze(9);
+      else await luma.client.alarms.dismiss();
     } catch {
       luma.avviso('La sveglia non ha risposto. Riprova.', 'errore');
     } finally {

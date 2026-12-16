@@ -61,8 +61,8 @@
   let adessoSecondi = $state(Date.now());
   $effect(() => {
     const rete = stato?.system.network;
-    if (rete?.status === 'no_link') {
-      if (noLinkDa === null) noLinkDa = rete.since ? Date.parse(rete.since) : Date.now();
+    if (rete?.state === 'no_link') {
+      if (noLinkDa === null) noLinkDa = rete.state_since ? Date.parse(rete.state_since) : Date.now();
       const t = setInterval(() => (adessoSecondi = Date.now()), 1000);
       return () => clearInterval(t);
     }
@@ -71,7 +71,7 @@
   // Un'interruzione breve non apre il WiFi: servono 30 secondi senza collegamento.
   const senzaRete = $derived(noLinkDa !== null && adessoSecondi - noLinkDa >= 30000);
   const mostraWifi = $derived(!primaAccensione && (senzaRete || nav.wifiManuale));
-  const sveglia = $derived(Object.values(stato?.alarms ?? {}).find((a) => a.ringing) ?? null);
+  const sveglia = $derived(stato?.alarms.ringing ?? null);
 
   let riposo = $state(false);
   let ultimoTocco = Date.now();
@@ -238,7 +238,7 @@
         return { icona: 'calendar', testo: 'Dettaglio' };
     }
   });
-  const senzaInternet = $derived(stato?.system.network.status === 'no_internet');
+  const senzaInternet = $derived(stato?.system.network.state === 'no_internet');
 </script>
 
 <svelte:window onpointerdowncapture={tocco} onkeydowncapture={tocco} />

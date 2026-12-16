@@ -26,7 +26,8 @@
   async function scansiona() {
     cerca = true;
     try {
-      reti = (await luma.client.system.wifiNetworks()).items.sort((a, b) => b.signal - a.signal);
+      const r = (await luma.client.system.wifiNetworks()).result as { networks: WifiNetwork[] };
+      reti = r.networks;
     } catch {
       errore = 'Ricerca delle reti non riuscita';
     }
@@ -48,7 +49,7 @@
     password = '';
     errore = null;
     campo = 'password';
-    if (!r.secure || r.known) collega();
+    if (!r.secure || r.saved) collega();
   }
 
   function apriNascosta() {
@@ -72,15 +73,13 @@
     collegamento = true;
     errore = null;
     try {
-      const acc = await luma.client.system.wifiConnect(nome, password || null, nascosta);
-      const esito = await luma.luma.commands.wait(acc, 60000);
-      if (esito === 'confirmed') {
-        luma.avviso(`Collegato a ${nome}`, 'ok');
-        scelta = null;
-        nascosta = false;
-        password = '';
-        oncollegato?.();
-      } else errore = esito === 'expired' ? 'La rete non ha risposto. Riprova.' : 'Collegamento non riuscito: controlla la password.';
+      // luma-hostd risponde quando il collegamento è riuscito o fallito.
+      await luma.client.system.wifiConnect({ ssid: nome, password, hidden: nascosta });
+      luma.avviso(`Collegato a ${nome}`, 'ok');
+      scelta = null;
+      nascosta = false;
+      password = '';
+      oncollegato?.();
     } catch (e) {
       errore = (e as Error).message || 'Collegamento non riuscito';
     }
@@ -88,7 +87,7 @@
   }
 
   const barre = (s: number) => (s >= 70 ? 3 : s >= 40 ? 2 : 1);
-  const inScrittura = $derived(nascosta || (scelta && scelta.secure && !scelta.known));
+  const inScrittura = $derived(nascosta || (scelta && scelta.secure && !scelta.saved));
   const valida = $derived(nascosta ? ssid.trim().length > 0 && (password.length === 0 || password.length >= 8) : password.length >= 8);
 </script>
 
@@ -124,13 +123,13 @@
     <ul>
       {#each reti as r (r.ssid)}
         <li>
-          <button type="button" class="rete" class:attiva={r.active} onclick={() => apri(r)} disabled={collegamento}>
+          <button type="button" class="rete" class:attiva={r.in_use} onclick={() => apri(r)} disabled={collegamento}>
             <span class="segnale" aria-label="Segnale {barre(r.signal)} su 3">
               {#each [1, 2, 3] as b (b)}<span class:piena={b <= barre(r.signal)} style="height:{6 + b * 5}px"></span>{/each}
             </span>
             <span class="nome">{r.ssid}</span>
             <span class="info">
-              {#if r.active}Collegata{:else if collegamento && scelta?.ssid === r.ssid}Collego…{:else if r.known}Salvata{:else if r.secure}Protetta{:else}Aperta{/if}
+              {#if r.in_use}Collegata{:else if collegamento && scelta?.ssid === r.ssid}Collego…{:else if r.saved}Salvata{:else if r.secure}Protetta{:else}Aperta{/if}
             </span>
             <Icon name="chevronRight" size={20} />
           </button>

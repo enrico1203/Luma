@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { CardSize, Device } from '@luma/api-client';
-  import { luma } from '../../lib/luma.svelte';
   import { ora } from '../../lib/formato';
-  import { telecamera } from '../../lib/immagini';
+  import { fotogramma } from '../../lib/telecamera';
 
   interface Props {
     dispositivo: Device;
@@ -11,20 +10,20 @@
   }
   let { dispositivo, misura, attiva }: Props = $props();
 
-  // Un fotogramma ogni 30 secondi basta per la scheda; in demo l'immagine di design.
+  // Un fotogramma ogni 30 secondi basta per la scheda.
   let t = $state(Date.now());
   $effect(() => {
-    if (!attiva || luma.demo) return;
+    if (!attiva) return;
     const id = setInterval(() => (t = Date.now()), 30000);
     return () => clearInterval(id);
   });
   let errore = $state(false);
-  const src = $derived(luma.demo || errore ? telecamera.scheda : luma.client.camera.frameUrl(dispositivo.id, t));
+  const src = $derived(errore ? '' : fotogramma(dispositivo.id, t));
   const ultimo = $derived(dispositivo.state.last_motion_at as string | null | undefined);
 </script>
 
 <div class="cam {misura}">
-  <img class="foto" {src} alt="" draggable="false" onerror={() => (errore = true)} />
+  {#if src}<img class="foto" {src} alt="" draggable="false" onerror={() => (errore = true)} />{/if}
   <div class="sfumatura"></div>
   <div class="testo">
     <h3>{dispositivo.name}</h3>

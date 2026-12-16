@@ -84,6 +84,10 @@ export function createClient(options: HttpOptions | Http = {}) {
     },
 
     system: {
+      brightness: (percent: number) =>
+        r<S<'HostResult'>>('PUT', path('/api/v1/system/display/brightness'), {
+          body: { percent } satisfies S<'BrightnessIn'>,
+        }),
       wifiNetworks: () => r<S<'HostResult'>>('GET', path('/api/v1/system/network/wifi')),
       wifiConnect: (body: S<'WifiConnectIn'>) =>
         r<S<'HostResult'>>('POST', path('/api/v1/system/network/wifi/connect'), {

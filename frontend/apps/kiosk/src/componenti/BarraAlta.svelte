@@ -20,9 +20,9 @@
   const scollegato = $derived(luma.connessione === 'reconnecting' || luma.connessione === 'connecting');
   const statoRete = $derived.by(() => {
     if (!rete) return { testo: 'Rete', avviso: false };
-    if (rete.status === 'no_link') return { testo: 'Nessuna rete', avviso: true };
-    if (rete.status === 'no_internet') return { testo: 'Senza internet', avviso: true };
-    return { testo: rete.via === 'ethernet' ? 'Cavo collegato' : `WiFi ${rete.ssid ?? ''}`.trim(), avviso: false };
+    if (rete.state === 'no_link') return { testo: 'Nessuna rete', avviso: true };
+    if (rete.state === 'no_internet') return { testo: 'Senza internet', avviso: true };
+    return { testo: rete.primary === 'ethernet' ? 'Cavo collegato' : `WiFi ${rete.wifi?.ssid ?? ''}`.trim(), avviso: false };
   });
 </script>
 

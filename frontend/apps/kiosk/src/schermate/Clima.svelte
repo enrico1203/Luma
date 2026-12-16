@@ -33,7 +33,13 @@
     const a = new Date();
     const da = new Date(a.getTime() - (p === '24h' ? 24 : 168) * 3600000);
     try {
-      const h = await luma.client.history(id, 'temperature', da, a, p === '24h' ? '15m' : '1h');
+      const h = await luma.client.history({
+        device_id: id,
+        metric: 'temperature',
+        from: da.toISOString(),
+        to: a.toISOString(),
+        resolution: p === '24h' ? '15m' : '1h',
+      });
       punti = h.points;
       adessoGrafico = a;
       errore = false;

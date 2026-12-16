@@ -2,10 +2,12 @@
   // Routine: elenco con interruttori e creazione SE/ALLORA, da un sensore o da
   // un obiettivo. Le scelte si fanno in fogli che salgono dal basso.
   import { Scheda, Interruttore, SelettoreSegmenti, SelettorePassi, Pulsante, Icon, Foglio, Tastiera, Campo } from '@luma/ui';
-  import type { Action, Capability, Condition, Routine, RoutineDraft, RoutineGoal, Trigger } from '@luma/api-client';
+  import type { Action, Capability, Condition, Routine, RoutineDraft, S, Trigger } from '@luma/api-client';
+
+  type Obiettivo = S<'GoalOut'>;
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
-  import { riassunto, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
+  import { aBlocco, riassunto, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
   import { effetti } from '../lib/effetti';
   import { nomiSensori, unitaSensori } from '../lib/sensori';
   import { plurale } from '../lib/formato';
@@ -36,7 +38,7 @@
   }
 
   // --- obiettivi ---
-  let obiettivi = $state<RoutineGoal[]>([]);
+  let obiettivi = $state<Obiettivo[]>([]);
   async function caricaObiettivi() {
     try {
       obiettivi = (await luma.client.routines.goals()).items;
@@ -47,12 +49,11 @@
   $effect(() => {
     if (attiva && bozza.mode === 'goal' && !obiettivi.length) caricaObiettivi();
   });
-  let obiettivoScelto = $state<RoutineGoal | null>(null);
-  function scegliObiettivo(g: RoutineGoal) {
+  let obiettivoScelto = $state<Obiettivo | null>(null);
+  function scegliObiettivo(g: Obiettivo) {
+    // Il backend non propone ancora i blocchi dell'obiettivo (fase 6): si parte vuoti.
     obiettivoScelto = g;
-    bozza = structuredClone(g.draft);
-    bozza.mode = 'goal';
-    bozza.goal_id = g.id;
+    bozza = { ...nuova(), name: g.name, mode: 'goal', goal_id: g.id };
   }
   function cambiaModo(m: string) {
     if (m === bozza.mode) return;
@@ -158,14 +159,40 @@
   // --- prova e salvataggio ---
   const completa = $derived(bozza.triggers.length > 0 && bozza.actions.length > 0 && bozza.name.trim().length > 0);
 
+  // Il backend prova solo routine salvate: "Prova" salva la bozza disattivata,
+  // "Salva" poi la aggiorna e la attiva.
+  let salvataId: string | null = null;
+
+  function corpo(enabled: boolean): S<'RoutineIn'> {
+    const b = $state.snapshot(bozza) as RoutineDraft;
+    return {
+      name: b.name.trim(),
+      enabled,
+      definition: {
+        triggers: b.triggers.map(aBlocco),
+        conditions: b.conditions.map(aBlocco),
+        actions: b.actions.map(aBlocco),
+        goal: b.goal_id ?? null,
+      },
+    };
+  }
+
+  async function salvaBozza(enabled: boolean): Promise<string> {
+    if (salvataId) return (await luma.client.routines.update(salvataId, corpo(enabled))).id;
+    salvataId = (await luma.client.routines.create(corpo(enabled))).id;
+    return salvataId;
+  }
+
   async function esegui() {
     prova = true;
     try {
-      const r = await luma.client.routines.test($state.snapshot(bozza) as RoutineDraft);
-      const ok = r.actions.filter((a) => a.status === 'confirmed' || a.status === 'sent').length;
-      const vere = r.conditions.filter((c) => c.met).length;
+      const r = await luma.client.routines.test(await salvaBozza(false));
+      const azioni = r.actions as Array<{ status?: string }>;
+      const condizioni = r.conditions as Array<{ met?: boolean }>;
+      const ok = azioni.filter((a) => a.status === 'confirmed' || a.status === 'sent').length;
+      const vere = condizioni.filter((c) => c.met).length;
       luma.avviso(
-        `Prova: ${plurale(ok, 'azione eseguita', 'azioni eseguite')}${r.conditions.length ? `, condizioni vere ${vere} su ${r.conditions.length}` : ''}`,
+        `Prova: ${plurale(ok, 'azione eseguita', 'azioni eseguite')}${condizioni.length ? `, condizioni vere ${vere} su ${condizioni.length}` : ''}`,
         'ok',
       );
     } catch (e) {
@@ -177,9 +204,10 @@
   async function salva() {
     salvataggio = true;
     try {
-      await luma.client.routines.create($state.snapshot(bozza) as RoutineDraft);
+      await salvaBozza(true);
       luma.avviso('Routine salvata', 'ok');
       bozza = nuova();
+      salvataId = null;
       obiettivoScelto = null;
       nav.vai('home');
     } catch (e) {
@@ -248,7 +276,7 @@
         <div class="obiettivi">
           {#each obiettivi as g (g.id)}
             <button type="button" class="obiettivo" onclick={() => scegliObiettivo(g)}>
-              <strong>{g.title}</strong>
+              <strong>{g.name}</strong>
               <span>{g.missing.length ? `Manca: ${g.missing.join(', ')}` : g.description}</span>
             </button>
           {:else}

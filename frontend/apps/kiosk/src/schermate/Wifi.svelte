@@ -23,14 +23,14 @@
       <p class="luma-sottotitolo">
         {#if obbligatorio}
           L’hub non è collegato. Scegli una rete WiFi oppure collega il cavo Ethernet: con il cavo la rete torna da sola.
-        {:else if rete?.status === 'no_internet'}
+        {:else if rete?.state === 'no_internet'}
           Collegato, ma senza internet. Puoi scegliere un’altra rete.
         {:else}
           Scegli la rete a cui collegare l’hub.
         {/if}
       </p>
-      {#if rete?.ssid && !obbligatorio}
-        <p class="attuale">Rete attuale: <strong>{rete.ssid}</strong></p>
+      {#if rete?.wifi?.ssid && !obbligatorio}
+        <p class="attuale">Rete attuale: <strong>{rete.wifi.ssid}</strong></p>
       {/if}
       <p class="nota">La password va a NetworkManager sull’hub e non viene salvata altrove.</p>
       {#if !obbligatorio}

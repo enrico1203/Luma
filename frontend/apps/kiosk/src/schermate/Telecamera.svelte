@@ -1,13 +1,13 @@
 <script lang="ts">
   // Telecamera: video in diretta e movimenti registrati.
   // Il flusso arriva da /api/v1/camera/{id}/stream; se non c'è si passa ai
-  // fotogrammi singoli ogni 2 secondi. In demo si vede l'immagine di design.
+  // fotogrammi singoli ogni 2 secondi.
   import { Interruttore, Scheda } from '@luma/ui';
   import type { Clip } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { orologio } from '../lib/orologio.svelte';
   import { giorniDa, quando, secondi } from '../lib/formato';
-  import { telecamera } from '../lib/immagini';
+  import * as telecamera from '../lib/telecamera';
 
   interface Props {
     attiva: boolean;
@@ -25,23 +25,17 @@
 
   const sorgente = $derived.by(() => {
     if (!cam || !attiva) return '';
-    if (luma.demo) return telecamera.grande;
-    return modo === 'flusso' ? luma.client.camera.streamUrl(cam.id) : luma.client.camera.frameUrl(cam.id, t);
+    return modo === 'flusso' ? telecamera.flusso(cam.id) : telecamera.fotogramma(cam.id, t);
   });
 
   $effect(() => {
-    if (!attiva || modo !== 'fotogrammi' || luma.demo) return;
+    if (!attiva || modo !== 'fotogrammi') return;
     const id = setInterval(() => (t = Date.now()), 2000);
     return () => clearInterval(id);
   });
 
   async function caricaClip(id: string) {
-    try {
-      const p = await luma.client.camera.clips(id, 4);
-      clip = p.items;
-    } catch {
-      clip = [];
-    }
+    clip = await telecamera.clip(id, 4).catch(() => []);
   }
 
   // le clip si ricaricano entrando e quando arriva un nuovo movimento
@@ -62,7 +56,7 @@
   }
 
   function miniatura(c: Clip) {
-    return luma.demo ? telecamera.mini : luma.client.camera.mediaUrl(c.thumbnail_url);
+    return c.thumbnail_url;
   }
 </script>
 
@@ -89,7 +83,7 @@
             <div class="messaggio">Video non disponibile</div>
           {:else}
             <!-- svelte-ignore a11y_media_has_caption -->
-            <video src={luma.client.camera.mediaUrl(scelta.video_url)} class="riempi" autoplay playsinline onerror={() => (erroreVideo = true)}></video>
+            <video src={scelta.video_url} class="riempi" autoplay playsinline onerror={() => (erroreVideo = true)}></video>
           {/if}
           <button type="button" class="etichetta" onclick={() => (scelta = null)}>
             <span class="pallino diretta" aria-hidden="true"></span>Torna alla diretta

@@ -50,28 +50,14 @@
   let elencoUscite = $state<MediaOutput[]>([]);
   let caricamento = $state(false);
 
-  async function apriCoda() {
-    coda = true;
-    caricamento = true;
-    try {
-      elencoCoda = (await luma.client.media.queue()).items;
-    } catch {
-      elencoCoda = [];
-      luma.avviso('Coda non disponibile', 'errore');
-    }
-    caricamento = false;
+  function apriCoda() {
+    // La coda arriva con il collegamento a Spotify (fase 8).
+    luma.avviso('Coda non ancora disponibile');
   }
 
-  async function apriDispositivi() {
-    dispositivi = true;
-    caricamento = true;
-    try {
-      elencoUscite = (await luma.client.media.outputs()).items;
-    } catch {
-      elencoUscite = [];
-      luma.avviso('Dispositivi non disponibili', 'errore');
-    }
-    caricamento = false;
+  function apriDispositivi() {
+    // Le uscite audio arrivano con il collegamento a Spotify (fase 8).
+    luma.avviso('Uscite audio non ancora disponibili');
   }
 
   function trasferisci(o: MediaOutput) {

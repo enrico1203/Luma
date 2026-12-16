@@ -1,7 +1,7 @@
 <script lang="ts">
   // Prima accensione: rete, account amministratore, posizione, token del
   // tunnel. Dopo la rete un QR permette di continuare dal browser.
-  import type { Place } from '@luma/api-client';
+  import type { S } from '@luma/api-client';
   import { Campo, Passi, Pulsante, Tastiera } from '@luma/ui';
   import Livello from '../componenti/Livello.svelte';
   import SceltaWifi from '../componenti/SceltaWifi.svelte';
@@ -21,12 +21,17 @@
     tunnel: 'Accesso da fuori casa',
   };
 
-  const fatti = $derived(luma.stato?.system.setup.done ?? []);
-  const collegato = $derived(luma.stato?.system.network.status !== 'no_link');
+  const fatti = $derived(luma.stato?.system.setup.steps);
+  const collegato = $derived(luma.stato?.system.network.state !== 'no_link');
 
   // Il primo passo non ancora fatto. La rete conta come fatta se c'è collegamento.
   const passo = $derived(
-    passi.find((p) => (p === 'rete' ? !collegato : !fatti.includes(p))) ?? null,
+    passi.find((p) => {
+      if (p === 'rete') return !collegato;
+      if (p === 'account') return !fatti?.admin;
+      if (p === 'posizione') return !fatti?.location;
+      return !fatti?.tunnel;
+    }) ?? null,
   );
 
   // Campi di testo: uno alla volta è collegato alla tastiera a schermo.
@@ -37,7 +42,7 @@
   let campo = $state<'nome' | 'password' | 'cerca' | 'token'>('nome');
   let errore = $state<string | null>(null);
   let attesa = $state(false);
-  let luoghi = $state<Place[]>([]);
+  let luoghi = $state<S<'Place'>[]>([]);
 
   $effect(() => {
     if (passo === 'account') campo = 'nome';
@@ -68,14 +73,16 @@
     }
   }
 
-  const creaAccount = () => esegui(() => luma.client.system.setup.admin(nome.trim(), password));
+  const creaAccount = () =>
+    esegui(() => luma.client.setup.admin({ username: nome.trim(), password, device_name: 'Display' }));
   const cercaLuoghi = () =>
     esegui(async () => {
-      luoghi = (await luma.client.system.setup.places(cerca.trim())).items;
+      luoghi = (await luma.client.setup.places(cerca.trim())).items;
     });
-  const scegliLuogo = (p: Place) => esegui(() => luma.client.system.setup.location(p.id));
-  const salvaToken = () => esegui(() => luma.client.system.setup.tunnel(token.trim()));
-  const termina = () => esegui(() => luma.client.system.setup.complete());
+  const scegliLuogo = (p: S<'Place'>) =>
+    esegui(() => luma.client.setup.location({ name: p.name, latitude: p.latitude, longitude: p.longitude }));
+  const salvaToken = () => esegui(() => luma.client.setup.tunnel(token.trim()));
+  const termina = () => esegui(() => luma.client.setup.complete());
 
   function invio() {
     if (passo === 'account') {
@@ -106,10 +113,7 @@
       {/if}
 
       {#if passo && passo !== 'rete'}
-        <div class="qr">
-          <img src={luma.client.system.setup.qrUrl()} alt="" width="120" height="120" onerror={(e) => (e.currentTarget.hidden = true)} />
-          <p>Puoi continuare dal browser di un computer in casa inquadrando il codice.</p>
-        </div>
+        <p class="qr">Puoi continuare dal browser di un computer di casa: apri <strong>http://luma.local</strong>.</p>
       {/if}
       {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
     </div>
@@ -123,7 +127,7 @@
       {:else if passo === 'posizione'}
         <Campo etichetta="Comune" valore={cerca} attivo onclick={() => (campo = 'cerca')} />
         <div class="luoghi">
-          {#each luoghi as p (p.id)}
+          {#each luoghi as p (`${p.latitude},${p.longitude}`)}
             <Pulsante onclick={() => scegliLuogo(p)}>{p.name}{p.region ? `, ${p.region}` : ''}</Pulsante>
           {/each}
         </div>
@@ -175,15 +179,8 @@
   }
   .qr {
     margin-top: auto;
-    display: flex;
-    gap: 12px;
-    align-items: center;
     font-size: 13px;
     color: var(--luma-alpha-text-60);
-  }
-  .qr img {
-    border-radius: 12px;
-    background: var(--luma-surface);
   }
   .errore {
     color: var(--luma-accent-red);

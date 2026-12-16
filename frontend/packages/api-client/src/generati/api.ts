@@ -1621,7 +1621,7 @@ export interface components {
              * Device Name
              * @default
              */
-            device_name: string;
+            device_name?: string;
             /** Display Name */
             display_name?: string | null;
             /** Password */
@@ -1631,7 +1631,7 @@ export interface components {
              * @description Dal browser: accesso con i cookie subito dopo la creazione
              * @default false
              */
-            use_cookies: boolean;
+            use_cookies?: boolean;
             /** Username */
             username: string;
         };
@@ -1643,12 +1643,12 @@ export interface components {
              * Enabled
              * @default true
              */
-            enabled: boolean;
+            enabled?: boolean;
             /**
              * Label
              * @default
              */
-            label: string;
+            label?: string;
             /** Time */
             time: string;
         };
@@ -1791,23 +1791,23 @@ export interface components {
              * Motion
              * @default true
              */
-            motion: boolean;
+            motion?: boolean;
             /**
              * Motion Sensitivity
              * @default 50
              */
-            motion_sensitivity: number;
+            motion_sensitivity?: number;
             /**
              * Pre Roll S
              * @default 3
              */
-            pre_roll_s: number;
+            pre_roll_s?: number;
             /**
              * Resolution
              * @default 720p
              * @enum {string}
              */
-            resolution: "480p" | "720p";
+            resolution?: "480p" | "720p";
         };
         /** CapabilityOut */
         CapabilityOut: {
@@ -1922,7 +1922,7 @@ export interface components {
              * Enabled
              * @default true
              */
-            enabled: boolean;
+            enabled?: boolean;
             /** Name */
             name?: string | null;
             /**
@@ -2085,13 +2085,13 @@ export interface components {
              * Idle Brightness
              * @default 20
              */
-            idle_brightness: number;
+            idle_brightness?: number;
             /**
              * Idle S
              * @description Secondi senza tocchi prima dello schermo a riposo (0 = mai)
              * @default 120
              */
-            idle_s: number;
+            idle_s?: number;
             /**
              * Quiet Hours
              * @description Per esempio {"from":"23:00","to":"07:00"}
@@ -2104,7 +2104,7 @@ export interface components {
              * @default auto
              * @enum {string}
              */
-            theme: "light" | "dark" | "auto";
+            theme?: "light" | "dark" | "auto";
         };
         /** EffectsIn */
         EffectsIn: {
@@ -2132,12 +2132,12 @@ export interface components {
              * @default normal
              * @enum {string}
              */
-            page: "normal" | "debug" | "pairing" | "error";
+            page?: "normal" | "debug" | "pairing" | "error";
             /**
              * Refresh S
              * @default 300
              */
-            refresh_s: number;
+            refresh_s?: number;
         };
         /** EinkIn */
         EinkIn: {
@@ -2151,7 +2151,7 @@ export interface components {
              * @description Salva la pagina anche nella configurazione (nuova revisione)
              * @default false
              */
-            persist: boolean;
+            persist?: boolean;
         };
         /** EinkOut */
         EinkOut: {
@@ -2208,14 +2208,14 @@ export interface components {
              * Interval S
              * @default 60
              */
-            interval_s: number;
+            interval_s?: number;
             /** Sensors */
             sensors?: ("temperature" | "humidity" | "pressure" | "illuminance" | "uv_index" | "voc_index")[] | null;
             /**
              * Temperature Offset C
              * @default 0
              */
-            temperature_offset_c: number;
+            temperature_offset_c?: number;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -2385,7 +2385,7 @@ export interface components {
              * @default todo
              * @enum {string}
              */
-            kind: "todo" | "shopping";
+            kind?: "todo" | "shopping";
             /** Name */
             name: string;
             /** Position */
@@ -2439,7 +2439,7 @@ export interface components {
              * @description Nome del dispositivo, mostrato tra le sessioni
              * @default
              */
-            device_name: string;
+            device_name?: string;
             /** Password */
             password: string;
             /**
@@ -2447,7 +2447,7 @@ export interface components {
              * @description Browser: i token arrivano come cookie HttpOnly e non nel corpo
              * @default false
              */
-            use_cookies: boolean;
+            use_cookies?: boolean;
             /** Username */
             username: string;
         };
@@ -2497,12 +2497,12 @@ export interface components {
              * Unlock Remaining S
              * @default 0
              */
-            unlock_remaining_s: number;
+            unlock_remaining_s?: number;
             /**
              * Unlocked
              * @default false
              */
-            unlocked: boolean;
+            unlocked?: boolean;
             user: components["schemas"]["UserOut"] | null;
         };
         /** MePatch */
@@ -2900,23 +2900,23 @@ export interface components {
              * @default 2.4
              * @enum {number}
              */
-            air_rate_kbps: 0.3 | 1.2 | 2.4 | 4.8 | 9.6 | 19.2 | 38.4 | 62.5;
+            air_rate_kbps?: 0.3 | 1.2 | 2.4 | 4.8 | 9.6 | 19.2 | 38.4 | 62.5;
             /**
              * Channel
              * @default 18
              */
-            channel: number;
+            channel?: number;
             /**
              * Network
              * @default 1
              */
-            network: number;
+            network?: number;
             /**
              * Power Dbm
              * @default 13
              * @enum {integer}
              */
-            power_dbm: 10 | 13;
+            power_dbm?: 10 | 13;
         };
         /** RedeemIn */
         RedeemIn: {
@@ -2926,7 +2926,7 @@ export interface components {
              * Device Name
              * @default iPhone
              */
-            device_name: string;
+            device_name?: string;
         };
         /** RefreshIn */
         RefreshIn: {
@@ -3066,7 +3066,7 @@ export interface components {
              * Enabled
              * @default true
              */
-            enabled: boolean;
+            enabled?: boolean;
             /** Name */
             name: string;
         };
@@ -3077,7 +3077,7 @@ export interface components {
              * @description Tempo minimo tra due esecuzioni
              * @default 60
              */
-            cooldown_s: number;
+            cooldown_s?: number;
             /**
              * Hysteresis
              * @description Margine della soglia per non scattare a ripetizione
@@ -3251,7 +3251,7 @@ export interface components {
              * Minutes
              * @default 9
              */
-            minutes: number;
+            minutes?: number;
         };
         /** SnoozeOut */
         SnoozeOut: {
@@ -3306,7 +3306,7 @@ export interface components {
              * @default bearer
              * @constant
              */
-            token_type: "bearer";
+            token_type?: "bearer";
             user: components["schemas"]["UserOut"];
         };
         /** Trigger */
@@ -3365,7 +3365,7 @@ export interface components {
              * @default member
              * @enum {string}
              */
-            role: "admin" | "member" | "guest";
+            role?: "admin" | "member" | "guest";
             /** Username */
             username: string;
         };
@@ -3377,7 +3377,7 @@ export interface components {
              * Allowed Device Ids
              * @default []
              */
-            allowed_device_ids: string[];
+            allowed_device_ids?: string[];
             /**
              * Created At
              * Format: date-time
@@ -3425,13 +3425,13 @@ export interface components {
              * Hidden
              * @default false
              */
-            hidden: boolean;
+            hidden?: boolean;
             /**
              * Password
              * @description Va a NetworkManager, non viene salvata nel database
              * @default
              */
-            password: string;
+            password?: string;
             /** Ssid */
             ssid: string;
         };

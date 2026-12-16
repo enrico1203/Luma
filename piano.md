@@ -17,6 +17,7 @@ Come leggerlo:
 4. Tutti i client usano la stessa API: display, console web e iPhone. La console web copre ogni funzione e ogni configurazione.
 5. Dall'esterno si entra solo tramite `cloudflared`. Il display parla con il backend in locale, quindi continua a funzionare senza internet.
 6. Senza hardware si può sviluppare quasi tutto: nodi, radio, camera, striscia LED e rete dell'hub hanno un simulatore.
+7. Luma Agent è un assistente AI che usa la stessa API dei client, quindi può fare tutto ciò che fanno loro, con i permessi di chi lo usa. Si attiva da console, iPhone e voce ("Hey Luma").
 
 ## 2. Requisiti
 
@@ -72,6 +73,17 @@ Fonti: **C** chat del 16/12, **F** pagina Infrastruttura e note di Figma, **M** 
 | R-46 | Bot Telegram facoltativo, configurabile da app o web e usabile nelle routine | F | 6 |
 | R-47 | Google Calendar | F | 6 |
 | R-48 | Spotify, con l'hub come dispositivo di riproduzione | F, S | 8 |
+
+### Luma Agent
+
+Richiesto il 16/12 con la massima priorità.
+
+| ID | Requisito | Fonte | Fase |
+|---|---|---|---|
+| R-50 | Luma Agent: assistente AI configurabile nelle impostazioni, collegato a un modello cloud scelto dall'utente (per esempio DeepSeek) | C | 6 |
+| R-51 | L'agente può fare tutto ciò che fa l'API: creare e modificare routine, cambiare impostazioni, comandare dispositivi, mandare foto della telecamera su Telegram | C | 6 |
+| R-52 | Attivazione con la voce dicendo "Hey Luma", tramite il microfono della webcam dell'hub. L'hub non parla: risponde a testo sullo schermo ed esegue l'azione | C | 8 |
+| R-53 | L'agente si usa anche dall'app iPhone e dalla console web. Sull'iPhone può rispondere anche a voce, con la sintesi vocale del telefono | C | 6 |
 
 ### Cose che i requisiti non coprono ancora
 
@@ -130,6 +142,7 @@ flowchart LR
 | `mqtt` | container Mosquitto | messaggi con nodi ed ESP32, solo in rete locale |
 | `cloudflared` | container ufficiale | unica via d'accesso dall'esterno |
 | `media` | container go2rtc | video della telecamera verso display, web e iPhone |
+| `voice` | container con accesso al microfono | parola di attivazione "Hey Luma" e trascrizione del parlato. Manda il testo all'agente nel backend; la risposta compare a schermo |
 | `kiosk` | da decidere (H-01) | X server e Chromium |
 | `luma-hostd` | servizio systemd sull'host | le poche operazioni che richiedono l'host: WiFi, luminosità, riavvii, aggiornamenti |
 
@@ -177,6 +190,9 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 | D-17 | Uso di webcam e microfono dell'hub | Da definire. Possibili: accendere il display quando qualcuno si avvicina, comandi vocali in locale | fase 8 |
 | D-18 | Servizio per i pacchi | Inserimento manuale del codice con un fornitore sostituibile | fase 6 |
 | D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, FTP esterno facoltativo | fase 7 |
+| D-20 | Modelli per Luma Agent | API compatibile con OpenAI (chat completions con strumenti): copre DeepSeek e la maggior parte dei provider. Indirizzo, modello e chiave si scelgono nelle impostazioni | fase 6 |
+| D-21 | Parola di attivazione "Hey Luma" | openWakeWord in locale, con un modello addestrato su "Hey Luma" da voci sintetiche. Nessun audio esce dall'hub prima della parola | fase 8 |
+| D-22 | Dal parlato al testo sull'hub | faster-whisper in locale sul Pi 5 (modello small, italiano). In alternativa l'API di trascrizione del provider cloud, a scelta nelle impostazioni. Sull'iPhone riconoscimento e voce sono quelli del telefono | fase 8 |
 
 ## 5. Struttura della repository
 
@@ -409,6 +425,20 @@ L'utente sceglie un obiettivo. LUMA controlla quali capacità servono, quali ci 
 - avvisami se in giardino sta per gelare;
 - avvisami se un nodo smette di rispondere.
 
+### Luma Agent
+
+L'agente vive nel backend (`backend/src/luma/agent/`) e parla con un modello cloud tramite un'API compatibile con OpenAI (D-20). Non ha un accesso privilegiato: usa la stessa API pubblica dei client.
+
+- **Strumenti.** Si generano da `contracts/openapi.json`: un'operazione dell'API è uno strumento dell'agente. Una funzione nuova dell'API diventa disponibile all'agente senza scrivere codice. Ci sono in più strumenti composti, per esempio "manda su Telegram il fotogramma della telecamera".
+- **Permessi.** L'agente agisce come la persona che gli parla e ha i suoi permessi. Con la voce sul display vale l'account del display, oppure un account scelto nelle impostazioni.
+- **Conferme.** Le azioni che cambiano impostazioni, account, rete, accesso esterno o che cancellano qualcosa chiedono conferma prima di partire, con un pulsante sul display, in console e su iPhone.
+- **Registro.** Ogni chiamata dell'agente finisce nel registro di chi ha cambiato cosa, con la frase che l'ha causata.
+- **Configurazione.** Nelle impostazioni: attivo o no, indirizzo del provider, modello, chiave (cifrata come i segreti dei connettori), lingua, voce, account usato dalla voce, limite di richieste al giorno.
+- **Dove si usa.** `/api/v1/agent/conversations` per console e iPhone, con le risposte in streaming. Il display ha un pannello dell'agente con la tastiera, che si apre anche quando sente "Hey Luma". Le risposte sono sempre a testo; l'app iPhone può leggerle a voce.
+- **Senza internet.** L'agente non funziona e lo dice; il resto dell'hub continua normalmente.
+
+Voce (R-52): il servizio `voice` legge il microfono della webcam, riconosce "Hey Luma" in locale (D-21), registra la frase fino alla pausa, la trascrive (D-22) e la manda all'agente. Il display apre il pannello dell'agente con la frase trascritta e la risposta. L'hub non ha voce in uscita.
+
 ## 9. Accesso dall'esterno
 
 - `cloudflared` inoltra solo a Caddy, su un ascoltatore diverso da quello del display. Il kiosk è riconosciuto perché usa l'ascoltatore locale, mai in base all'indirizzo dichiarato nella richiesta.
@@ -546,12 +576,12 @@ Le fasi da 0 a 8 si sviluppano senza hardware. Ogni fase finisce con qualcosa ch
 | **3. Display** | Libreria dei movimenti, Home, schede, modifica della disposizione, Luci, Clima | I gesti rispettano i limiti con la CPU rallentata 6 volte |
 | **4. Console e rete** | Console con copertura completa, aggiunta nodi, prima accensione, schermata WiFi con `hostd` finto | Il test di copertura passa e si configura un hub nuovo senza toccare un file |
 | **5. Accesso esterno** | Tunnel, nomi host, limiti ai tentativi, abbinamento con QR | Da rete mobile si entra in console e un client di prova usa l'API. Una scansione dall'esterno non trova porte aperte |
-| **6. Routine e servizi** | Motore, obiettivi, WLED, meteo, notizie, liste, sveglie, raccolta, Telegram, calendario, pacchi | Ogni connettore si configura dalla console e le routine di esempio nelle schermate funzionano con i simulatori |
+| **6. Routine, servizi e Luma Agent** | Motore, obiettivi, WLED, meteo, notizie, liste, sveglie, raccolta, Telegram, calendario, pacchi. Luma Agent a testo con strumenti generati dall'API, conferme e registro | Ogni connettore si configura dalla console e le routine di esempio nelle schermate funzionano con i simulatori. Dalla console si chiede all'agente di creare una routine e di cambiare un'impostazione, e lo fa dopo la conferma |
 | **7. Telecamera** | Movimento, clip, conservazione, video in casa e fuori | Un video di prova genera una clip visibile da display e browser |
-| **8. Audio e musica** | Spotify, uscita audio, eventuali comandi vocali | La schermata Musica controlla una riproduzione reale |
+| **8. Voce e musica** | Servizio `voice` con "Hey Luma" e trascrizione; Spotify; uscita audio per la musica | Dicendo "Hey Luma, accendi la striscia LED" vicino all'hub la striscia si accende e il display mostra la risposta. La schermata Musica controlla una riproduzione reale |
 | **9. Sul dispositivo** | Punti H della sezione 13, in ordine | Sette giorni accesi senza interventi, obiettivi di fluidità misurati |
 
-Per l'esame la linea minima è: fasi da 0 a 6, la 7 senza video da fuori casa, e i punti H-01, H-02, H-03, H-06, H-07 e H-08. La fase 8 è la prima da sacrificare.
+Per l'esame la linea minima è: fasi da 0 a 6 (compreso Luma Agent a testo), la 7 senza video da fuori casa, e i punti H-01, H-02, H-03, H-06, H-07 e H-08. Della fase 8 la voce dell'agente ha la precedenza su Spotify.
 
 Appena arriva un pezzo di hardware conviene chiudere i suoi punti H senza aspettare la fase 9. Display e fluidità hanno la precedenza, perché possono cambiare il modo di scrivere il frontend.
 
@@ -576,7 +606,7 @@ I driver stanno dietro un'interfaccia: il codice che li usa non sa se parla con 
 | **H-02** | Se Chromium regge gli obiettivi di fluidità e se X11 ha tearing | Prove della sezione 7 sul Pi 5, anche dopo 24 ore e a caldo. Confronto con Wayland, che oggi è il predefinito di Raspberry Pi OS | Limiti con CPU rallentata |
 | **H-03** | Modello del display, HDMI o DSI, come arriva il tocco, se la luminosità è regolabile | `xinput`, prova multitocco, ricerca del controllo della retroilluminazione | Tocco simulato, luminosità come comando senza effetto |
 | **H-04** | Opzioni di Chromium: rasterizzazione su GPU, `zero-copy`, piattaforma grafica | Una alla volta, misurando | Nessuna opzione speciale |
-| **H-05** | Uscita audio e microfono: altoparlante USB, HDMI o altro | Riproduzione e registrazione con i dispositivi reali | Sveglia solo visiva |
+| **H-05** | Uscita audio e microfono. Il microfono c'è: la webcam UGREEN compare come scheda audio USB (verificato il 16/12). Manca l'altoparlante: USB, HDMI o altro | Registrazione dal microfono della webcam a 1–3 metri, riproduzione con l'altoparlante scelto (serve solo a sveglie e musica: l'agente risponde a schermo) | Sveglia solo visiva |
 | **H-06** | Passaggio da Ethernet a WiFi e comportamento di NetworkManager sul Pi 5 | Staccare il cavo, password errata, rete nascosta, router riavviato | `sim-hostd` |
 | **H-07** | Portata LoRa, durata reale di un messaggio, segnale nel punto del nodo 2 | Prova sul posto con 500 pacchetti, misurando perdite e segnale | Valori prudenti della sezione 11 |
 | **H-08** | Modello dei due e-ink, pin, aggiornamento parziale e intervallo minimo | Disegno di prova insieme al modulo LoRa, che usa GPIO 14, 15, 22 e 27 | `sim-eink` |
@@ -607,6 +637,9 @@ Se H-01 e H-02 mostrano che X11 non è abbastanza fluido, la prova successiva è
 | Cambio delle regole di Spotify o Google | Un connettore smette di funzionare | Connettori isolati, nessuna funzione di base dipende da loro |
 | Client ufficiale Spotify | Ogni versione scade dopo 90 giorni, non si può ridistribuire ed è compilato per Debian, non per Alpine | Installazione sull'host con uno script e avviso prima della scadenza |
 | Repository pubblica | Un segreto pubblicato per errore | Controllo prima del commit e in CI |
+| Luma Agent fa un'azione sbagliata | Impostazioni cambiate o dati cancellati per un malinteso | Permessi di chi parla, conferma per le azioni delicate, registro, backup |
+| Frase pronunciata vicino all'hub da chi non è di casa | Comandi non voluti | La voce usa un account con permessi limitati, scelto nelle impostazioni; le azioni delicate chiedono conferma sul display |
+| Costi del provider cloud | Spesa non controllata | Limite di richieste al giorno nelle impostazioni, conteggio visibile in console |
 | Licenza della skill `unslop` | Arriva da un progetto AGPL-3.0, mentre Luma è Apache-2.0 | Tenerla in una cartella separata con origine e licenza indicate, oppure scriverne una propria |
 
 ## 16. Primi passi
