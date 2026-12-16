@@ -45,5 +45,5 @@ def gateway_stats(gateway_id: str) -> str:
     return f"{PREFIX}/gateways/{gateway_id}/stats"
 
 
-COMMAND_NAMES = ("eink_page", "eink_refresh", "reboot", "wifi_window", "read_now", "camera_snapshot")
+COMMAND_NAMES = ("eink_page", "eink_refresh", "reboot", "wifi_window", "read_now", "camera_record")
 EVENT_TYPES = ("motion", "sensor_error", "extreme", "boot")

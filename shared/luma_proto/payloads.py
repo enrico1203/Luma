@@ -393,7 +393,7 @@ class CommandCode(IntEnum):
     REBOOT = 3
     WIFI_WINDOW = 4
     READ_NOW = 5
-    CAMERA_SNAPSHOT = 6
+    CAMERA_RECORD = 6
 
     @property
     def wire_name(self) -> str:

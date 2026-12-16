@@ -65,7 +65,7 @@ async def enroll_flow(settings: Settings, data: DataDir, drivers: Drivers, syste
 
     client = EnrollClient(hub, settings.hardware or system.hardware(), __version__, system.mac_hint())
     creds = await client.run(show)
-    identity = Identity(creds.node_id, creds.mqtt, creds.lora, hub)
+    identity = Identity(creds.node_id, creds.mqtt, creds.lora, hub, creds.api_token)
     save_identity(data, identity)
     if creds.config:
         write_json(data.config, creds.config)

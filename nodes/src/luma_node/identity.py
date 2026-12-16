@@ -19,6 +19,7 @@ class Identity:
     mqtt: MqttCredentials | None
     lora: LoraCredentials | None
     hub_url: str | None = None
+    api_token: str | None = None  # per mandare video e clip all'hub
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -26,12 +27,13 @@ class Identity:
             "mqtt": self.mqtt.__dict__ if self.mqtt else None,
             "lora": self.lora.to_json() if self.lora else None,
             "hub_url": self.hub_url,
+            "api_token": self.api_token,
         }
 
     @classmethod
     def from_json(cls, d: dict[str, Any]) -> Identity:
         creds = Credentials.from_json({**d, "config": None})
-        return cls(creds.node_id, creds.mqtt, creds.lora, d.get("hub_url"))
+        return cls(creds.node_id, creds.mqtt, creds.lora, d.get("hub_url"), creds.api_token)
 
 
 def load_identity(data: DataDir) -> Identity | None:

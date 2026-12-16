@@ -93,6 +93,14 @@ def require(*perms: P) -> Callable[..., Coroutine[Any, Any, Principal]]:
     return _dep
 
 
+async def require_node(node_id: str, request: Request) -> str:
+    """Il nodo stesso, riconosciuto dal token ricevuto all'abbinamento."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not get_ctx(request).nodes.check_api_token(node_id, token.strip()):
+        raise LumaError("token_invalid")
+    return node_id
+
+
 IdempotencyKey = Annotated[
     str | None,
     Header(

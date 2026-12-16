@@ -90,6 +90,7 @@ class CameraConfig:
     motion_sensitivity: int = 50
     ignore_zones: tuple[tuple[float, float, float, float], ...] = ()
     pre_roll_s: int = 3
+    record_motion: bool = True
 
     @classmethod
     def from_dict(cls, d: dict[str, Any] | None) -> CameraConfig:
@@ -101,6 +102,7 @@ class CameraConfig:
             motion_sensitivity=int(d.get("motion_sensitivity", 50)),
             ignore_zones=tuple(tuple(z) for z in d.get("ignore_zones", ())),  # type: ignore[misc]
             pre_roll_s=int(d.get("pre_roll_s", 3)),
+            record_motion=bool(d.get("record_motion", True)),
         )
 
 

@@ -146,7 +146,7 @@ class Record(Params):
     """Registrazione della telecamera"""
 
     device_id: str | None = Field(None, title="Telecamera", description="Vuoto = la prima")
-    seconds: int = Field(15, ge=5, le=120, title="Durata (secondi)")
+    seconds: int = Field(15, ge=5, le=60, title="Durata (secondi)")
 
 
 class Wait(Params):

@@ -72,7 +72,7 @@ lint: shellcheck caddy-validate config
 shellcheck:
 	docker run --rm -e LANG=C.UTF-8 -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) \
 		shellcheck -x scripts/*.sh scripts/smoke/*.sh mqtt/*.sh cloudflared/*.sh \
-		simulators/sim_camera/*.sh web/build-frontend.sh
+		simulators/sim_node/*.sh web/build-frontend.sh
 
 caddy-validate:
 	docker run --rm -v "$(CURDIR)/web/Caddyfile:/etc/caddy/Caddyfile:ro" $(CADDY_IMAGE) \

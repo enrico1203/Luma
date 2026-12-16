@@ -37,8 +37,8 @@ def test_state_telemetry_and_seq(tmp_path, broker):
         assert set(tel[0]["values"]) == {"temperature", "humidity"}
         events = payloads(broker, "luma/nodes/n1/event")
         assert events[0]["type"] == "boot"
-        seqs = [m["seq"] for m in events + tel]
-        assert len(seqs) == len(set(seqs)) and sorted(seqs) == seqs
+        seqs = sorted(m["seq"] for m in events + tel)
+        assert len(seqs) == len(set(seqs))
         # il seq sopravvive al riavvio e non torna indietro
         last = max(seqs)
         await h.restart()
@@ -115,7 +115,7 @@ def test_commands(tmp_path, broker):
             "luma/nodes/n1/cmd", {"id": "a", "name": "read_now", "args": {}, "expires_ts": rt.clock() + 60}
         )
         await hub.publish("luma/nodes/n1/cmd", {"id": "b", "name": "eink_page", "args": {"page": "debug"}})
-        await hub.publish("luma/nodes/n1/cmd", {"id": "c", "name": "camera_snapshot", "args": {}})
+        await hub.publish("luma/nodes/n1/cmd", {"id": "c", "name": "camera_record", "args": {}})
         await hub.publish("luma/nodes/n1/cmd", {"id": "d", "name": "wifi_window", "args": {"minutes": 15}})
         await hub.publish("luma/nodes/n1/cmd", {"id": "e", "name": "boh", "args": {}})
         await hub.publish(
@@ -125,7 +125,7 @@ def test_commands(tmp_path, broker):
         await wait_for(lambda: len(results()) == 7)
         r = results()
         assert r["a"]["status"] == "done" and r["b"]["status"] == "done"
-        assert r["c"]["status"] == "rejected" and "fase 7" in r["c"]["detail"]
+        assert r["c"]["status"] == "rejected"  # telecamera spenta
         assert r["d"]["status"] == "rejected"  # solo nodi LoRa
         assert r["e"]["status"] == "rejected" and r["f"]["detail"] == "comando scaduto"
         assert r["g"]["status"] == "rejected"

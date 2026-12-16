@@ -7,6 +7,7 @@
 ``tx.counter``      contatore radio, a blocchi di 64
 ``replay.json``     contatori radio più alti visti per mittente
 ``outbox.jsonl``    letture ed eventi non ancora confermati
+``camera/``         clip da mandare all'hub
 ``gateway.json``    stato del ponte: configurazioni confermate e ``seq`` visti per peer
 """
 
@@ -88,6 +89,10 @@ class DataDir:
     @property
     def gateway(self) -> Path:
         return self.root / "gateway.json"
+
+    @property
+    def clips(self) -> Path:
+        return self.root / "camera"
 
     @property
     def eink(self) -> Path:

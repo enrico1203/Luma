@@ -104,6 +104,7 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "agent_confirmation_expired": (409, "La conferma non è più valida"),
     "conversation_not_found": (404, "Conversazione non trovata"),
     # telecamera
+    "clip_not_found": (404, "Registrazione non trovata"),
     "camera_unavailable": (503, "Telecamera non raggiungibile"),
     # backup
     "backup_invalid": (422, "File di backup non valido"),

@@ -4,6 +4,9 @@
 FROM python:3.13-alpine
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     LUMA_DATA_DIR=/data LUMA_EINK_DIR=/data/eink
+RUN apk add --no-cache ffmpeg
+COPY simulators/sim_node/make-video.sh /usr/local/bin/make-video
+RUN sh /usr/local/bin/make-video /opt/sim-camera/video.mp4
 COPY shared /src/shared
 COPY simulators/sim_lora /src/sim_lora
 COPY nodes /src/nodes

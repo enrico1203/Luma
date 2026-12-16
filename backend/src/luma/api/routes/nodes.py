@@ -46,6 +46,7 @@ class Credentials(BaseModel):
     mqtt: MqttCredentials
     lora: LoraCredentials | None
     config: dict[str, Any] = Field(description="Configurazione completa, schema node-config.schema.json")
+    api_token: str | None = Field(None, description="Token con cui il nodo manda video e clip all'hub")
 
 
 class EnrollStatus(BaseModel):
@@ -110,7 +111,7 @@ class RevisionOut(BaseModel):
 
 
 class NodeCommandIn(BaseModel):
-    name: Literal["eink_page", "eink_refresh", "reboot", "wifi_window", "read_now", "camera_snapshot"]
+    name: Literal["eink_page", "eink_refresh", "reboot", "wifi_window", "read_now", "camera_record"]
     args: dict[str, Any] = Field(default_factory=dict)
 
 

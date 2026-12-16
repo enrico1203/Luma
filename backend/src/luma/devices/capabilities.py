@@ -47,7 +47,7 @@ CAPABILITIES: dict[str, Capability] = {
         Capability("uv_index", "Indice UV", False, "number", "uv_index", None, 0),
         Capability("voc_index", "Indice VOC", False, "number", "voc_index", None, 0),
         Capability("motion", "Movimento", False, "boolean", "motion"),
-        Capability("camera", "Telecamera", False, "object", "camera"),
+        Capability("camera", "Telecamera", True, "object", "camera"),
         Capability("media_player", "Riproduzione", True, "object", "media"),
     ]
 }

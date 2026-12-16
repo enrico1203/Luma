@@ -306,14 +306,7 @@ export interface Page<T> {
 /** Un punto dello storico, come GET /history lo restituisce. */
 export type HistoryPoint = components['schemas']['Point'];
 
-export interface Clip {
-  id: string;
-  device_id: string;
-  started_at: string;
-  duration_s: number;
-  thumbnail_url: string;
-  video_url: string;
-}
+export type Clip = components['schemas']['ClipOut'];
 
 /** Rete WiFi come la restituisce luma-hostd (wifi_scan). */
 export interface WifiNetwork {

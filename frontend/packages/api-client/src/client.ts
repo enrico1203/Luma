@@ -100,6 +100,15 @@ export function createClient(options: HttpOptions | Http = {}) {
         ),
     },
 
+    camera: {
+      /** Indirizzo del fotogramma attuale: `t` cambia a ogni richiesta per non usare la copia del browser. */
+      frameUrl: (id: string, t: number) => `${BASE}${path('/api/v1/camera/{device_id}/frame', { device_id: id })}?t=${t}`,
+      negotiate: (id: string, sdp: string) =>
+        r('POST', '/api/v1/camera/{device_id}/webrtc', { device_id: id }, { body: { sdp } satisfies S<'WebRtcDescription'> }),
+      clips: (id: string, limit: number) =>
+        r('GET', '/api/v1/camera/{device_id}/clips', { device_id: id }, { query: { limit } }),
+    },
+
     notifications: {
       list: () => r('GET', '/api/v1/notifications'),
       markRead: () => r('POST', '/api/v1/notifications/read'),

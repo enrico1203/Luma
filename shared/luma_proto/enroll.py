@@ -15,6 +15,7 @@ poi interroga::
             "node_id": "n2",
             "mqtt": {"host": "...", "port": 1883, "username": "n2", "password": "..."},
             "lora": {"network": 1, "addr": 2, "key_b64": "<16 byte in base64>"} | null,
+            "api_token": "...",   # per mandare video e clip all'hub
             "config": {...configurazione completa...}}}
     -> 404 se la richiesta è scaduta o sconosciuta: il nodo ricomincia con un codice nuovo.
 """
@@ -117,6 +118,7 @@ class Credentials:
     mqtt: MqttCredentials | None
     lora: LoraCredentials | None
     config: dict[str, Any] | None
+    api_token: str | None = None
 
     @classmethod
     def from_json(cls, d: dict[str, Any]) -> Credentials:
@@ -138,7 +140,7 @@ class Credentials:
                 raise EnrollFormatError("configurazione iniziale non valida: " + "; ".join(errors))
         if not node_id or "/" in node_id or "+" in node_id or "#" in node_id:
             raise EnrollFormatError("identificativo del nodo non valido")
-        return cls(node_id, mqtt, lora, config)
+        return cls(node_id, mqtt, lora, config, d.get("api_token"))
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -146,6 +148,7 @@ class Credentials:
             "mqtt": asdict(self.mqtt) if self.mqtt else None,
             "lora": self.lora.to_json() if self.lora else None,
             "config": self.config,
+            "api_token": self.api_token,
         }
 
 

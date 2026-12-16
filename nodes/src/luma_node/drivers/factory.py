@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..settings import Settings
+from .camera import CameraSource, camera_source
 from .eink import EinkDisplay, make_display
 from .env_sensors import EnvSensors
 from .radio import Radio, RadioError
@@ -48,6 +49,10 @@ class Drivers:
 
                 self._env = EnvHat(bus_number=s.i2c_bus)
         return self._env
+
+    def camera(self, resolution: str) -> CameraSource:
+        s = self.settings
+        return camera_source(resolution, s.sim_camera_video if s.simulated else None)
 
     def eink(self) -> EinkDisplay:
         s = self.settings

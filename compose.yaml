@@ -172,6 +172,7 @@ services:
       context: .
       dockerfile: media/Dockerfile
     environment:
+      LUMA_WEBRTC_LOCAL: 127.0.0.1:${LUMA_WEBRTC_PORT:-8555}
       LUMA_WEBRTC_CANDIDATE: ${LUMA_HUB_HOSTNAME:-luma.local}:${LUMA_WEBRTC_PORT:-8555}
     ports:
       # WebRTC dentro casa. Il tunnel non trasporta questo traffico.

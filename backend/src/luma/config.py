@@ -103,6 +103,7 @@ class Settings(BaseSettings):
 
     # Video: go2rtc, sulla rete interna
     media_url: str = "http://media:1984"
+    clips_max_mb: int = 10_000
 
     # WebSocket
     ws_batch_ms: int = 50

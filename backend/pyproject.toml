@@ -30,6 +30,7 @@ dependencies = [
     "astral>=3.2",
     "icalendar>=6.3",
     "recurring-ical-events>=3.8",
+    "python-multipart>=0.0.20",
     # shared/luma_proto, installato dal percorso ../shared (vedi Dockerfile e README)
     "luma-proto",
 ]

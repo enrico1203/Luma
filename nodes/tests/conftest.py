@@ -96,6 +96,7 @@ class NodeHarness:
         key=None,
         env=None,
         scale=0.01,
+        hub_url=None,
         **settings_over,
     ):
         self.settings = make_settings(tmp, node_id, scale=scale, **settings_over)
@@ -104,6 +105,8 @@ class NodeHarness:
             node_id,
             MqttCredentials("broker", 1883, node_id, "x") if mqtt else None,
             LoraCredentials(1, lora_addr, key) if lora_addr else None,
+            hub_url=hub_url,
+            api_token="token-di-prova" if hub_url else None,
         )
         if config is not None:
             write_json(self.data.config, copy.deepcopy(config))

@@ -1,6 +1,6 @@
 # Stato dei lavori
 
-Aggiornato il 17 dicembre 2026, notte. La fase 6 è completa con i servizi simulati; la fase in corso è la 7. Il registro delle prove è in fondo a `piano.md`.
+Aggiornato il 17 dicembre 2026, notte. Le fasi 6 e 7 sono complete con i simulatori; la fase in corso è la 8. Il registro delle prove è in fondo a `piano.md`.
 
 Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, indirizzo iCal del calendario, app Spotify. Si inseriscono dalla console.
 
@@ -37,14 +37,16 @@ Contiene: pacchetto radio con AES-CCM, payload (telemetria con mappa dei sensori
 
 ### `nodes/`: programma `luma-node`
 
-Sul Pi sono passati tutti i 50 test con Python 3.13, compresa l’integrazione con Mosquitto. Senza `LUMA_TEST_MQTT` la prova del broker viene saltata. La CI avvia un broker temporaneo e imposta la variabile. Il test usa una radio simulata con perdita del 20%, corruzione del 2% e duplicazione del 5%. Verifica il recupero delle letture, il cambio dei sensori e un comando.
+Sul Pi sono passati tutti i 55 test con Python 3.13, compresa l’integrazione con Mosquitto. Senza `LUMA_TEST_MQTT` la prova del broker viene saltata. La CI avvia un broker temporaneo e imposta la variabile. Il test usa una radio simulata con perdita del 20%, corruzione del 2% e duplicazione del 5%. Verifica il recupero delle letture, il cambio dei sensori e un comando.
 
-Con due nodi in Compose ho abbinato il ponte e il nodo 2, attivato l’umidità dalla console e verificato la revisione applicata e le due serie nello storico. Il nodo 2 parla via radio con il nodo 1, che inoltra i dati via MQTT. La telecamera resta nella fase 7.
+Con due nodi in Compose ho abbinato il ponte e il nodo 2, attivato l’umidità dalla console e verificato la revisione applicata e le due serie nello storico. Il nodo 2 parla via radio con il nodo 1, che inoltra i dati via MQTT. 
+
+La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` (confronto dei fotogrammi), `hub_upload.py` (diretta e clip verso l'hub) e `drivers/camera.py` (`rpicam-vid` oppure un file). Serve `ffmpeg`. Il driver vero non è mai stato eseguito.
 
 ### `simulators/`
 
 - `sim_lora`: pronto, 5 test passati.
-- Ho usato `sim_hostd` per rete e backup, `sim_wled` per le luci e `sim_node` per i due nodi. Il Dockerfile del nodo è in `simulators/sim_node/`. La verifica video con `sim_camera` resta aperta.
+- Ho usato `sim_hostd` per rete e backup, `sim_wled` per le luci e `sim_node` per i due nodi. Il Dockerfile del nodo è in `simulators/sim_node/`. `sim-node-n1` fa anche da telecamera, con un video in ciclo che si muove per 10 secondi ogni 30.
 
 ### `host/`: `luma-hostd`, kiosk, installazione
 
@@ -54,25 +56,23 @@ Con due nodi in Compose ho abbinato il ponte e il nodo 2, attivato l’umidità 
 
 ### `backend/`
 
-Sul Pi passano 97 test in Docker con Python 3.14 e PostgreSQL 18. Il backend gestisce accesso, ruoli, dispositivi, WLED, nodi, storico, WebSocket, liste, sveglie, promemoria, sistema e prima accensione. Dalla fase 6 ci sono anche:
+Sul Pi passano 103 test in Docker con Python 3.14 e PostgreSQL 18. Il backend gestisce accesso, ruoli, dispositivi, WLED, nodi, storico, WebSocket, liste, sveglie, promemoria, sistema e prima accensione. Dalla fase 6 ci sono anche:
 
 - `routines/`: motore, blocchi con i loro parametri (`models.py`), obiettivi (`goals.py`), azioni (`actions.py`);
 - `connectors/types/`: meteo, notizie, calendario, raccolta, pacchi, Telegram;
 - `notifications/` e `parcels/`;
+- `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`);
 - `agent/`: client del modello (`llm.py`), strumenti ricavati da OpenAPI e regole delle conferme (`tools.py`), istruzioni (`prompt.py`), conversazioni (`service.py`).
 
 Test: `sh backend/scripts/test-docker.sh`, dalla radice della repository e sul Pi. Per file o opzioni: `sh backend/scripts/test-docker.sh "tests/test_ws.py -x"`.
-Da fare:
-- scrivere i connettori concreti della fase 6;
-- scrivere il pacchetto `media` della fase 7.
 
 ### `frontend/`
 
 Le chiamate usano il contratto OpenAPI. Per rigenerare i tipi eseguire `npm run genera-tipi -w packages/api-client` da `frontend/`. La demo è stata rimossa.
 
-- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette cinque eccezioni motivate per nodi, display e iPhone. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
+- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette dieci eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
 - Il kiosk usa lo stato WebSocket e le disposizioni salvate dall’API. Il PIN si conferma con OK dopo 4–8 cifre. Dopo la prima accensione le impostazioni WiFi richiedono un PIN impostato dalla console. Se manca il PIN e il WiFi è già assente, serve una connessione via Ethernet per configurarlo.
-- Sul Mac sono passati 57 test Vitest, i controlli di token e icone e la compilazione. Svelte non segnala errori o avvertenze. Il kiosk carica 77,5 KB iniziali di JavaScript compresso su 150 KB disponibili.
+- Sul Mac sono passati 58 test Vitest, i controlli di token e icone e la compilazione. Svelte non segnala errori o avvertenze. Il kiosk carica 81,4 KB iniziali di JavaScript compresso su 150 KB disponibili.
 - Playwright verifica prima accensione da telefono, rete nascosta, rinnovo e revoca della sessione, campi JSON, PIN e aggiornamento della Home. Sul cursore di luminosità a 1024 × 600, con CPU rallentata sei volte, cinque prove consecutive hanno dato 16,67 ms al 95° percentile e 21,94–23,84 ms al primo movimento. Il comando parte una volta al rilascio. Mancano le misure degli altri gesti e il confronto H-01 sul display fisico.
 
 ### Infrastruttura
@@ -98,6 +98,12 @@ LUMA_TEST_HUB_VUOTO=1 npm run test:e2e -w apps/console -- hub.spec.ts
 LUMA_TEST_KIOSK_VUOTO=1 npm run test:e2e -w apps/kiosk -- avvio.spec.ts
 ```
 
+`telecamera.spec.ts` richiede anche il profilo `nodi` e la porta 18555. Il codice di abbinamento sta nel registro di `sim-node-n1`:
+
+```sh
+LUMA_TEST_HUB_VUOTO=1 LUMA_TEST_CODICE_NODO=<codice> npm run test:e2e -w apps/console -- telecamera.spec.ts
+```
+
 La prova della console scarica un backup cifrato e ne prepara il ripristino con sim-hostd. Non prova la sostituzione del database. La prova del kiosk aggiunge la prima scheda, ricarica la Home e verifica sull’API l’effetto audio di WLED.
 
 ## Prossimi passi, in ordine
@@ -109,10 +115,11 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 2. Revisione della semplicità (`docs/revisione-semplicita.md`). Fatti il 16/12 notte: 5 (bootstrap dynsec e client `n1` del seed), 7 (CI con due job Python chiari, senza `hashFiles`, Node 26), 8 (nodi sconosciuti), 10 (una sola `LUMA_PUBLIC_URL`, valori predefiniti allineati a compose), 11 (PostgreSQL). Aggiunto `ruff.toml` con poche regole: `ruff check` e `ruff format --check` sono puliti. Restano 1 (client generato da OpenAPI), 2, 3, 4, 6, 9 e da 12 a 16.
 3. Fase 4. Estendere le prove per ruolo e verificare sul display fisico le modifiche della console. Le funzioni dei connettori dipendono dai servizi della fase 6.
 4. Fase 5. Verifica da rete mobile e controllo dell’accesso esterno.
-5. Fasi 7 e 8 come da piano, poi l'app iPhone in un'altra repository.
+5. Fase 8 come da piano, poi l'app iPhone in un'altra repository.
 
 ## Cronologia
 
+- 17/12 notte: fase 7 completa con il nodo simulato, dalla telecamera alla clip su display e console.
 - 17/12 notte: fase 6 completa con i simulatori, Luma Agent a testo in console e sul display, stack sul Pi aggiornato.
 - 16/12 notte: PostgreSQL 18 (D-04), stack completo avviato sul Pi, tunnel attivo con la prima accensione bloccata da fuori, revisione della semplicità in `docs/revisione-semplicita.md`.
 - 16/12 sera: kiosk compilabile e acceso in demo sul display; suite del backend verde con Python 3.14; solo Python 3.14 (D-01); tunnel su `web:8090` con un solo nome host; Dockerfile del nodo simulato.

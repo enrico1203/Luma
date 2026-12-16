@@ -1,13 +1,10 @@
 <script lang="ts">
   // Telecamera: video in diretta e movimenti registrati.
-  // Il flusso arriva da /api/v1/camera/{id}/stream; se non c'è si passa ai
-  // fotogrammi singoli ogni 2 secondi.
-  import { Interruttore, Scheda } from '@luma/ui';
+  import { Diretta, Interruttore, Scheda } from '@luma/ui';
   import type { Clip } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { orologio } from '../lib/orologio.svelte';
   import { giorniDa, quando, secondi } from '../lib/formato';
-  import * as telecamera from '../lib/telecamera';
 
   interface Props {
     attiva: boolean;
@@ -17,31 +14,18 @@
   const cam = $derived(Object.values(luma.stato?.devices ?? {}).find((d) => d.capabilities.includes('camera')));
   const registra = $derived(!!cam?.state.record_motion);
 
-  let modo = $state<'flusso' | 'fotogrammi'>('flusso');
-  let t = $state(Date.now());
   let clip = $state<Clip[]>([]);
   let scelta = $state<Clip | null>(null);
   let erroreVideo = $state(false);
 
-  const sorgente = $derived.by(() => {
-    if (!cam || !attiva) return '';
-    return modo === 'flusso' ? telecamera.flusso(cam.id) : telecamera.fotogramma(cam.id, t);
-  });
-
-  $effect(() => {
-    if (!attiva || modo !== 'fotogrammi') return;
-    const id = setInterval(() => (t = Date.now()), 2000);
-    return () => clearInterval(id);
-  });
-
   async function caricaClip(id: string) {
-    clip = await telecamera.clip(id, 4).catch(() => []);
+    clip = await luma.luma.client.camera.clips(id, 50).then((r) => r.items, () => []);
   }
 
-  // le clip si ricaricano entrando e quando arriva un nuovo movimento
+  // le clip si ricaricano entrando e quando ne arriva una nuova
   $effect(() => {
     const id = cam?.id;
-    void cam?.state.last_motion_at;
+    void cam?.state.last_clip_at;
     if (attiva && id) caricaClip(id);
   });
 
@@ -89,14 +73,11 @@
             <span class="pallino diretta" aria-hidden="true"></span>Torna alla diretta
           </button>
         {:else}
-          {#if sorgente}
-            <img
-              src={sorgente}
-              alt="Ingresso in diretta"
-              class="riempi"
-              onerror={() => {
-                if (modo === 'flusso') modo = 'fotogrammi';
-              }}
+          {#if attiva && cam.online}
+            <Diretta
+              descrizione="{cam.name} in diretta"
+              negozia={(sdp) => luma.luma.client.camera.negotiate(cam.id, sdp)}
+              fotogramma={(t) => luma.luma.client.camera.frameUrl(cam.id, t)}
             />
           {/if}
           {#if !cam.online}
@@ -116,7 +97,7 @@
           <p class="vuoto">Nessun movimento registrato</p>
         {:else}
           <ul>
-            {#each clip as c (c.id)}
+            {#each clip.slice(0, 4) as c (c.id)}
               <li>
                 <button
                   type="button"

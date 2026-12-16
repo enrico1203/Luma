@@ -46,6 +46,20 @@ Chiavi principali dello stato: `devices`, `rooms`, `nodes`, `connectors`, `routi
 
 Comando: `POST /devices/{id}/commands` con `{"capability":"brightness","value":70}`.
 
+## Telecamera
+
+Un nodo con il modulo `camera` attivo è un dispositivo con le capacità `camera` e `motion`. Nello stato: `motion`, `last_motion_at`, `last_clip_at`, `record_motion`. La capacità `camera` accetta il comando `{"record_motion": bool}`, che cambia la configurazione del nodo.
+
+- **Diretta in casa**: `POST /camera/{id}/webrtc` riceve l'offerta SDP completa di candidati e restituisce la risposta. Un solo scambio, senza trickle ICE. Il video passa dalla porta 8555 dell'hub.
+- **Fuori casa**: `GET /camera/{id}/frame` ogni due secondi. Dal tunnel il video non passa.
+- **Clip**: `GET /camera/{id}/clips`, dalla più recente. `video_url` accetta le richieste parziali (`Range`). Si conservano per `clips_keep_days` giorni (`/settings`) e comunque entro lo spazio di `LUMA_CLIPS_MAX_MB`.
+- **Registrazione**: `POST /camera/{id}/record`, da 5 a 60 secondi.
+
+Il nodo usa `Authorization: Bearer <api_token>`, il token ricevuto all'abbinamento:
+
+- `POST /nodes/{id}/video`: corpo MPEG-TS senza fine, aperto finché la telecamera è accesa;
+- `POST /nodes/{id}/clips`: modulo `multipart` con `id`, `started_at`, `duration_s`, `video`, `thumbnail`. La stessa clip si può rimandare: resta una sola.
+
 ## Routine
 
 `GET /routines/blocks` elenca trigger, condizioni e azioni con lo schema JSON dei parametri. Ogni blocco è `{"type","params"}`. Un errore nei parametri restituisce `routine_invalid` con `details.errors`, un elenco di `{"path","message"}`.

@@ -189,7 +189,7 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 | D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |
 | D-17 | Uso di webcam e microfono dell'hub | Da definire. Possibili: accendere il display quando qualcuno si avvicina, comandi vocali in locale | fase 8 |
 | D-18 | Servizio per i pacchi | Inserimento manuale del codice con un fornitore sostituibile | fase 6 |
-| D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, FTP esterno facoltativo | fase 7 |
+| D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, modificabile dalla console, e un limite di 10 GB. L'FTP esterno resta facoltativo e non è scritto | fase 7 |
 | D-20 | Modelli per Luma Agent | API compatibile con OpenAI (chat completions con strumenti): copre DeepSeek e la maggior parte dei provider. Indirizzo, modello e chiave si scelgono nelle impostazioni | fase 6 |
 | D-21 | Parola di attivazione "Hey Luma" | openWakeWord in locale, con un modello addestrato su "Hey Luma" da voci sintetiche. Nessun audio esce dall'hub prima della parola | fase 8 |
 | D-22 | Dal parlato al testo sull'hub | faster-whisper in locale sul Pi 5 (modello small, italiano). In alternativa l'API di trascrizione del provider cloud, a scelta nelle impostazioni. Sull'iPhone riconoscimento e voce sono quelli del telefono | fase 8 |
@@ -507,8 +507,9 @@ Pagine: **normale** (valori principali, ora dell'ultimo invio), **debug**, **abb
 
 ### Telecamera sul nodo 1
 
-- Un flusso H.264 per il video e uno piccolo per cercare il movimento, dalla stessa telecamera.
-- Il movimento si ricava dalla differenza tra fotogrammi, con zone da ignorare disegnate in console.
+- Un solo flusso H.264, con un fotogramma chiave al secondo. Il nodo non lo ricodifica mai: lo manda in diretta all'hub, lo tiene a pezzi da un secondo per le clip e decodifica solo i fotogrammi chiave, rimpiccioliti a 64 × 36 in grigio, per cercare il movimento. Il carico sul Pi Zero 2 W va misurato con H-11.
+- Il movimento si ricava dalla differenza tra fotogrammi, con zone da ignorare disegnate in console. Un cambio di luce generale non conta come movimento.
+- Video e clip arrivano all'hub attraverso l'API, con un token del nodo ricavato dalla chiave dell'hub e consegnato all'abbinamento. Nella rete di casa non si apre nessuna porta RTSP.
 - La clip include qualche secondo prima dell'evento e si salva sull'hub. Se l'hub non risponde, il nodo la conserva e la invia dopo.
 
 ### Aggiornamento del software
@@ -594,7 +595,7 @@ Appena arriva un pezzo di hardware conviene chiudere i suoi punti H senza aspett
 | `sim-node` | Nodi via MQTT | Valori realistici su 24 ore, scollegamenti, errori di un sensore |
 | `sim-lora` | Coppia di moduli LoRa | Ritardo, perdita, pacchetti corrotti o ripetuti, conteggio del tempo di trasmissione |
 | `sim-wled` | ESP32 | Comandi e stato come WLED |
-| `sim-camera` | Telecamera | Video da file con movimento noto |
+| `sim-node-n1` | Telecamera | Video da file con movimento noto (`simulators/sim_node/make-video.sh`) |
 | `sim-llm` | Modello AI in cloud | Poche frasi note, risposte in streaming, chiamate agli strumenti |
 | `sim-hostd` | Host del Pi | Reti WiFi finte, password sbagliata, cavo staccato, assenza di internet |
 | `sim-eink` | Display e-ink | Salva la pagina come PNG |
@@ -694,3 +695,11 @@ Consultate il 16 dicembre 2026.
 - Luma Agent risponde dalla console e dal pannello del display. Ho provato il percorso completo su un hub vuoto sul Pi, con PostgreSQL, Caddy e il modello finto `sim-llm`: l'agente ha creato una routine dopo la conferma. Manca la prova con un provider vero, che richiede una chiave.
 - Passano 97 test del backend, quelli del frontend e le due prove di prima accensione. Lo stack principale sul Pi è aggiornato alla fase 6. Una copia del database precedente è sul Pi in `/root/luma-dev/salvataggi`.
 - L'azione "registrazione" delle routine arriva con la fase 7, la musica con la fase 8.
+
+### 17 dicembre 2026, fase 7
+
+- Il nodo 1 trasmette la diretta, riconosce il movimento e compone clip con qualche secondo prima e dopo. Se l'hub non risponde le clip restano sul nodo (al massimo 30) e partono dopo.
+- L'hub salva clip e miniature, le cancella dopo i giorni scelti e le mostra su display e console. La diretta usa WebRTC in casa e un fotogramma ogni due secondi quando il video non arriva. Se il nodo riavvia la telecamera, il collegamento riprende da solo.
+- La console ha la pagina Telecamera: diretta, clip, registrazione su richiesta, giorni di conservazione e zone da ignorare disegnate sull'immagine. L'azione "registrazione" delle routine è attiva.
+- Criterio di uscita provato sul Pi con un hub vuoto e il nodo simulato: abbinamento, movimento, clip vista dalla console e dal display, zona salvata e confermata dal nodo (`telecamera.spec.ts`). Passano 103 test del backend e 55 dei nodi.
+- Da fare con l'hardware: `rpicam-vid` sul nodo vero (il comando è scritto ma mai eseguito), H-03, H-11, video da rete mobile. Il movimento è tarato solo sul video di prova.

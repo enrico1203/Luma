@@ -26,7 +26,8 @@ MAX_RESULT_CHARS = 8000
 # Credenziali, accesso e file: non passano mai dal modello cloud.
 EXCLUDED = re.compile(
     r"^(/auth|/api-keys|/setup(?!/places)|/agent|/health|/system/(backup|restore|tunnel)"
-    r"|/settings/display-pin|/users/me/password|/connectors/[^/]+/secrets|/nodes/enroll(/|$))"
+    r"|/settings/display-pin|/users/me/password|/connectors/[^/]+/secrets|/nodes/enroll(/|$)|/nodes/[^/]+/(video|clips)$"
+    r"|/camera/([^/]+/(frame|webrtc)|clips/[^/]+/(video|thumbnail))$)"
 )
 # Modifiche che chiedono conferma, oltre a tutte le cancellazioni.
 CONFIRMED = re.compile(r"^/(settings|users|sessions|system|connectors|nodes|routines|rooms|layouts)(/|$)")

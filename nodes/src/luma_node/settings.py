@@ -14,6 +14,7 @@ Variabili d'ambiente (hanno la precedenza sul file):
 ``LUMA_EINK_SIZE``        per esempio ``250x122``
 ``LUMA_SERIAL``           porta seriale del modulo LoRa
 ``LUMA_INTERVAL_SCALE``   moltiplica gli intervalli (solo prove, per esempio 0.05)
+``LUMA_SIM_CAMERA_VIDEO`` video che fa da telecamera simulata
 ``LUMA_SIM_ERROR_RATE``   probabilità di errore dei sensori simulati
 ``LUMA_SIM_SEED``         seme dei valori simulati
 ``LUMA_LOG_LEVEL``        ``INFO``, ``DEBUG``...
@@ -43,6 +44,7 @@ SECTION_KEYS = {
     "sensors": {"i2c_bus": "i2c_bus", "extreme_low_c": "extreme_low_c", "extreme_high_c": "extreme_high_c"},
     "sim": {
         "lora": "sim_lora",
+        "camera_video": "sim_camera_video",
         "error_rate": "sim_error_rate",
         "seed": "sim_seed",
         "disconnect_every_s": "sim_disconnect_every_s",
@@ -77,6 +79,7 @@ class Settings:
     hub_url: str = ""
     drivers: str = "real"
     sim_lora: str = ""
+    sim_camera_video: str = "/opt/sim-camera/video.mp4"
     serial: str = "/dev/serial0"
     serial_baud: int = 9600
     m0_pin: int = 22
@@ -118,6 +121,7 @@ class Settings:
             "LUMA_HUB_URL": "hub_url",
             "LUMA_DRIVERS": "drivers",
             "LUMA_SIM_LORA": "sim_lora",
+            "LUMA_SIM_CAMERA_VIDEO": "sim_camera_video",
             "LUMA_SERIAL": "serial",
             "LUMA_EINK": "eink",
             "LUMA_EINK_DIR": "eink_dir",

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from luma.api.common import ERROR_RESPONSES
 from luma.api.deps import get_ctx, require
+from luma.camera.clips import KEEP_DAYS_SETTING
 from luma.context import AppContext
 from luma.core.permissions import P, Principal
 from luma.core.settings_store import GENERAL_KEY, DisplaySettings
@@ -25,6 +26,7 @@ class SettingsOut(BaseModel):
     location: Location | None
     display: DisplaySettings
     display_pin_set: bool
+    clips_keep_days: int = Field(description="Giorni di conservazione delle clip della telecamera")
 
 
 class SettingsPatch(BaseModel):
@@ -32,6 +34,7 @@ class SettingsPatch(BaseModel):
     language: Literal["it", "en"] | None = None
     location: Location | None = None
     display: DisplaySettings | None = None
+    clips_keep_days: int | None = Field(None, ge=1, le=365)
 
 
 class PinSet(BaseModel):
@@ -46,6 +49,7 @@ def _out(ctx: AppContext) -> SettingsOut:
         location=ctx.store.get("location"),
         display=ctx.store.display(),
         display_pin_set=ctx.auth.pin_set,
+        clips_keep_days=ctx.clips.keep_days,
     )
 
 
@@ -76,6 +80,9 @@ async def patch_settings(
         general["display"] = fields["display"]
         await ctx.store.set(GENERAL_KEY, general)
         ctx.state.set("system/display", ctx.store.display().model_dump())
+    if fields.get("clips_keep_days"):
+        await ctx.store.set(KEEP_DAYS_SETTING, fields["clips_keep_days"])
+        await ctx.clips.prune()
     await ctx.audit.record(principal, "settings.update", "hub", {"fields": sorted(fields)})
     return _out(ctx)
 

@@ -100,6 +100,8 @@ KEYS: tuple[str | None, ...] = (
     "threshold",
     "reason",
     "detail",
+    "modules.camera.record_motion",
+    "seconds",
 )
 _KEY_INDEX = {k: i for i, k in enumerate(KEYS) if k is not None}
 

@@ -49,7 +49,9 @@
 	# scelto dal client, né un indirizzo "di Cloudflare" falsificato.
 	request_header -X-Luma-Listener
 
-	request_body {
+	# La diretta di un nodo non ha fine: il limite vale per il resto.
+	@limited not path /api/v1/nodes/*/video
+	request_body @limited {
 		max_size {$LUMA_MAX_REQUEST_BODY:64MB}
 	}
 

@@ -36,7 +36,7 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck -x scripts/*.sh scripts/smoke/*.sh mqtt/*.sh cloudflared/*.sh \
-            simulators/sim_camera/*.sh web/build-frontend.sh
+            simulators/sim_node/*.sh web/build-frontend.sh
       - name: Caddyfile
         run: |
           docker run --rm -v "$PWD/web/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine \
@@ -90,6 +90,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install -e "./shared[test,jsonschema]" -e ./simulators/sim_lora -e "./nodes[test]" pytest-asyncio
       - name: Mosquitto per la prova dei due nodi
         run: |
@@ -195,6 +196,17 @@ jobs:
             prova "$app" down -v
             trap - EXIT
           done
+      - name: Dal movimento alla clip, con un nodo simulato
+        env:
+          LUMA_VERSION: ci
+        run: |
+          stack="docker compose -p avvio-$GITHUB_RUN_ID-telecamera -f compose.yaml -f compose.dev.yaml -f compose.avvio.yaml --profile hostd --profile nodi"
+          trap '$stack down -v' EXIT
+          $stack up --no-build --wait --wait-timeout 180 backend web media sim-node-n1
+          codice() { $stack logs sim-node-n1 | grep -o 'abbinamento [0-9]*' | tail -1 | grep -o '[0-9]*'; }
+          until codice; do sleep 2; done
+          LUMA_TEST_HUB_VUOTO=1 LUMA_TEST_CODICE_NODO=$(codice) \
+            npm --prefix frontend run test:e2e -w apps/console -- telecamera.spec.ts
       - name: prova dello stack
         env:
           LUMA_VERSION: ci

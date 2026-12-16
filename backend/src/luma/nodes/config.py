@@ -56,6 +56,7 @@ class Camera(_Strict):
         list[Annotated[list[Annotated[float, Field(ge=0, le=1)]], Field(min_length=4, max_length=4)]] | None
     ) = None
     pre_roll_s: int = Field(3, ge=0, le=10)
+    record_motion: bool = True
 
 
 class LoraGateway(_Strict):

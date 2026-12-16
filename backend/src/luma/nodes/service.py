@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import copy
 import hashlib
 import hmac
 import secrets
@@ -27,7 +28,7 @@ from luma.core.events import EventBus
 from luma.core.permissions import Principal
 from luma.core.state import StateStore
 from luma.devices.capabilities import SENSOR_METRICS
-from luma.devices.registry import DeviceRegistry, iso
+from luma.devices.registry import DeviceRecord, DeviceRegistry, iso
 from luma.errors import LumaError
 from luma.history.service import HistoryService
 from luma.mqtt import Incoming, MqttManager
@@ -45,7 +46,7 @@ COMMANDS: dict[str, dict[str, Any]] = {
     "reboot": {},
     "wifi_window": {"minutes": (1, 60)},
     "read_now": {},
-    "camera_snapshot": {},
+    "camera_record": {"seconds": (5, 60)},
 }
 
 MAX_PENDING_CLAIMS = 20
@@ -117,6 +118,7 @@ class NodeService:
         self._dirty: set[str] = set()
         self._metric_ts: dict[tuple[str, str], float] = {}
         self._motion_tasks: dict[str, asyncio.Task[None]] = {}
+        registry.register_driver("node", self)
         self._task: asyncio.Task[None] | None = None
         self._lock = asyncio.Lock()
         self.duplicates = 0
@@ -522,6 +524,7 @@ class NodeService:
                 else None
             ),
             "config": config_json,
+            "api_token": self._api_token(node),
         }
         async with self._sessions() as s:
             s.add(node)
@@ -723,6 +726,8 @@ class NodeService:
             capabilities=caps,
         )
         self._registry.set_online(node_id, node.online)
+        if camera_enabled(cfg):
+            self._registry.update_state(node_id, {"record_motion": cfg["modules"]["camera"].get("record_motion", True)})
 
     async def delete(self, node_id: str) -> None:
         async with self._lock:
@@ -823,6 +828,37 @@ class NodeService:
             dispatch=dispatch,
             idempotency_key=idempotency_key,
         )
+
+    # --- telecamera --------------------------------------------------------
+
+    def _api_token(self, node: Node) -> str:
+        """Token del nodo per video e clip: si ricava dalla chiave dell'hub e vale finché il nodo esiste."""
+        return self._keys.hash_token(f"node:{node.id}:{node.created_at.timestamp()}")
+
+    def check_api_token(self, node_id: str, token: str) -> bool:
+        node = self._nodes.get(node_id)
+        return node is not None and hmac.compare_digest(self._api_token(node).encode(), token.encode())
+
+    async def record(self, principal: Principal, device_id: str | None, seconds: int) -> CommandView:
+        """Registra una clip con la telecamera indicata, oppure con la prima."""
+        if device_id is None:
+            device_id = next((n for n, cfg in self._desired.items() if camera_enabled(cfg)), None)
+            if device_id is None:
+                raise LumaError("camera_unavailable", "Nessuna telecamera collegata")
+        return await self.command(principal, device_id, "camera_record", {"seconds": seconds}, None)
+
+    async def execute(
+        self, device: DeviceRecord, capability: str, value: Any, command_id: str, expires_at: datetime
+    ) -> str:
+        """Comando al dispositivo del nodo. Solo la telecamera ne ha: la registrazione dei movimenti."""
+        record = value.get("record_motion")
+        if set(value) != {"record_motion"} or not isinstance(record, bool):
+            raise LumaError("invalid_value", details={"capability": capability, "reason": "atteso record_motion"})
+        config = copy.deepcopy(self.desired(device.id))
+        config.pop("rev")
+        config["modules"]["camera"]["record_motion"] = record
+        await self.set_config(device.id, NodeConfigBody(**config), None)
+        return CONFIRMED
 
     # --- messaggi dai nodi -------------------------------------------------
 

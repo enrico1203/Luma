@@ -90,7 +90,8 @@ class ActionRunner:
         return "done"
 
     async def _record(self, routine: str, p: dict[str, Any]) -> str:
-        raise LumaError("not_implemented", "La registrazione arriva con la telecamera")
+        view = await self._nodes.record(self._principal(routine), p["device_id"], p["seconds"])
+        return self._command_status(view)
 
     async def _wait(self, routine: str, p: dict[str, Any]) -> str:
         await asyncio.sleep(p["seconds"])

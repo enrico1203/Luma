@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from luma.agent.service import AgentService
 from luma.auth.service import AuthService
+from luma.camera.clips import ClipService
 from luma.camera.service import CameraService
 from luma.config import Settings
 from luma.connectors.service import ConnectorService
@@ -80,6 +81,7 @@ class AppContext:
     notifications: NotificationService
     parcels: ParcelService
     camera: CameraService
+    clips: ClipService
     agent: AgentService = field(init=False)
     wled: WledDriver | None = None
 
@@ -157,6 +159,9 @@ class AppContext:
             notifications=notifications,
             parcels=ParcelService(sessions, connectors),
             camera=camera,
+            clips=ClipService(
+                sessions, store, registry, settings.data_dir / "clips", settings.clips_max_mb * 1_000_000
+            ),
         )
         ctx.agent = AgentService(ctx)
         if settings.wled_enabled:
@@ -218,7 +223,8 @@ class AppContext:
             seen = await self.nodes.prune_seen()
             await self.routines.engine.prune()
             await self.notifications.prune()
-            log.info("maintenance_done", history=pruned, seen=seen)
+            clips = await self.clips.prune()
+            log.info("maintenance_done", history=pruned, seen=seen, clips=clips)
         except Exception:
             log.exception("maintenance_failed")
 

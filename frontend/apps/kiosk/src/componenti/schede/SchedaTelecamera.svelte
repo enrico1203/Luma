@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CardSize, Device } from '@luma/api-client';
   import { ora } from '../../lib/formato';
-  import { fotogramma } from '../../lib/telecamera';
+  import { luma } from '../../lib/luma.svelte';
 
   interface Props {
     dispositivo: Device;
@@ -14,11 +14,14 @@
   let t = $state(Date.now());
   $effect(() => {
     if (!attiva) return;
-    const id = setInterval(() => (t = Date.now()), 30000);
+    const id = setInterval(() => {
+      t = Date.now();
+      errore = false;
+    }, 30000);
     return () => clearInterval(id);
   });
   let errore = $state(false);
-  const src = $derived(errore ? '' : fotogramma(dispositivo.id, t));
+  const src = $derived(errore ? '' : luma.luma.client.camera.frameUrl(dispositivo.id, t));
   const ultimo = $derived(dispositivo.state.last_motion_at as string | null | undefined);
 </script>
 

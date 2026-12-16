@@ -51,7 +51,7 @@ Effort: piccolo = meno di un'ora, medio = mezza giornata, grande = più di una g
 | `/system/wifi/networks` | `/system/network/wifi` |
 | `/alarms/{id}/snooze` | `/alarms/ringing/snooze` |
 | `/routines/test` | `/routines/{id}/test` |
-| `/camera/*`, `/media/*` | non esistono ancora (fasi 7 e 8) |
+| `/media/*` | non esiste ancora (fase 8) |
 
 Il kiosk funziona solo in demo perché `src/demo/index.ts` (566 righe) e `demo/dati.ts` (444) implementano l'API immaginata dal frontend. Il commento in cima a `schema.ts` dice "quando esisterà contracts/openapi.json": il file ora esiste. Lo script `genera-tipi` citato in `package.json` non esiste.
 

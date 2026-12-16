@@ -84,7 +84,7 @@ def test_config_and_command_via_radio(tmp_path, broker):
         # comando via radio
         await hub.publish("luma/nodes/n2/cmd", {"id": "c1", "name": "eink_page", "args": {"page": "debug"}})
         await hub.publish("luma/nodes/n2/cmd", {"id": "c2", "name": "wifi_window", "args": {"minutes": 15}})
-        await hub.publish("luma/nodes/n2/cmd", {"id": "c3", "name": "camera_snapshot", "args": {}})
+        await hub.publish("luma/nodes/n2/cmd", {"id": "c3", "name": "camera_record", "args": {}})
         await wait_for(lambda: len(payloads(broker, "luma/nodes/n2/cmd/result")) == 3)
         res = {r["id"]: r for r in payloads(broker, "luma/nodes/n2/cmd/result")}
         assert res["c1"]["status"] == "done" and n2.rt.modules["eink"].last_page == "debug"
@@ -194,8 +194,7 @@ def test_radio_change_reverts_without_gateway(tmp_path, broker):
         cfg2["rev"] = 2
         cfg2["radio"]["channel"] = 5
         await hub.publish("luma/nodes/n2/config/set", cfg2, retain=True)
-        await wait_for(lambda: n2.rt.trial is not None, timeout=10)
-        assert n2.rt.uplink.link.params.channel == 5
+        await wait_for(lambda: n2.rt.trial is not None and n2.rt.uplink.link.params.channel == 5, timeout=10)
         await wait_for(lambda: n2.rt.trial is None and n2.rt.config.rev == 1, timeout=15)
         assert n2.rt.uplink.link.params.channel == 18
         await wait_for(

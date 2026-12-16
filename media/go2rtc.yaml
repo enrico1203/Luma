@@ -13,9 +13,8 @@ api:
   origin: ""
 
 rtsp:
-  # La telecamera del nodo 1 (o sim-camera in sviluppo) pubblica qui il suo
-  # flusso H.264, per esempio rtsp://media:8554/camera_n1.
-  listen: ":8554"
+  # Solo per l'ffmpeg interno, che ricava i fotogrammi JPEG dal video.
+  listen: "127.0.0.1:8554"
 
 rtmp:
   listen: ""
@@ -26,12 +25,19 @@ srtp:
 webrtc:
   # Porta pubblicata in rete locale (tcp e udp) per il video dentro casa.
   listen: ":8555"
-  # Indirizzo con cui i client di casa raggiungono l'hub, da .env.
+  # Il display usa l'indirizzo locale, gli altri client il nome dell'hub (da .env).
   candidates:
+    - ${LUMA_WEBRTC_LOCAL:127.0.0.1:8555}
     - ${LUMA_WEBRTC_CANDIDATE:luma.local:8555}
   # Niente STUN pubblico: il container non esce su internet.
   ice_servers: []
 
 streams:
-  # Flusso del nodo 1, riempito dalla telecamera quando pubblica.
+  # Un flusso per ogni nodo con telecamera. Il video arriva dal backend, che
+  # controlla il token del nodo e lo inoltra a /api/stream.ts?dst=camera_<nodo>.
   camera_n1:
+  camera_n2:
+  camera_n3:
+  camera_n4:
+  # Usato da scripts/smoke/media.sh.
+  prova:

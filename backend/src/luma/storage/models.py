@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     Float,
     ForeignKey,
@@ -402,6 +403,19 @@ class Parcel(Base):
     eta: Mapped[str | None] = mapped_column(String(10), nullable=True)  # AAAA-MM-GG
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Clip(Base):
+    """Registrazione della telecamera. Video e miniatura stanno in /data/clips (luma.camera.clips)."""
+
+    __tablename__ = "clips"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    # senza chiave esterna: le clip restano anche se il dispositivo viene tolto
+    device_id: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(index=True)
+    duration_s: Mapped[float] = mapped_column(Float)
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
 
 
 # --- Luma Agent ------------------------------------------------------------

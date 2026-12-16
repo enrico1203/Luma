@@ -134,22 +134,6 @@ services:
     read_only: true
     networks: [core]
 
-  sim-camera:
-    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-camera:${LUMA_VERSION:-dev}
-    build:
-      context: .
-      dockerfile: simulators/sim_camera/Dockerfile
-    restart: unless-stopped
-    security_opt: [no-new-privileges:true]
-    cap_drop: [ALL]
-    read_only: true
-    environment:
-      SIM_CAMERA_URL: rtsp://media:8554/camera_n1
-    networks: [core]
-    depends_on:
-      media:
-        condition: service_healthy
-
 volumes:
   hostd-run:
   sim-node-n1:

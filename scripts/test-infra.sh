@@ -37,7 +37,7 @@ run mqtt-acl
 run web-routes
 run tunnel-wait
 if $COMPOSE_CMD ps --services --status running | grep -qx sim-wled; then run sim-wled; fi
-if $COMPOSE_CMD ps --services --status running | grep -qx sim-camera; then run media; fi
+run media
 
 if [ -n "$failed" ]; then
     echo "test-infra: falliti:$failed"
