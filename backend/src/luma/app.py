@@ -15,13 +15,26 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from luma import __version__
-from luma.api.routes import auth, automation, devices, health, history, home, nodes, personal, setup, system, users, ws
+from luma.api.routes import (
+    agent,
+    auth,
+    automation,
+    devices,
+    health,
+    history,
+    home,
+    nodes,
+    personal,
+    setup,
+    system,
+    users,
+    ws,
+)
 from luma.api.routes import settings as settings_routes
 from luma.config import Settings
 from luma.context import AppContext
 from luma.errors import LumaError, error_body
 from luma.logging import configure_logging
-from luma.routines.engine import RoutineEngine
 
 log = structlog.get_logger(__name__)
 
@@ -41,7 +54,8 @@ TAGS = [
     {"name": "casa", "description": "Stanze, dispositivi, comandi, disposizione del display"},
     {"name": "nodi", "description": "Abbinamento, configurazione a revisioni, comandi, e-ink"},
     {"name": "storico", "description": "Serie storiche dei sensori"},
-    {"name": "dati personali", "description": "Liste, sveglie, promemoria"},
+    {"name": "dati personali", "description": "Liste, sveglie, promemoria, pacchi, notifiche"},
+    {"name": "Luma Agent", "description": "Assistente AI: configurazione e conversazioni"},
     {"name": "routine e connettori", "description": "Routine SE/ALLORA e servizi collegati"},
     {"name": "impostazioni", "description": "Impostazioni dell'hub"},
     {"name": "prima accensione", "description": "Configurazione iniziale"},
@@ -83,18 +97,17 @@ def install_error_handlers(app: FastAPI) -> None:
         return _json_error(500, error_body("internal_error"))
 
 
-def create_app(
-    settings: Settings | None = None, *, routine_engine: RoutineEngine | None = None, configure_logs: bool = True
-) -> FastAPI:
+def create_app(settings: Settings | None = None, *, configure_logs: bool = True) -> FastAPI:
     settings = settings or Settings()
     if configure_logs:
         configure_logging(settings.log_level, settings.log_json)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        ctx = await AppContext.build(settings, routine_engine=routine_engine)
+        ctx = await AppContext.build(settings)
         app.state.ctx = ctx
         await ctx.start()
+        ctx.agent.start(app)
         try:
             yield
         finally:
@@ -137,6 +150,7 @@ def create_app(
         history,
         personal,
         automation,
+        agent,
         settings_routes,
         setup,
         system,

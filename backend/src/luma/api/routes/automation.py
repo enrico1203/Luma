@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
@@ -8,8 +8,9 @@ from luma.api.common import ERROR_RESPONSES, Page, paginate
 from luma.api.deps import get_ctx, require
 from luma.context import AppContext
 from luma.core.permissions import P, Principal
-from luma.routines.goals import goals
-from luma.routines.models import RoutineDefinition
+from luma.errors import LumaError
+from luma.routines.goals import GOALS, House
+from luma.routines.models import RoutineDefinition, describe_blocks, normalize
 
 router = APIRouter(tags=["routine e connettori"], responses=ERROR_RESPONSES)
 
@@ -136,6 +137,41 @@ async def refresh_connector(
     return await ctx.connectors.refresh(connector_id)
 
 
+@router.get(
+    "/connectors/{connector_id}/data",
+    response_model=dict[str, Any],
+    summary="Dati letti dal connettore: meteo, notizie, eventi del calendario, raccolta, pacchi",
+)
+async def connector_data(
+    connector_id: str, _: Principal = Depends(require(P.connectors_read)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
+    await ctx.connectors.get(connector_id)
+    return ctx.state.get(f"connectors/{connector_id}/data") or {}
+
+
+class ActionIn(BaseModel):
+    params: dict[str, Any] = Field(default_factory=dict, description="Secondo lo schema dell'azione nel catalogo")
+
+
+@router.post(
+    "/connectors/{connector_id}/actions/{action}",
+    response_model=dict[str, Any],
+    summary="Esegue un'azione del connettore, per esempio manda un messaggio Telegram",
+)
+async def connector_action(
+    connector_id: str,
+    action: str,
+    body: ActionIn,
+    principal: Principal = Depends(require(P.connectors_read, P.devices_control)),
+    ctx: AppContext = Depends(get_ctx),
+) -> dict:
+    if not action.startswith("send_"):
+        principal.require(P.connectors_manage)
+    out = await ctx.connectors.run_action(connector_id, action, body.params)
+    await ctx.audit.record(principal, "connector.action", f"{connector_id}/{action}")
+    return out
+
+
 @router.delete("/connectors/{connector_id}", status_code=204, summary="Rimuove un connettore")
 async def delete_connector(
     connector_id: str, principal: Principal = Depends(require(P.connectors_manage)), ctx: AppContext = Depends(get_ctx)
@@ -176,7 +212,12 @@ class GoalOut(BaseModel):
     description: str
     requires: list[str]
     missing: list[str]
-    params_schema: dict[str, Any]
+
+
+class DraftOut(BaseModel):
+    name: str
+    missing: list[str]
+    definition: RoutineDefinition | None = Field(description="Assente se manca qualcosa da collegare")
 
 
 class TestOut(BaseModel):
@@ -184,8 +225,35 @@ class TestOut(BaseModel):
     conditions: list[dict[str, Any]]
 
 
+class RunOut(BaseModel):
+    id: int
+    ts: datetime
+    trigger: dict[str, Any]
+    status: Literal["done", "failed", "skipped", "test"]
+    conditions: list[dict[str, Any]]
+    actions: list[dict[str, Any]]
+
+
 class EngineOut(BaseModel):
     available: bool
+
+
+class BlockType(BaseModel):
+    type: str
+    name: str
+    params_schema: dict[str, Any]
+
+
+class BlocksOut(BaseModel):
+    triggers: list[BlockType]
+    conditions: list[BlockType]
+    actions: list[BlockType]
+
+
+def _check(principal: Principal, definition: RoutineDefinition | None) -> None:
+    """Una routine non può fare ciò che chi la scrive non può fare da solo."""
+    if definition and any(a.type == "node_command" for a in definition.actions):
+        principal.require(P.nodes_manage)
 
 
 @router.get("/routines/engine", response_model=EngineOut, summary="Il motore delle routine è attivo?")
@@ -193,13 +261,37 @@ async def engine(_: Principal = Depends(require(P.routines_read)), ctx: AppConte
     return EngineOut(available=ctx.routines.engine.available)
 
 
+@router.get("/routines/blocks", response_model=BlocksOut, summary="Trigger, condizioni e azioni con i loro parametri")
+async def blocks(_: Principal = Depends(require(P.routines_read))) -> dict:
+    return describe_blocks()
+
+
+def _house(ctx: AppContext) -> House:
+    return House(ctx.registry, ctx.connectors.active_types())
+
+
 @router.get("/routines/goals", response_model=list[GoalOut], summary="Obiettivi da cui generare una routine")
 async def list_goals(
     _: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)
 ) -> list[dict]:
-    available = {c for d in ctx.registry.all() for c in d.capabilities}
-    available |= {c["type"] for c in await ctx.connectors.list()}
-    return [g.describe(available) for g in goals()]
+    house = _house(ctx)
+    return [g.describe(house) for g in GOALS.values()]
+
+
+@router.post(
+    "/routines/goals/{goal_id}/draft",
+    response_model=DraftOut,
+    summary="Compila una routine da un obiettivo, senza salvarla",
+)
+async def goal_draft(
+    goal_id: str, _: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
+    if goal_id not in GOALS:
+        raise LumaError("goal_not_found")
+    draft = GOALS[goal_id].draft(_house(ctx))
+    if draft["definition"]:
+        draft["definition"] = normalize(draft["definition"])
+    return draft
 
 
 @router.get("/routines", response_model=Page[RoutineOut], summary="Routine")
@@ -216,6 +308,7 @@ async def list_routines(
 async def create_routine(
     body: RoutineIn, principal: Principal = Depends(require(P.routines_write)), ctx: AppContext = Depends(get_ctx)
 ) -> dict:
+    _check(principal, body.definition)
     out = await ctx.routines.create(body.name, body.definition, body.enabled, principal.user_id)
     await ctx.audit.record(principal, "routine.create", out["id"])
     return out
@@ -235,6 +328,7 @@ async def patch_routine(
     principal: Principal = Depends(require(P.routines_write)),
     ctx: AppContext = Depends(get_ctx),
 ) -> dict:
+    _check(principal, body.definition)
     fields = {k: getattr(body, k) for k in body.model_fields_set}
     out = await ctx.routines.update(routine_id, fields)
     await ctx.audit.record(principal, "routine.update", routine_id)
@@ -261,7 +355,7 @@ async def test_routine(
     return await ctx.routines.test(routine_id)
 
 
-@router.get("/routines/{routine_id}/runs", response_model=list[dict[str, Any]], summary="Cronologia delle esecuzioni")
+@router.get("/routines/{routine_id}/runs", response_model=list[RunOut], summary="Cronologia delle esecuzioni")
 async def routine_runs(
     routine_id: str,
     limit: int = Query(50, ge=1, le=500),

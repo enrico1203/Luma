@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from luma.core.state import StateStore
 from luma.devices.registry import iso
 from luma.errors import LumaError
-from luma.routines.engine import NullEngine, RoutineEngine
-from luma.routines.models import RoutineDefinition
+from luma.routines.engine import RoutineEngine
+from luma.routines.models import RoutineDefinition, normalize
 from luma.storage.db import utcnow
 from luma.storage.models import Routine
 
@@ -29,12 +29,10 @@ def routine_dict(r: Routine) -> dict[str, Any]:
 
 
 class RoutineService:
-    def __init__(
-        self, sessions: async_sessionmaker[AsyncSession], state: StateStore, engine: RoutineEngine | None = None
-    ) -> None:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], state: StateStore, engine: RoutineEngine) -> None:
         self._sessions = sessions
         self._state = state
-        self.engine: RoutineEngine = engine or NullEngine()
+        self.engine = engine
 
     async def start(self) -> None:
         rows = await self.list()
@@ -66,15 +64,14 @@ class RoutineService:
     async def create(
         self, name: str, definition: RoutineDefinition, enabled: bool, user_id: str | None
     ) -> dict[str, Any]:
-        data = definition.model_dump(mode="json")
-        self.engine.validate(data)
+        data = normalize(definition)
         async with self._sessions() as s:
             row = Routine(name=name, enabled=enabled, definition=data, created_by=user_id)
             s.add(row)
             await s.commit()
         out = routine_dict(row)
         self._publish(out)
-        await self.engine.reload(out, row.id)
+        self.engine.reload(out, row.id)
         return out
 
     async def update(self, routine_id: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -83,9 +80,7 @@ class RoutineService:
             if row is None:
                 raise LumaError("routine_not_found")
             if fields.get("definition") is not None:
-                data = fields["definition"].model_dump(mode="json")
-                self.engine.validate(data)
-                row.definition = data
+                row.definition = normalize(fields["definition"])
             if fields.get("name") is not None:
                 row.name = fields["name"]
             if fields.get("enabled") is not None:
@@ -94,7 +89,7 @@ class RoutineService:
             await s.commit()
         out = routine_dict(row)
         self._publish(out)
-        await self.engine.reload(out, routine_id)
+        self.engine.reload(out, routine_id)
         return out
 
     async def delete(self, routine_id: str) -> None:
@@ -105,12 +100,11 @@ class RoutineService:
             await s.delete(row)
             await s.commit()
         self._state.remove(f"routines/{routine_id}")
-        await self.engine.reload(None, routine_id)
+        self.engine.reload(None, routine_id)
 
     async def test(self, routine_id: str) -> dict[str, Any]:
         routine = await self.get(routine_id)
-        report = await self.engine.test(routine)
-        return {"actions": report.actions, "conditions": report.conditions}
+        return await self.engine.test(routine)
 
     async def runs(self, routine_id: str, limit: int) -> list[dict[str, Any]]:
         await self.get(routine_id)

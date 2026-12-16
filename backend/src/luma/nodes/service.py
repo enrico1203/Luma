@@ -941,7 +941,8 @@ class NodeService:
         payload = data.get("data") if isinstance(data.get("data"), dict) else {}
         ts = float(data["ts"]) if isinstance(data.get("ts"), (int, float)) else _now_ts()
         if etype == "motion" and self._registry.find(node.id):
-            self._registry.update_state(node.id, {"motion": True}, ts=_ts_to_dt(ts))
+            at = _ts_to_dt(ts)
+            self._registry.update_state(node.id, {"motion": True, "last_motion_at": iso(at)}, ts=at)
             self._schedule_motion_clear(node.id)
         elif etype == "sensor_error":
             node.last_state = {**(node.last_state or {}), "last_error": payload.get("error") or payload}

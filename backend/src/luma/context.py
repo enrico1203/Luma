@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import structlog
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from luma.agent.service import AgentService
 from luma.auth.service import AuthService
+from luma.camera.service import CameraService
 from luma.config import Settings
 from luma.connectors.service import ConnectorService
 from luma.core.audit import AuditLog
@@ -26,7 +28,10 @@ from luma.home.service import LayoutService, RoomService
 from luma.mqtt import MqttManager
 from luma.nodes.dynsec import DynSec
 from luma.nodes.service import NodeService
+from luma.notifications.service import NotificationService
+from luma.parcels.service import ParcelService
 from luma.personal.service import AlarmService, ListService
+from luma.routines.actions import ActionRunner
 from luma.routines.engine import RoutineEngine
 from luma.routines.service import RoutineService
 from luma.setup.service import SetupService
@@ -72,10 +77,14 @@ class AppContext:
     system: SystemService
     connectors: ConnectorService
     routines: RoutineService
+    notifications: NotificationService
+    parcels: ParcelService
+    camera: CameraService
+    agent: AgentService = field(init=False)
     wled: WledDriver | None = None
 
     @classmethod
-    async def build(cls, settings: Settings, *, routine_engine: RoutineEngine | None = None) -> AppContext:
+    async def build(cls, settings: Settings) -> AppContext:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
         keys = KeyRing(load_or_create_master_key(settings.secret_key_file, fallback_dir=settings.data_dir))
         engine = create_engine(settings.effective_database_url)
@@ -111,6 +120,11 @@ class AppContext:
         setup = SetupService(store, auth, tunnel, state)
         scheduler = AsyncIOScheduler(timezone=settings.timezone)
         hostd = HostdClient(settings.hostd_socket, settings.hostd_timeout_s)
+        notifications = NotificationService(sessions, state, bus)
+        camera = CameraService(registry, settings.media_url)
+        connectors = ConnectorService(sessions, keys.box, state, bus, store, camera.frame, settings.timezone)
+        actions = ActionRunner(state, devices, nodes, connectors, notifications, settings.timezone)
+        routine_engine = RoutineEngine(sessions, state, bus, registry, store, actions, settings.timezone)
         ctx = cls(
             settings=settings,
             keys=keys,
@@ -138,9 +152,13 @@ class AppContext:
             hostd=hostd,
             tunnel=tunnel,
             system=SystemService(hostd, tunnel, state, mqtt, settings.hostd_poll_s),
-            connectors=ConnectorService(sessions, keys.box, state, bus, store),
+            connectors=connectors,
             routines=RoutineService(sessions, state, routine_engine),
+            notifications=notifications,
+            parcels=ParcelService(sessions, connectors),
+            camera=camera,
         )
+        ctx.agent = AgentService(ctx)
         if settings.wled_enabled:
             effects = store.get(WLED_EFFECTS_SETTING) or settings.wled_effects
             ctx.wled = WledDriver(
@@ -198,12 +216,15 @@ class AppContext:
         try:
             pruned = await self.history.prune()
             seen = await self.nodes.prune_seen()
+            await self.routines.engine.prune()
+            await self.notifications.prune()
             log.info("maintenance_done", history=pruned, seen=seen)
         except Exception:
             log.exception("maintenance_failed")
 
     async def stop(self) -> None:
         for step in (
+            self.agent.stop,
             self.routines.stop,
             self.connectors.stop,
             self.system.stop,

@@ -56,8 +56,9 @@ def _register(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 def test_connector_lifecycle_and_secrets(client: TestClient) -> None:
     admin = setup_admin(client)
-    catalog = client.get("/api/v1/connectors/catalog", headers=admin).json()
-    assert catalog[0]["type"] == "prova" and catalog[0]["secret_fields"] == ["token"]
+    catalog = {c["type"]: c for c in client.get("/api/v1/connectors/catalog", headers=admin).json()}
+    assert catalog["prova"]["secret_fields"] == ["token"]
+    assert {"weather", "news", "calendar", "waste", "parcels", "telegram"} <= set(catalog)
     r = client.post("/api/v1/connectors", headers=admin, json={"type": "prova", "config": {"city": "x"}})
     assert r.status_code == 422 and r.json()["error"]["code"] == "connector_config_invalid"
     r = client.post(
@@ -71,6 +72,7 @@ def test_connector_lifecycle_and_secrets(client: TestClient) -> None:
     assert conn["secrets_set"] == ["token"]
     assert SECRET not in r.text
     cid = conn["id"]
+    assert cid == "prova"  # un solo connettore per tipo: l'identificativo è il tipo
     ctx = ctx_of(client)
     wait_for(lambda: ctx.state.get(f"connectors/{cid}/data"))
     assert ctx.state.get(f"connectors/{cid}/data") == {"city": "Milano", "has_token": True}
@@ -121,36 +123,3 @@ def test_member_cannot_manage_connectors(client: TestClient) -> None:
     assert client.get("/api/v1/connectors", headers=member).status_code == 200
     r = client.post("/api/v1/connectors", headers=member, json={"type": "prova", "config": {"city": "Milano"}})
     assert r.status_code == 403
-
-
-ROUTINE = {
-    "name": "Luce al buio",
-    "definition": {
-        "triggers": [{"type": "sensor_value", "params": {"device_id": "n2", "metric": "illuminance", "below": 20}}],
-        "conditions": [{"type": "time_range", "params": {"from": "17:00", "to": "23:00"}}],
-        "actions": [{"type": "device_command", "params": {"device_id": "led", "capability": "switch", "value": True}}],
-        "options": {"cooldown_s": 600},
-    },
-}
-
-
-def test_routines_crud_without_engine(client: TestClient) -> None:
-    admin = setup_admin(client)
-    assert client.get("/api/v1/routines/engine", headers=admin).json() == {"available": False}
-    r = client.post("/api/v1/routines", headers=admin, json=ROUTINE)
-    assert r.status_code == 201, r.text
-    rid = r.json()["id"]
-    assert r.json()["definition"]["options"]["cooldown_s"] == 600
-    assert (
-        client.post(
-            "/api/v1/routines", headers=admin, json={**ROUTINE, "definition": {"triggers": [], "actions": []}}
-        ).status_code
-        == 422
-    )
-    assert client.patch(f"/api/v1/routines/{rid}", headers=admin, json={"enabled": False}).json()["enabled"] is False
-    r = client.post(f"/api/v1/routines/{rid}/test", headers=admin)
-    assert r.status_code == 409 and r.json()["error"]["code"] == "routine_engine_unavailable"
-    assert client.get(f"/api/v1/routines/{rid}/runs", headers=admin).json() == []
-    assert client.get("/api/v1/routines/goals", headers=admin).json() == []
-    assert ctx_of(client).state.get(f"routines/{rid}")["enabled"] is False
-    assert client.delete(f"/api/v1/routines/{rid}", headers=admin).status_code == 204

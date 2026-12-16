@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
+import httpx
 import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -66,12 +69,16 @@ class ConnectorService:
         state: StateStore,
         bus: EventBus,
         store: SettingsStore,
+        camera_frame: Callable[[], Awaitable[bytes]],
+        timezone: str,
     ) -> None:
         self._sessions = sessions
         self._box = box
         self._state = state
         self._bus = bus
         self._store = store
+        self._camera_frame = camera_frame
+        self._tz = ZoneInfo(timezone)
         self._runtime: dict[str, Runtime] = {}
         self._running = False
 
@@ -148,6 +155,8 @@ class ConnectorService:
                 if exists:
                     raise LumaError("conflict", "Questo connettore è già configurato", details={"type": type_id})
             row = ConnectorInstance(type=type_id, name=name or cls.manifest.name, enabled=enabled, config=config)
+            if not cls.manifest.multiple:
+                row.id = type_id  # i client lo trovano nello stato come connectors/<tipo>
             s.add(row)
             await s.flush()
             if secrets:
@@ -213,6 +222,7 @@ class ConnectorService:
             await s.delete(row)
             await s.commit()
         self._runtime.pop(instance_id, None)
+        await self._store.delete(f"connector_data:{instance_id}")
         self._state.remove(f"connectors/{instance_id}")
 
     async def refresh(self, instance_id: str) -> dict[str, Any]:
@@ -288,7 +298,19 @@ class ConnectorService:
                 "connector_trigger", {"connector_id": row.id, "type": row.type, "trigger": trigger, "data": data}
             )
 
-        return ConnectorContext(instance_id=row.id, publish=publish, emit=emit, location=self._store.get("location"))
+        data_key = f"connector_data:{row.id}"
+        return ConnectorContext(
+            instance_id=row.id,
+            publish=publish,
+            emit=emit,
+            load=lambda: self._store.get(data_key, {}),
+            save=lambda data: self._store.set(data_key, data),
+            subscribe=self._bus.subscribe,
+            camera_frame=self._camera_frame,
+            sessions=self._sessions,
+            timezone=self._tz,
+            location=self._store.get("location"),
+        )
 
     async def _supervise(self, row: ConnectorInstance, cls: type[Connector], rt: Runtime) -> None:
         """Avvia, aggiorna e, in caso di errore, ferma e riprova con attese crescenti."""
@@ -340,12 +362,38 @@ class ConnectorService:
                     await asyncio.wait_for(rt.wake.wait(), backoff)
                 backoff = min(backoff * 2, BACKOFF_MAX_S)
 
-    async def run_action(self, instance_id: str, action: str, params: dict[str, Any]) -> dict[str, Any] | None:
+    async def run_action(self, instance_id: str, action: str, params: dict[str, Any]) -> dict[str, Any]:
         rt = self._runtime.get(instance_id)
         if rt is None or rt.connector is None:
-            raise LumaError("conflict", "Il connettore non è attivo")
-        return await rt.connector.run_action(action, params)
+            raise LumaError("connector_inactive", details={"connector_id": instance_id})
+        spec = next((a for a in rt.connector.manifest.actions if a.id == action), None)
+        if spec is None:
+            raise LumaError("bad_request", "Azione sconosciuta per questo connettore", details={"action": action})
+        params = apply_defaults(spec.params_schema, params)
+        if errors := iter_errors(spec.params_schema, params):
+            raise LumaError("validation_error", details={"errors": errors})
+        try:
+            return await rt.connector.run_action(action, params) or {}
+        except httpx.HTTPError as exc:
+            raise LumaError("connector_action_failed", details={"reason": type(exc).__name__}) from exc
+        except RuntimeError as exc:
+            raise LumaError("connector_action_failed", str(exc)) from exc
+
+    def active_types(self) -> frozenset[str]:
+        return frozenset(rt.connector.manifest.type for rt in self._runtime.values() if rt.connector is not None)
+
+    async def wake(self, instance_id: str) -> None:
+        """Aggiorna subito un connettore, se è attivo."""
+        if (rt := self._runtime.get(instance_id)) and rt.task:
+            rt.wake.set()
+
+    async def restart_all(self) -> None:
+        """Dopo un cambio della posizione: i connettori la leggono all'avvio."""
+        async with self._sessions() as s:
+            rows = (await s.execute(select(ConnectorInstance).where(ConnectorInstance.enabled))).scalars().all()
+        for row in rows:
+            await self._restart(row)
 
     def _publish(self, instance_id: str) -> None:
         rt = self._runtime.get(instance_id) or Runtime(instance_id)
-        self._state.update(f"connectors/{instance_id}", rt.to_dict())
+        self._state.update(f"connectors/{instance_id}", {"id": instance_id, **rt.to_dict()})

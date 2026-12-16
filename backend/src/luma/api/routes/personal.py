@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
-from luma.api.common import ERROR_RESPONSES, Page, paginate
+from luma.api.common import ERROR_RESPONSES, Page, page_result, page_window, paginate
 from luma.api.deps import get_ctx, require
 from luma.context import AppContext
 from luma.core.permissions import P, Principal
@@ -298,4 +298,111 @@ async def delete_reminder(
     reminder_id: str, _: Principal = Depends(require(P.reminders_write)), ctx: AppContext = Depends(get_ctx)
 ) -> Response:
     await ctx.alarms.delete_reminder(reminder_id)
+    return Response(status_code=204)
+
+
+# --- pacchi ----------------------------------------------------------------
+
+ParcelStatus = Literal["in_transito", "in_consegna", "consegnato", "problema"]
+DATE = r"^\d{4}-\d{2}-\d{2}$"
+
+
+class ParcelOut(BaseModel):
+    id: str
+    code: str
+    label: str
+    carrier: str
+    status: ParcelStatus
+    eta: str | None = Field(description="Giorno previsto, AAAA-MM-GG")
+    updated_at: datetime
+
+
+class ParcelIn(BaseModel):
+    code: str = Field(min_length=3, max_length=64, description="Codice di tracciamento")
+    label: str = Field("", max_length=64)
+    carrier: str = Field("", max_length=64)
+    status: ParcelStatus = "in_transito"
+    eta: str | None = Field(None, pattern=DATE)
+
+
+class ParcelPatch(BaseModel):
+    label: str | None = Field(None, max_length=64)
+    carrier: str | None = Field(None, max_length=64)
+    status: ParcelStatus | None = None
+    eta: str | None = Field(None, pattern=DATE)
+
+
+@router.get("/parcels", response_model=Page[ParcelOut], summary="Pacchi")
+async def parcels(
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.lists_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
+    return paginate(await ctx.parcels.list(), limit, cursor)
+
+
+@router.post("/parcels", response_model=ParcelOut, status_code=201, summary="Aggiunge un pacco")
+async def create_parcel(
+    body: ParcelIn, _: Principal = Depends(require(P.lists_write)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
+    return await ctx.parcels.create(body.model_dump())
+
+
+@router.patch("/parcels/{parcel_id}", response_model=ParcelOut, summary="Modifica un pacco")
+async def patch_parcel(
+    parcel_id: str,
+    body: ParcelPatch,
+    _: Principal = Depends(require(P.lists_write)),
+    ctx: AppContext = Depends(get_ctx),
+) -> dict:
+    fields = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None or k == "eta"}
+    return await ctx.parcels.update(parcel_id, fields)
+
+
+@router.delete("/parcels/{parcel_id}", status_code=204, summary="Elimina un pacco")
+async def delete_parcel(
+    parcel_id: str, _: Principal = Depends(require(P.lists_write)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
+    await ctx.parcels.delete(parcel_id)
+    return Response(status_code=204)
+
+
+# --- notifiche -------------------------------------------------------------
+
+
+class NotificationOut(BaseModel):
+    id: int
+    ts: datetime
+    title: str
+    text: str
+    level: Literal["info", "warning"]
+    source: str
+    read: bool
+
+
+@router.get("/notifications", response_model=Page[NotificationOut], summary="Notifiche, dalla più recente")
+async def notifications(
+    limit: int = Query(50, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.notifications)),
+    ctx: AppContext = Depends(get_ctx),
+):
+    offset, limit = page_window(limit, cursor)
+    return page_result(await ctx.notifications.list(offset=offset, limit=limit + 1), offset, limit)
+
+
+@router.post("/notifications/read", status_code=204, summary="Segna lette tutte le notifiche")
+async def read_notifications(
+    _: Principal = Depends(require(P.notifications)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
+    await ctx.notifications.mark_all_read()
+    return Response(status_code=204)
+
+
+@router.delete("/notifications", status_code=204, summary="Cancella tutte le notifiche")
+async def clear_notifications(
+    _: Principal = Depends(require(P.notifications)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
+    await ctx.notifications.clear()
     return Response(status_code=204)

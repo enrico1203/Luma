@@ -23,8 +23,9 @@ RUN pip install "pytest>=8.4" "jsonschema>=4.23"
 COPY backend/tests /src/backend/tests
 COPY backend/alembic.ini /src/backend/alembic.ini
 COPY contracts /src/contracts
+COPY simulators/sim_llm /src/simulators/sim_llm
 WORKDIR /src/backend
-ENV LUMA_OPENAPI_PATH=/src/contracts/openapi.json
+ENV LUMA_OPENAPI_PATH=/src/contracts/openapi.json PYTHONPATH=/src/simulators/sim_llm
 CMD ["python", "-m", "pytest", "-q"]
 
 # --- immagine finale ---------------------------------------------------------

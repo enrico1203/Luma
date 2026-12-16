@@ -122,6 +122,18 @@ services:
       mqtt:
         condition: service_healthy
 
+  # Modello AI finto per Luma Agent: indirizzo http://sim-llm:8092, modello sim-luma.
+  sim-llm:
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-llm:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: simulators/sim_llm/Dockerfile
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    networks: [core]
+
   sim-camera:
     image: ${LUMA_IMAGE_PREFIX:-luma}/sim-camera:${LUMA_VERSION:-dev}
     build:

@@ -70,6 +70,7 @@ async def patch_settings(
             await ctx.store.delete("location")
         else:
             await ctx.store.set("location", fields["location"])
+        await ctx.connectors.restart_all()
     if fields.get("display") is not None:
         general = ctx.store.get(GENERAL_KEY, {})
         general["display"] = fields["display"]

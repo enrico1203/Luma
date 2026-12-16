@@ -101,6 +101,9 @@ class Settings(BaseSettings):
     cloudflared_metrics_url: str | None = "http://web:8083"
     tunnel_token_file: Path = Path("/run/luma-tunnel/token")
 
+    # Video: go2rtc, sulla rete interna
+    media_url: str = "http://media:1984"
+
     # WebSocket
     ws_batch_ms: int = 50
     ws_buffer_size: int = 5000

@@ -27,6 +27,9 @@ dependencies = [
     "cryptography>=45",
     "structlog>=25.4",
     "tzdata>=2025.2",
+    "astral>=3.2",
+    "icalendar>=6.3",
+    "recurring-ical-events>=3.8",
     # shared/luma_proto, installato dal percorso ../shared (vedi Dockerfile e README)
     "luma-proto",
 ]

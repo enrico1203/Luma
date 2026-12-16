@@ -49,6 +49,8 @@ class P(StrEnum):
     audit_read = "audit.read"
     self_manage = "self.manage"  # propri dati, sessioni, chiavi API
     pairing_create = "pairing.create"
+    notifications = "notifications"
+    agent_use = "agent.use"
 
 
 _ALL = frozenset(P)
@@ -76,6 +78,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.system_read,
             P.self_manage,
             P.pairing_create,
+            P.notifications,
+            P.agent_use,
         }
     ),
     Role.guest: frozenset({P.devices_read, P.devices_control, P.rooms_read, P.layouts_read, P.self_manage}),
@@ -96,6 +100,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.layouts_read,
             P.layouts_write,
             P.system_read,
+            P.notifications,
+            P.agent_use,
         }
     ),
 }
@@ -115,6 +121,7 @@ class Principal:
     unlocked: bool = False  # kiosk sbloccato con il PIN
     token_exp: int | None = None  # scadenza del token di accesso (secondi Unix)
     api_key_id: str | None = None
+    via: str | None = None  # chi agisce per conto suo, per esempio Luma Agent
 
     @property
     def permissions(self) -> frozenset[P]:
@@ -140,9 +147,10 @@ class Principal:
 
     @property
     def actor(self) -> str:
+        name = self.username
         if self.kind == "kiosk":
-            return "display (PIN)" if self.unlocked else "display"
-        return self.username
+            name = "display (PIN)" if self.unlocked else "display"
+        return f"{name} ({self.via})" if self.via else name
 
     @property
     def key(self) -> str:

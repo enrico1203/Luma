@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Header, Request, Response
 
+from luma.agent.tools import PRINCIPAL_SCOPE
 from luma.auth import tokens
 from luma.core.permissions import P, Principal
 from luma.errors import LumaError
@@ -43,6 +44,8 @@ def is_kiosk_request(request: Request) -> bool:
 
 async def resolve_principal(request: Request, *, check_csrf: bool = True) -> Principal | None:
     ctx: AppContext = request.app.state.ctx
+    if internal := request.scope.get(PRINCIPAL_SCOPE):  # chiamata di Luma Agent, dentro il processo
+        return internal
     if is_kiosk_request(request):
         return ctx.auth.kiosk_principal(setup_mode=not ctx.setup.completed)
     auth = request.headers.get("authorization", "")

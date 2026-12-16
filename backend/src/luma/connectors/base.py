@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
+from zoneinfo import ZoneInfo
 
 import httpx
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 HealthStatus = Literal["ok", "degraded", "error", "stopped", "starting"]
 
@@ -89,8 +91,17 @@ class ConnectorContext:
     publish: Callable[[dict[str, Any]], None]
     # segnala un trigger alle routine: emit(trigger_id, dati)
     emit: Callable[[str, dict[str, Any]], None]
-    http_timeout_s: float = 15.0
+    # legge e salva dati propri del connettore (per esempio le chat abbinate)
+    load: Callable[[], dict[str, Any]]
+    save: Callable[[dict[str, Any]], Awaitable[None]]
+    # ascolta gli eventi interni; restituisce la funzione per smettere
+    subscribe: Callable[[str, Callable[[Any], Awaitable[None]]], Callable[[], None]]
+    # fotogramma JPEG della telecamera
+    camera_frame: Callable[[], Awaitable[bytes]]
+    sessions: async_sessionmaker[AsyncSession]
+    timezone: ZoneInfo
     location: dict[str, Any] | None = None
+    http_timeout_s: float = 15.0
 
     def http(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=self.http_timeout_s, headers={"User-Agent": "LUMA-hub"})

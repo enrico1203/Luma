@@ -146,6 +146,8 @@ async def complete(
     principal: Principal = Depends(_setup_principal), ctx: AppContext = Depends(get_ctx)
 ) -> dict[str, Any]:
     await ctx.setup.complete()
+    if ctx.store.get("location") and not any(c["type"] == "weather" for c in await ctx.connectors.list()):
+        await ctx.connectors.create("weather", None, {}, True, None)
     await ctx.audit.record(principal, "setup.complete", "hub")
     return await ctx.setup.status()
 

@@ -57,6 +57,8 @@ EVENT_PERMS: dict[str, P] = {
     "reminder_due": P.reminders_read,
     "layout_changed": P.layouts_read,
     "display_locked": P.system_read,
+    "notification": P.notifications,
+    "notifications_read": P.notifications,
 }
 
 

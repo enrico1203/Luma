@@ -263,12 +263,15 @@ class AlarmService:
     async def _publish(self) -> None:
         async with self._sessions() as s:
             rows = (await s.execute(select(Alarm).order_by(Alarm.time))).scalars().all()
+            query = select(Reminder).where(Reminder.done.is_(False), Reminder.due_at.is_not(None))
+            reminders = (await s.execute(query)).scalars().all()
         items = {
             r.id: {**alarm_dict(r, None), "next_at": iso(self.next_at(r.id)), "created_at": iso(r.created_at)}
             for r in rows
         }
         self._state.set("alarms/items", items)
         self._state.set("alarms/ringing", self.ringing)
+        self._state.set("alarms/reminders", {r.id: {"text": r.text, "due_at": iso(r.due_at)} for r in reminders})
 
     async def list(self) -> list[dict[str, Any]]:
         async with self._sessions() as s:
@@ -414,6 +417,7 @@ class AlarmService:
             s.add(row)
             await s.commit()
         self._schedule_reminder(row)
+        await self._publish()
         return reminder_dict(row)
 
     async def update_reminder(self, reminder_id: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -430,6 +434,7 @@ class AlarmService:
                 row.done = fields["done"]
             await s.commit()
         self._schedule_reminder(row)
+        await self._publish()
         return reminder_dict(row)
 
     async def delete_reminder(self, reminder_id: str) -> None:
@@ -442,3 +447,4 @@ class AlarmService:
         job = self._scheduler.get_job(f"reminder:{reminder_id}")
         if job:
             job.remove()
+        await self._publish()
