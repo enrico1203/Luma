@@ -83,6 +83,36 @@ Fatto il 16/12 sera: l'ascoltatore del tunnel in Caddy è passato da 8082 a 8090
 Da fare subito:
 - Il token del tunnel arriva a `cloudflared` dal volume `tunnel` (file `token`), dove lo scrive il backend durante la prima accensione o dalla console. Al primo avvio sul Pi si può inserire dalla prima accensione, oppure copiare da `/etc/luma/tunnel-token` dentro il volume. L'entrypoint sistema i permessi per l'uid 65532.
 
+## Allineamento del client del frontend al backend (in corso)
+
+Decisioni prese il 16/12 notte:
+- I tipi delle chiamate REST si generano da `contracts/openapi.json` (`openapi-typescript`) e le chiamate passano da `openapi-fetch`. Il file scritto a mano `endpoints.ts` sparisce.
+- La modalità demo del frontend (`packages/api-client/src/demo`, circa 1000 righe) si toglie: per lavorare senza hardware si usa lo stack di sviluppo con i simulatori, e il kiosk in sviluppo si collega a quello (`LUMA_API=http://<pi>:80 npm run dev`).
+- La forma dello stato del WebSocket si scrive in `contracts/api.md`. Il backend deve pubblicare `system/setup`, `system/network` e `system/display` già all'avvio (oggi compaiono solo dopo la prima modifica).
+
+Mappa delle chiamate del kiosk (sinistra) verso l'API vera (destra):
+
+| Kiosk | Backend |
+|---|---|
+| `system.setup.admin` → `POST /system/setup/admin` | `POST /setup/admin` (`username`, `password`, `device_name`) |
+| `system.setup.places(q)` | non esiste: da aggiungere `GET /setup/places?q=` con la geocodifica di Open-Meteo |
+| `system.setup.location(placeId)` | `PUT /setup/location` (`latitude`, `longitude`, `name`) |
+| `system.setup.tunnel` | `PUT /setup/tunnel` (`token`) |
+| `system.setup.complete` | `POST /setup/complete` |
+| `system.setup.qrUrl` | non esiste: il QR si genera nel frontend dall'indirizzo dell'hub |
+| `system.wifiNetworks` / `wifiConnect` | `GET /system/network/wifi`, `POST /system/network/wifi/connect` |
+| `system.display(patch)` | `PATCH /settings` con `display` |
+| `auth.verifyPin` → `/auth/pin` | `POST /auth/kiosk/unlock` (`pin`) |
+| `nodes.pending` → `/nodes/pending` | `GET /nodes/enrollments` |
+| `nodes.confirm` | `POST /nodes/enrollments/{claim_id}/approve` (`code`, `name`, `uplink`, `modules`, `radio`) |
+| `alarms.snooze(id)` / `dismiss(id)` | `POST /alarms/ringing/snooze` (`minutes`), `POST /alarms/ringing/dismiss` |
+| `history(...)` | `GET /history` con `device_id`, `metric`, `from`, `to`, `resolution` |
+| `layouts.get/put` (elenco di schede) | `GET/PUT /layouts/{id}`: il corpo ha `data` libero, le schede vanno in `data.cards` |
+| `routines.test(bozza)` | `POST /routines/{id}/test` prova solo una routine salvata: nel kiosk si salva e poi si prova |
+| `camera.*`, `media.*` | non esistono ancora: arrivano con le fasi 7 e 8. Fino ad allora le schermate mostrano "non disponibile" |
+
+Forme dello stato da far coincidere: `alarms` nel backend è `{items, ringing}`, nel kiosk un elenco per id; `system` nel backend ha `setup`, `network`, `display`, `tunnel`, `mqtt`, `enrollments`, `version`.
+
 ## Prossimi passi, in ordine
 
 0. **Urgenti, trovati il 16/12 sera:**
