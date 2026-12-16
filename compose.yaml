@@ -1,0 +1,238 @@
+# Stack dell'hub LUMA (piano, sezione 3).
+#
+#   docker compose up -d --build
+#
+# Prima del primo avvio: cp .env.example .env && scripts/gen-secrets.sh
+#
+# Reti:
+#   core    interna, senza uscita: backend, web, mqtt, media si parlano qui.
+#   lan     solo per le porte pubblicate verso la rete di casa (80, 1883,
+#           8555). Senza masquerade: da qui i container non escono su internet.
+#   egress  uscita verso internet per il backend (connettori, meteo, Telegram).
+#   edge    cloudflared e Caddy. cloudflared vede solo l'ascoltatore del tunnel.
+#
+# Nessun container privilegiato, nessun socket Docker montato.
+
+name: luma
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  backend:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/backend:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
+    environment:
+      TZ: ${TZ:-Europe/Rome}
+      LUMA_ENV: ${LUMA_ENV:-production}
+      LUMA_DATA_DIR: /data
+      LUMA_SECRET_KEY_FILE: /run/secrets/luma_secret_key
+      LUMA_PUBLIC_CONSOLE_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
+      LUMA_PUBLIC_API_URL: https://${LUMA_API_HOST:-lumaapi.nuvola.zip}
+      LUMA_MQTT_HOST: mqtt
+      LUMA_MQTT_PORT: "1883"
+      LUMA_MQTT_USERNAME: backend
+      LUMA_MQTT_PASSWORD_FILE: /run/secrets/mqtt_backend_password
+      LUMA_MQTT_PUBLIC_HOST: ${LUMA_HUB_HOSTNAME:-luma.local}
+      LUMA_MQTT_PUBLIC_PORT: ${LUMA_MQTT_PORT:-1883}
+      LUMA_HOSTD_SOCKET: /run/luma/hostd.sock
+      LUMA_TUNNEL_TOKEN_FILE: /run/luma-tunnel/token
+      # Le metriche di cloudflared arrivano tramite Caddy: il backend non sta
+      # sulla rete edge e cloudflared non può raggiungere il backend.
+      LUMA_CLOUDFLARED_METRICS_URL: http://web:8083
+      LUMA_MEDIA_URL: http://media:1984
+      LUMA_LOG_LEVEL: ${LUMA_LOG_LEVEL:-INFO}
+    secrets:
+      - luma_secret_key
+      - mqtt_backend_password
+    # 65532: gruppo di cloudflared, per scrivere il token leggibile da lui.
+    # LUMA_HOSTD_GID: gruppo del socket di luma-hostd sull'host.
+    group_add:
+      - "65532"
+      - "${LUMA_HOSTD_GID:-65534}"
+    volumes:
+      - backend-data:/data
+      - tunnel:/run/luma-tunnel
+      - type: bind
+        source: ${LUMA_HOSTD_RUN_DIR:-/run/luma}
+        target: /run/luma
+        bind:
+          create_host_path: true
+    tmpfs:
+      - /tmp
+    read_only: true
+    cap_drop: [ALL]
+    networks: [core, egress]
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  web:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/web:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        NODE_VERSION: ${NODE_VERSION:-22}
+        FRONTEND_REQUIRED: ${LUMA_FRONTEND_REQUIRED:-1}
+    environment:
+      LUMA_BACKEND_UPSTREAM: backend:8000
+      LUMA_CLOUDFLARED_METRICS_UPSTREAM: cloudflared:20241
+      LUMA_CONSOLE_HOST: ${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
+      LUMA_API_HOST: ${LUMA_API_HOST:-lumaapi.nuvola.zip}
+      LUMA_EDGE_SUBNET: ${LUMA_EDGE_SUBNET:-10.89.250.0/28}
+      LUMA_EDGE_GATEWAY: ${LUMA_EDGE_GATEWAY:-10.89.250.1}
+      LUMA_MAX_REQUEST_BODY: ${LUMA_MAX_REQUEST_BODY:-64MB}
+    ports:
+      # Kiosk: solo Chromium sull'hub.
+      - "127.0.0.1:${LUMA_KIOSK_PORT:-8081}:8081"
+      # Console e API nella rete di casa.
+      - "${LUMA_HTTP_PORT:-80}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - web-data:/data
+      - web-config:/config
+    cap_drop: [ALL]
+    networks: [core, lan, edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8099/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  mqtt:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/mqtt:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: mqtt/Dockerfile
+    environment:
+      LUMA_MQTT_BACKEND_USERNAME: backend
+      LUMA_MQTT_BACKEND_PASSWORD_FILE: /run/secrets/mqtt_backend_password
+    secrets:
+      - mqtt_backend_password
+    ports:
+      # I nodi e l'ESP32 si collegano dalla rete di casa. Niente websockets.
+      - "${LUMA_MQTT_PORT:-1883}:1883"
+    volumes:
+      - mqtt-data:/mosquitto/data
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    # L'avvio gira come root per sistemare i permessi del volume, poi
+    # Mosquitto passa all'utente mosquitto. KILL serve per fermare il broker
+    # temporaneo della configurazione iniziale, che gira come mosquitto.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
+    networks: [core, lan]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/luma-mqtt-healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+
+  media:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/media:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: media/Dockerfile
+    environment:
+      LUMA_WEBRTC_CANDIDATE: ${LUMA_HUB_HOSTNAME:-luma.local}:${LUMA_WEBRTC_PORT:-8555}
+    ports:
+      # WebRTC dentro casa. Il tunnel non trasporta questo traffico.
+      - "${LUMA_WEBRTC_PORT:-8555}:8555/tcp"
+      - "${LUMA_WEBRTC_PORT:-8555}:8555/udp"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    networks: [core, lan]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:1984/api"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  cloudflared:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/cloudflared:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: cloudflared/Dockerfile
+    environment:
+      LUMA_TUNNEL_TOKEN_FILE: /run/luma-tunnel/token
+    volumes:
+      - tunnel:/run/luma-tunnel
+    tmpfs:
+      - /tmp
+    read_only: true
+    cap_drop: [ALL]
+    # Solo per sistemare i permessi della cartella del token all'avvio, poi
+    # cloudflared gira come utente 65532.
+    cap_add: [CHOWN, FOWNER, FSETID, SETUID, SETGID]
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/luma-cloudflared-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+networks:
+  core:
+    internal: true
+  lan:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+  egress: {}
+  edge:
+    ipam:
+      config:
+        - subnet: ${LUMA_EDGE_SUBNET:-10.89.250.0/28}
+          gateway: ${LUMA_EDGE_GATEWAY:-10.89.250.1}
+
+volumes:
+  backend-data:
+  mqtt-data:
+  tunnel:
+  web-data:
+  web-config:
+
+secrets:
+  luma_secret_key:
+    file: ${LUMA_SECRETS_DIR:-./locale/secrets}/luma_secret_key
+  mqtt_backend_password:
+    file: ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt_backend_password

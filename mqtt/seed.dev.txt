@@ -1,0 +1,8 @@
+# Client MQTT creati in sviluppo da luma-entrypoint.sh (compose.dev.yaml).
+# In produzione i nodi ricevono utente e password dal backend all'abbinamento.
+# Formato: <utente> <ruolo>...   ruoli: wled, node:<id>, gateway:<id>
+# La password di ogni utente sta in $LUMA_SECRETS_DIR/mqtt-clients/<utente>.
+
+wled wled
+# Nodo 1: ponte LoRa, quindi riceve anche i permessi del nodo 2.
+n1 node:n1 gateway:n1 node:n2

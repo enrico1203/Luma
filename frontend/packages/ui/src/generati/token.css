@@ -1,0 +1,67 @@
+/* Generato da frontend/packages/ui/scripts/genera-token.mjs a partire da docs/design/token.json. Non modificare a mano. */
+:root,
+[data-tema='chiaro'] {
+  --luma-bg: #f2f2f2;
+  --luma-surface: #ffffff;
+  --luma-surface-2: #ffffff;
+  --luma-surface-3: #dcdbd9;
+  --luma-text: #121110;
+  --luma-accent: #f47a00;
+  --luma-accent-light: #d96600;
+  --luma-accent-yellow: #ffb020;
+  --luma-accent-red: #f85600;
+  --luma-alpha-accent-40: rgb(244 122 0 / 0.18);
+  --luma-alpha-accent-red-25: rgb(248 86 0 / 0.1);
+  --luma-alpha-accent-yellow-10: rgb(255 176 32 / 0.1);
+  --luma-alpha-surface-70: rgb(255 255 255 / 0.8);
+  --luma-alpha-text-50: rgb(18 17 16 / 0.6);
+  --luma-alpha-accent-18: rgb(244 122 0 / 0.14);
+  --luma-alpha-text-8: rgb(18 17 16 / 0.07);
+  --luma-alpha-text-85: rgb(18 17 16 / 0.86);
+  --luma-alpha-text-70: rgb(18 17 16 / 0.74);
+  --luma-alpha-text-60: rgb(18 17 16 / 0.68);
+  --luma-alpha-text-14: rgb(18 17 16 / 0.16);
+  --luma-alpha-text-55: rgb(18 17 16 / 0.64);
+  --luma-alpha-accent-16: rgb(244 122 0 / 0.14);
+  --luma-alpha-text-90: rgb(18 17 16 / 0.9);
+  --luma-alpha-surface-92: rgb(255 255 255 / 0.95);
+  --luma-alpha-text-40: rgb(18 17 16 / 0.55);
+  --luma-alpha-text-10: rgb(18 17 16 / 0.1);
+  --luma-knob: #ffffff;
+  --luma-su-accento: #121110;
+  --luma-su-foto: #f2f2f2;
+  color-scheme: light;
+}
+
+[data-tema='scuro'] {
+  --luma-bg: #121110;
+  --luma-surface: #201f1d;
+  --luma-surface-2: #2e2e2e;
+  --luma-surface-3: #3a3a3a;
+  --luma-text: #f2f2f2;
+  --luma-accent: #f47a00;
+  --luma-accent-light: #ff9322;
+  --luma-accent-yellow: #ffb020;
+  --luma-accent-red: #f85600;
+  --luma-alpha-accent-40: rgb(244 122 0 / 0.4);
+  --luma-alpha-accent-red-25: rgb(248 86 0 / 0.25);
+  --luma-alpha-accent-yellow-10: rgb(255 176 32 / 0.1);
+  --luma-alpha-surface-70: rgb(32 31 29 / 0.7);
+  --luma-alpha-text-50: rgb(242 242 242 / 0.5);
+  --luma-alpha-accent-18: rgb(244 122 0 / 0.18);
+  --luma-alpha-text-8: rgb(242 242 242 / 0.08);
+  --luma-alpha-text-85: rgb(242 242 242 / 0.85);
+  --luma-alpha-text-70: rgb(242 242 242 / 0.7);
+  --luma-alpha-text-60: rgb(242 242 242 / 0.6);
+  --luma-alpha-text-14: rgb(242 242 242 / 0.14);
+  --luma-alpha-text-55: rgb(242 242 242 / 0.55);
+  --luma-alpha-accent-16: rgb(244 122 0 / 0.16);
+  --luma-alpha-text-90: rgb(242 242 242 / 0.9);
+  --luma-alpha-surface-92: rgb(32 31 29 / 0.92);
+  --luma-alpha-text-40: rgb(242 242 242 / 0.4);
+  --luma-alpha-text-10: rgb(242 242 242 / 0.1);
+  --luma-knob: #f2f2f2;
+  --luma-su-accento: #121110;
+  --luma-su-foto: #f2f2f2;
+  color-scheme: dark;
+}

@@ -1,0 +1,92 @@
+# Stato dei lavori
+
+Aggiornato il 16 dicembre 2026, sera. Questo file serve a chi riprende il lavoro, persona o agente, anche con uno strumento diverso da Claude Code. Va aggiornato alla fine di ogni sessione, nello stesso commit del codice.
+
+Regole e requisiti stanno in `AGENTS.md` e `piano.md`. I contratti condivisi stanno in `contracts/`.
+
+## Come si lavora
+
+- Sul Mac non c'è Docker e il Python di sistema è il 3.9: build Docker e test Python si fanno sul Raspberry Pi 5 di sviluppo (`ssh luma-hub`, utente root; l'indirizzo non va mai scritto nella repository).
+- Si sincronizza la repository sul Pi con rsync, senza `node_modules`, `.venv`, `dist` e `.git`:
+  `rsync -a --delete --exclude node_modules --exclude .venv --exclude __pycache__ --exclude dist --exclude .git ./ luma-hub:/root/luma-dev/main/`
+- Il frontend si compila e si prova sul Mac (Node 26, npm workspaces in `frontend/`).
+- Sul Pi: Debian 13 (DietPi), Python 3.13.5, Docker 29 con compose v5 e senza buildx (`DOCKER_BUILDKIT=0`). C'è lightdm con Xorg `:0` e utente `dietpi`. Il WiFi è disattivato in `config.txt` e NetworkManager non è installato.
+- `/root/test` era uno stack di prova che occupava il display. Il 16/12 l'abbiamo fermato senza cancellarlo; non va riavviato.
+
+## Decisioni prese in questa sessione
+
+- D-10: Svelte 5 con Vite e TypeScript.
+- D-11: un solo nome host, `luma.nuvola.zip`, con console su `/` e API su `/api/v1`, anche per l'iPhone.
+- Cloudflare è pronto. Esiste un tunnel `luma` con un Public Hostname, `luma.nuvola.zip` → `http://web:8090`. Il token sta sul Pi in `/etc/luma/tunnel-token` (root, permessi 600). Il 16/12 la connessione del tunnel è stata provata: quattro connessioni registrate, nessuna origine dietro.
+
+## Stato per parte
+
+I numeri dei test vengono da esecuzioni reali del 16/12 sera. Il codice l'hanno scritto agenti che sono stati interrotti, quindi alcune parti sono incomplete: le voci "da fare" elencano quello che manca.
+
+### `shared/luma_proto`: protocollo LoRa e modelli comuni
+
+Pronto. 97 test passati, 1 saltato (Python 3.13 sul Pi).
+Contiene: pacchetto radio con AES-CCM, payload (telemetria con mappa dei sensori, conferma, comando, presenza), `config_diff`, contatore a blocchi, finestra anti-replay, tempo di trasmissione e duty cycle, validazione dello schema della configurazione, topic MQTT, modelli dell'abbinamento.
+
+### `nodes/`: programma `luma-node`
+
+In gran parte pronto. 48 test passati e 1 saltato, compresa l'integrazione con un Mosquitto reale.
+Contiene: driver reali e simulati (Environment HAT, SX1262 via UART, e-ink), rendering delle pagine e-ink, uplink MQTT e LoRa, ponte LoRa, configurazione a revisioni, abbinamento, `install.sh`.
+Da fare:
+- verificare che il test della fase 2 copra tutto il criterio: 20% di perdita, nessun duplicato, cambio dei sensori via radio;
+- capire quale test viene saltato e perché;
+- il modulo `camera` va scritto nella fase 7.
+
+### `simulators/`
+
+- `sim_lora`: pronto, 5 test passati.
+- `sim_hostd`, `sim_wled`, `sim_camera`, `sim_node`: scritti, non ancora provati insieme in `compose.dev.yaml`.
+
+### `host/`: `luma-hostd`, kiosk, installazione
+
+- `hostd`: pronto, 135 test passati. Protocollo JSON a righe su `/run/luma/hostd.sock`, elenco chiuso di comandi. La rete passa da NetworkManager se c'è, altrimenti resta in sola lettura con errore `wifi_unavailable`.
+- `kiosk`: script, unità systemd, variante in container e strumenti di misura in `host/kiosk/tools`. Manca `host/kiosk/MISURE.md` con i risultati di H-01: la prova delle due varianti (Chromium sull'host oppure in container) va rifatta e annotata.
+- `install.sh`: scritto, mai eseguito sul Pi.
+
+### `backend/`
+
+Il nucleo è quasi pronto. In Docker con Python 3.15: 68 test passati, 4 falliti.
+Contiene: auth (argon2id, JWT, refresh a rotazione, CSRF, ruoli, kiosk tramite intestazione), dispositivi a capacità, driver WLED, nodi (abbinamento, Dynamic Security di Mosquitto, configurazioni a revisioni, deduplica), storico, WebSocket con snapshot, patch e resume, liste, sveglie e promemoria, sistema (client di hostd, backup, tunnel), prima accensione, migrazioni Alembic, `contracts/openapi.json`. In `routines/` ci sono già motore e obiettivi, ancora da verificare.
+Test: `sh backend/scripts/test-docker.sh 3.15`, dalla radice della repository e sul Pi.
+Da fare:
+- correggere i test falliti, che comprendono:
+  - `test_nodes.py::test_enrollment_flow` (`KeyError: 'lora'`);
+  - `test_history.py::test_batched_writes`;
+  - un test MQTT che non riceve `luma/gateways/n1/peers`;
+- verificare con Python 3.14;
+- scrivere i connettori concreti della fase 6;
+- scrivere il pacchetto `media` della fase 7.
+
+### `frontend/`
+
+- `packages/ui`, `packages/motion`, `packages/api-client`: scritti, 60 test vitest passati.
+- `apps/kiosk`: **non si compila.** Mancano `src/main.ts` e le schermate importate da `App.svelte` ma assenti: `Dettaglio`, `PrimaAccensione`, `Sveglia`, `Riposo`. Le altre schermate (Home, Luci, Clima, Telecamera, Routine, Musica, Aggiungi nodo, Impostazioni, Wifi) esistono e non sono ancora state confrontate con `docs/design/schermate`.
+- `apps/console`: da scrivere (fase 4).
+- I test Playwright di fluidità non sono ancora stati eseguiti.
+
+### Infrastruttura
+
+`compose.yaml`, `compose.dev.yaml`, `web/` (Caddy), `mqtt/` (Mosquitto con Dynamic Security), `media/` (go2rtc), `cloudflared/`, `.github/workflows/ci.yml`, `.gitleaks.toml`, `scripts/`, `Makefile`. Lo stack completo non è ancora stato avviato.
+Da fare subito:
+- In `web/Caddyfile` l'ascoltatore del tunnel è `:8082`, ma Cloudflare punta a `web:8090`: va portato su 8090, aggiornando anche compose e commenti.
+- Con D-11 il secondo host non serve più: lasciare vuota `LUMA_API_HOST` e togliere i riferimenti a `lumaapi`.
+- L'immagine di `cloudflared` gira con uid 65532: il token in `/etc/luma/tunnel-token` va reso leggibile a quell'utente, cioè proprietario 65532 e permessi 600, oppure copiato nel volume.
+
+## Prossimi passi, in ordine
+
+1. Kiosk: aggiungere i file mancanti, compilare, confrontare con le schermate e far girare Playwright.
+2. Backend: correggere i 4 test e ripeterli con Python 3.14.
+3. Infrastruttura: Caddy su 8090, primo `docker compose up` sul Pi con lo stack vero, poi i simulatori con `compose.dev.yaml`.
+4. Fase 2: prova completa con due nodi simulati e perdita del 20%.
+5. Fase 4: console web con il file di copertura dell'API.
+6. Fase 5: kiosk sul display del Pi, prova del tunnel da rete mobile, scansione delle porte.
+7. Fasi 6, 7 e 8, come da piano.
+
+## Cronologia
+
+- 16/12: contratti in `contracts/`, D-10 e D-11, tunnel Cloudflare preparato, prima stesura di tutte le parti tranne la console.

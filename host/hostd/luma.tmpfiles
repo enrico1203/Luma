@@ -1,0 +1,3 @@
+# Cartella del socket di luma-hostd. Il backend monta /run/luma e appartiene al
+# gruppo luma (group_add in compose.yaml), nessun altro può entrare.
+d /run/luma 0750 root luma -

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1024, height=600, initial-scale=1, user-scalable=no">
+<title>LUMA, prova del display</title>
+<link rel="stylesheet" href="/token.css">
+<style>
+  /* Pagina di prova per le misure del kiosk (H-01, H-02, H-04).
+     Si animano solo transform e opacity, come chiede il piano (sezione 7). */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--luma-bg); color: var(--luma-text);
+    font-family: system-ui, sans-serif; overscroll-behavior: none; touch-action: none; user-select: none; }
+  #barra { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center;
+    padding: 0 24px; gap: 16px; font-size: 18px; z-index: 3; background: var(--luma-bg); }
+  #barra b { font-weight: 700; letter-spacing: 2px; }
+  #stato { margin-left: auto; color: var(--luma-alpha-text-60); font-size: 14px; }
+  #viewport { position: absolute; top: 56px; left: 0; width: 1024px; height: 544px; overflow: hidden; }
+  #striscia { position: absolute; top: 0; left: 0; height: 100%; display: flex; will-change: transform; }
+  .pagina { width: 1024px; height: 100%; box-sizing: border-box; padding: 16px 24px;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 160px; gap: 16px; }
+  .scheda { position: relative; border-radius: 24px; background: var(--luma-surface); overflow: hidden;
+    padding: 16px; box-sizing: border-box; border: 1px solid var(--luma-alpha-text-8); }
+  .scheda h2 { margin: 0; font-size: 16px; font-weight: 600; position: relative; z-index: 1; }
+  .scheda p { margin: 6px 0 0; font-size: 28px; font-weight: 700; position: relative; z-index: 1; }
+  .scheda small { color: var(--luma-alpha-text-60); position: relative; z-index: 1; }
+  .grande { grid-column: span 2; grid-row: span 2; }
+  .luce { position: absolute; width: 260px; height: 260px; border-radius: 50%; left: -40px; top: -60px;
+    background: radial-gradient(circle, var(--luma-alpha-accent-40) 0%, transparent 70%); will-change: transform, opacity; }
+  .luce.b { background: radial-gradient(circle, var(--luma-alpha-accent-yellow-10) 0%, transparent 70%); left: 120px; top: 80px; }
+  .luce.c { background: radial-gradient(circle, var(--luma-alpha-accent-red-25) 0%, transparent 70%); left: 260px; top: -20px; }
+  .css-anim .scheda:not(.grande) { animation: respiro 1.6s ease-in-out infinite alternate; }
+  .css-anim .scheda:nth-child(3n) { animation-delay: -0.4s; }
+  .css-anim .scheda:nth-child(3n+1) { animation-delay: -0.9s; }
+  .css-anim .luce { animation: onda 3s ease-in-out infinite alternate; }
+  .css-anim .luce.b { animation-duration: 2.3s; }
+  .css-anim .luce.c { animation-duration: 3.7s; }
+  @keyframes respiro { from { transform: scale(1); opacity: 1; } to { transform: scale(0.94); opacity: 0.85; } }
+  @keyframes onda { from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.6; } to { transform: translate3d(180px, 40px, 0) scale(1.3); opacity: 1; } }
+  #nero { position: fixed; inset: 0; background: #000; z-index: 9; display: none; }
+  .neutra #nero { display: block; }
+</style>
+</head>
+<body>
+<div id="barra"><b>LUMA</b><span>Prova del display</span><span id="stato">pronto</span></div>
+<div id="viewport"><div id="striscia"></div></div>
+<div id="nero"></div>
+<script>
+// Parametri: ?scenario=tutto|pagine|css|fermo  &pagine=3  &neutra=1 (schermo nero)
+const q = new URLSearchParams(location.search);
+const scenario = q.get('scenario') || 'tutto';
+const nPagine = Math.max(1, Math.min(6, Number(q.get('pagine') || 3)));
+if (q.get('neutra')) document.documentElement.classList.add('neutra');
+if (scenario === 'tutto' || scenario === 'css') document.documentElement.classList.add('css-anim');
+
+const nomi = ['Soggiorno', 'Cucina', 'Camera', 'Giardino', 'Ingresso', 'Studio', 'Bagno', 'Garage'];
+const striscia = document.getElementById('striscia');
+for (let p = 0; p < nPagine; p++) {
+  const pag = document.createElement('div');
+  pag.className = 'pagina';
+  for (let i = 0; i < 9; i++) {
+    const s = document.createElement('div');
+    s.className = 'scheda' + (i === 0 ? ' grande' : '');
+    s.innerHTML = i === 0
+      ? '<span class="luce"></span><span class="luce b"></span><span class="luce c"></span><h2>Striscia LED</h2><p>70%</p><small>Onda</small>'
+      : `<h2>${nomi[(p * 9 + i) % nomi.length]}</h2><p>${(18 + ((p * 9 + i) % 7)).toFixed(1)}°</p><small>Umidità ${40 + i}%</small>`;
+    pag.appendChild(s);
+  }
+  striscia.appendChild(pag);
+}
+
+// Scorrimento tra le pagine con una molla, scritto direttamente in transform
+// (come il trascinamento vero: fuori dalla reattività del framework).
+let x = 0, v = 0, target = 0, pagina = 0, last = performance.now(), sosta = 0;
+const k = 170, c = 26;
+function passo(now) {
+  const dt = Math.min(0.032, (now - last) / 1000);
+  last = now;
+  if (scenario === 'tutto' || scenario === 'pagine') {
+    const a = -k * (x - target) - c * v;
+    v += a * dt; x += v * dt;
+    striscia.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+    if (Math.abs(x - target) < 0.5 && Math.abs(v) < 5) {
+      sosta += dt;
+      if (sosta > 0.25) { sosta = 0; pagina = (pagina + 1) % nPagine; target = -1024 * pagina; }
+    }
+  }
+  requestAnimationFrame(passo);
+}
+requestAnimationFrame(passo);
+
+// Misura: intervalli tra i fotogrammi visti da requestAnimationFrame.
+window.lumaMisura = function (secondi) {
+  return new Promise((resolve) => {
+    const t = [];
+    let longTasks = 0, longMax = 0;
+    let obs = null;
+    try {
+      obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) { longTasks++; longMax = Math.max(longMax, e.duration); } });
+      obs.observe({ type: 'long-animation-frame', buffered: false });
+    } catch (e) { obs = null; }
+    const fine = performance.now() + secondi * 1000;
+    function f(now) {
+      t.push(now);
+      if (now < fine) requestAnimationFrame(f);
+      else {
+        if (obs) obs.disconnect();
+        const d = [];
+        for (let i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]);
+        const s = [...d].sort((a, b) => a - b);
+        const pct = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+        const periodo = 1000 / 60.04;
+        const persi = d.reduce((acc, x) => acc + Math.max(0, Math.round(x / periodo) - 1), 0);
+        resolve({
+          fotogrammi: d.length,
+          durata_s: (t[t.length - 1] - t[0]) / 1000,
+          fps: d.length / ((t[t.length - 1] - t[0]) / 1000),
+          p50_ms: pct(0.5), p95_ms: pct(0.95), p99_ms: pct(0.99), max_ms: s[s.length - 1],
+          entro_16_7_pct: 100 * d.filter((x) => x <= 16.7 + 1.0).length / d.length,
+          oltre_50_ms: d.filter((x) => x > 50).length,
+          persi_stimati: persi,
+          long_animation_frames: longTasks, laf_max_ms: longMax,
+        });
+      }
+    }
+    requestAnimationFrame(f);
+  });
+};
+document.getElementById('stato').textContent = `scenario ${scenario}`;
+</script>
+</body>
+</html>

@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# LUMA: dati locali (indirizzi, accessi, segreti). Mai in git.
+locale/
+.claude/settings.local.json
+.DS_Store

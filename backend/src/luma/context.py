@@ -1,0 +1,185 @@
+"""Costruzione e ciclo di vita dei servizi del backend."""
+
+from __future__ import annotations
+
+import contextlib
+from dataclasses import dataclass, field
+from typing import Any
+
+import structlog
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from luma.auth.service import AuthService
+from luma.config import Settings
+from luma.connectors.service import ConnectorService
+from luma.core.audit import AuditLog
+from luma.core.commands import CommandService
+from luma.core.events import EventBus
+from luma.core.ratelimit import RateLimiter
+from luma.core.settings_store import SettingsStore
+from luma.core.state import StateStore
+from luma.devices.drivers.wled import WledDriver
+from luma.devices.registry import DeviceRegistry
+from luma.devices.service import DeviceService
+from luma.history.service import HistoryService
+from luma.home.service import LayoutService, RoomService
+from luma.mqtt import MqttManager
+from luma.nodes.dynsec import DynSec
+from luma.nodes.service import NodeService
+from luma.personal.service import AlarmService, ListService
+from luma.routines.engine import RoutineEngine
+from luma.routines.service import RoutineService
+from luma.setup.service import SetupService
+from luma.storage.crypto import KeyRing, load_or_create_master_key
+from luma.storage.db import create_engine, run_migrations, session_factory
+from luma.system.backup import apply_staged_restore
+from luma.system.hostd import HostdClient
+from luma.system.service import SystemService
+from luma.system.tunnel import TunnelService
+
+log = structlog.get_logger(__name__)
+
+WLED_EFFECTS_SETTING = "wled_effects"
+
+
+@dataclass
+class AppContext:
+    settings: Settings
+    keys: KeyRing
+    engine: AsyncEngine
+    sessions: async_sessionmaker[AsyncSession]
+    store: SettingsStore
+    state: StateStore
+    bus: EventBus
+    ratelimit: RateLimiter
+    audit: AuditLog
+    commands: CommandService
+    mqtt: MqttManager
+    dynsec: DynSec
+    registry: DeviceRegistry
+    devices: DeviceService
+    history: HistoryService
+    nodes: NodeService
+    auth: AuthService
+    setup: SetupService
+    rooms: RoomService
+    layouts: LayoutService
+    scheduler: AsyncIOScheduler
+    lists: ListService
+    alarms: AlarmService
+    hostd: HostdClient
+    tunnel: TunnelService
+    system: SystemService
+    connectors: ConnectorService
+    routines: RoutineService
+    wled: WledDriver | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    async def build(cls, settings: Settings, *, routine_engine: RoutineEngine | None = None) -> AppContext:
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        apply_staged_restore(settings.sqlite_path, settings.data_dir)
+        keys = KeyRing(load_or_create_master_key(settings.secret_key_file, fallback_dir=settings.data_dir))
+        engine = create_engine(settings.effective_database_url)
+        await run_migrations(engine)
+        sessions = session_factory(engine)
+        store = SettingsStore(sessions)
+        await store.load()
+        state = StateStore(settings.ws_buffer_size)
+        bus = EventBus()
+        commands = CommandService(sessions, state, bus)
+        mqtt = MqttManager(
+            settings.mqtt_host, settings.mqtt_port, settings.mqtt_username, settings.mqtt_secret(),
+            settings.mqtt_client_id, dynsec=settings.mqtt_dynsec,
+        )
+        dynsec = DynSec(mqtt, settings.mqtt_dynsec)
+        registry = DeviceRegistry(sessions, state)
+        devices = DeviceService(registry, commands, settings.device_command_timeout_s)
+        history = HistoryService(
+            sessions, flush_s=settings.history_flush_s, flush_max=settings.history_flush_max,
+            raw_days=settings.history_raw_days, m15_days=settings.history_15m_days,
+        )
+        nodes = NodeService(sessions, settings, keys, mqtt, dynsec, registry, commands, state, bus, history)
+        auth = AuthService(sessions, keys, settings, store)
+        tunnel = TunnelService(settings.tunnel_token_file, settings.cloudflared_metrics_url,
+                               int(settings.tunnel_token_file_mode, 8))
+        setup = SetupService(store, auth, tunnel, state)
+        scheduler = AsyncIOScheduler(timezone=settings.timezone)
+        hostd = HostdClient(settings.hostd_socket, settings.hostd_timeout_s)
+        ctx = cls(
+            settings=settings, keys=keys, engine=engine, sessions=sessions, store=store, state=state, bus=bus,
+            ratelimit=RateLimiter(), audit=AuditLog(sessions), commands=commands, mqtt=mqtt, dynsec=dynsec,
+            registry=registry, devices=devices, history=history, nodes=nodes, auth=auth, setup=setup,
+            rooms=RoomService(sessions, state, registry), layouts=LayoutService(sessions, state),
+            scheduler=scheduler, lists=ListService(sessions, bus),
+            alarms=AlarmService(sessions, scheduler, state, bus, settings.timezone),
+            hostd=hostd, tunnel=tunnel, system=SystemService(hostd, tunnel, state, mqtt, settings.hostd_poll_s),
+            connectors=ConnectorService(sessions, keys.box, state, bus, store),
+            routines=RoutineService(sessions, state, routine_engine),
+        )
+        if settings.wled_enabled:
+            effects = store.get(WLED_EFFECTS_SETTING) or settings.wled_effects
+            ctx.wled = WledDriver(
+                mqtt, registry, commands, topic=settings.wled_topic, device_id=settings.wled_device_id,
+                device_name=settings.wled_device_name, effects=effects,
+            )
+        return ctx
+
+    async def start(self) -> None:
+        s = self.settings
+        await self.commands.recover()
+        await self.registry.load()
+        if self.wled is not None:
+            await self.wled.ensure_device()
+        await self.nodes.load()
+        await self.setup.load()
+        await self.rooms.load()
+        self.scheduler.start()
+        await self.alarms.load()
+        self.scheduler.add_job(self._daily_maintenance, "cron", hour=3, minute=17, id="maintenance",
+                               replace_existing=True, misfire_grace_time=3600, coalesce=True)
+        self.commands.start()
+        self.registry.start()
+        self.history.start()
+        self.nodes.start()
+        self.state.set("system/version", self.system.version()["version"])
+        self.state.set("system/mqtt", {"connected": False})
+        self.system.start()
+        await self.connectors.start()
+        await self.routines.start()
+        if s.mqtt_enabled:
+            self.mqtt.on_connect(self._mqtt_up)
+            self.mqtt.start()
+        log.info("backend_started", version=self.system.version()["version"])
+
+    async def _mqtt_up(self) -> None:
+        self.state.set("system/mqtt", {"connected": True})
+
+    async def _daily_maintenance(self) -> None:
+        try:
+            pruned = await self.history.prune()
+            seen = await self.nodes.prune_seen()
+            log.info("maintenance_done", history=pruned, seen=seen)
+        except Exception:
+            log.exception("maintenance_failed")
+
+    async def stop(self) -> None:
+        for step in (
+            self.routines.stop, self.connectors.stop, self.system.stop, self.mqtt.stop, self.nodes.stop,
+            self.history.stop, self.registry.stop, self.commands.stop,
+        ):
+            try:
+                await step()
+            except Exception:
+                log.exception("shutdown_step_failed", step=getattr(step, "__qualname__", str(step)))
+        with contextlib.suppress(Exception):
+            self.scheduler.shutdown(wait=False)
+        await self.bus.drain()
+        await self.engine.dispose()
+
+    async def set_wled_effects(self, effects: dict[str, int]) -> None:
+        await self.store.set(WLED_EFFECTS_SETTING, effects)
+        if self.wled is not None:
+            self.wled.set_effects(effects)
+            await self.wled.ensure_device()

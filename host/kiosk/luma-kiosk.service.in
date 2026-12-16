@@ -1,0 +1,32 @@
+# Generato da host/install.sh: i valori @...@ vengono sostituiti all'installazione.
+# Chromium sull'host, sullo schermo X aperto da lightdm (variante scelta per H-01,
+# vedi host/kiosk/MISURE.md).
+[Unit]
+Description=LUMA kiosk (Chromium sul display)
+Documentation=file://@PREFIX@/host/kiosk/README.md
+After=display-manager.service luma-hostd.service
+Wants=display-manager.service
+# Si riavvia sempre: nessun limite al numero di tentativi.
+StartLimitIntervalSec=0
+
+[Service]
+User=@KIOSK_USER@
+Environment=HOME=@KIOSK_HOME@
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=@KIOSK_HOME@/.Xauthority
+Environment=LUMA_KIOSK_URL=http://127.0.0.1:8081/
+EnvironmentFile=-/etc/luma/kiosk.env
+RuntimeDirectory=luma-kiosk
+RuntimeDirectoryMode=0700
+ExecStart=@PREFIX@/host/kiosk/luma-kiosk.sh
+Restart=always
+RestartSec=3
+# Chromium chiude i processi figli da solo; se resta appeso dopo 10 s si forza.
+TimeoutStopSec=10
+KillMode=mixed
+Nice=-5
+NoNewPrivileges=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=graphical.target

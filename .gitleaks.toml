@@ -1,0 +1,70 @@
+# Configurazione di gitleaks per LUMA (repository pubblica).
+#
+# Regole predefinite di gitleaks più quelle del progetto. Le regole con tag
+# "avvertenza" (indirizzi privati) non bloccano: scripts/check-secrets.sh e la
+# CI le stampano e falliscono solo sulle altre.
+
+title = "LUMA"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "File generati e segnaposto documentati"
+paths = [
+    '''(^|/)node_modules/''',
+    '''(^|/)package-lock\.json$''',
+    '''^docs/design/''',
+    '''^\.gitleaks\.toml$''',
+]
+# Segnaposto usati in .env.example e nella documentazione.
+regexes = [
+    '''(?i)<[a-z_ -]*(token|password|chiave|segreto)[a-z_ -]*>''',
+    '''(?i)changeme|cambiami|esempio-non-valido''',
+]
+
+[[rules]]
+id = "cloudflare-tunnel-token"
+description = "Token di un tunnel Cloudflare (JSON base64 con a, t, s)"
+regex = '''eyJhIjoi[A-Za-z0-9+/=_-]{60,}'''
+tags = ["segreto", "cloudflare"]
+
+[[rules]]
+id = "luma-secret-file-content"
+description = "Valore assegnato a una variabile LUMA_* che dovrebbe stare in un file segreto"
+regex = '''(?i)LUMA_[A-Z_]*(PASSWORD|SECRET|TOKEN|KEY)[A-Z_]*\s*[=:]\s*["']?([A-Za-z0-9+/_=-]{16,})'''
+secretGroup = 2
+keywords = ["luma_"]
+tags = ["segreto"]
+[rules.allowlist]
+regexes = ['''(?i)_FILE\s*[=:]''', '''/run/secrets/''', '''/run/luma''']
+
+[[rules]]
+id = "mqtt-url-with-password"
+description = "URL MQTT con utente e password"
+regex = '''mqtts?://[^:/\s]+:([^@/\s]{6,})@'''
+secretGroup = 1
+keywords = ["mqtt://", "mqtts://"]
+tags = ["segreto"]
+
+[[rules]]
+id = "telegram-bot-token"
+description = "Token di un bot Telegram"
+regex = '''\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}\b'''
+tags = ["segreto"]
+
+[[rules]]
+id = "indirizzo-lan-192-168"
+description = "Indirizzo della rete di casa 192.168.x.x: controllare che non sia reale"
+regex = '''(?:^|[^0-9.])(192\.168\.[0-9]{1,3}\.[0-9]{1,3})(?:[^0-9]|$)'''
+secretGroup = 1
+keywords = ["192.168."]
+tags = ["avvertenza", "indirizzo"]
+
+[[rules]]
+id = "indirizzo-tailscale-100"
+description = "Indirizzo Tailscale 100.64.0.0/10: controllare che non sia reale"
+regex = '''(?:^|[^0-9.])(100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3})(?:[^0-9]|$)'''
+secretGroup = 1
+keywords = ["100."]
+tags = ["avvertenza", "indirizzo"]

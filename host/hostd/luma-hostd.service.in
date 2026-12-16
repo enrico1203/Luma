@@ -1,0 +1,42 @@
+# Generato da host/install.sh: i valori @...@ vengono sostituiti all'installazione.
+[Unit]
+Description=LUMA hostd (operazioni sull'host per il backend)
+Documentation=file://@PREFIX@/host/hostd/README.md
+After=network.target docker.service
+Wants=network.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+Environment=PYTHONPATH=@PREFIX@/host/hostd
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=LUMA_HOSTD_SOCKET=/run/luma/hostd.sock
+Environment=LUMA_HOSTD_SOCKET_GROUP=luma
+Environment=LUMA_HOSTD_COMPOSE_DIR=@PREFIX@
+Environment=LUMA_HOSTD_XAUTHORITY=@KIOSK_HOME@/.Xauthority
+EnvironmentFile=-/etc/luma/hostd.env
+ExecStartPre=/usr/bin/systemd-tmpfiles --create /etc/tmpfiles.d/luma.conf
+ExecStart=/usr/bin/python3 -m luma_hostd serve
+Restart=always
+RestartSec=2
+
+# Gira come root perché deve usare NetworkManager, systemctl e docker.
+# Il resto del sistema è in sola lettura, tranne quello che serve.
+NoNewPrivileges=yes
+ProtectSystem=full
+ReadWritePaths=-/etc/NetworkManager/system-connections
+ProtectHome=read-only
+StateDirectory=luma/hostd
+StateDirectoryMode=0700
+Environment=LUMA_HOSTD_STATE_DIR=/var/lib/luma/hostd
+Environment=DOCKER_CONFIG=/var/lib/luma/hostd/docker
+UMask=0077
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+MemoryMax=192M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,41 @@
+# pre-commit install   (una volta, dopo il clone)
+# I segreti si controllano con gitleaks e .gitleaks.toml: gli indirizzi privati
+# sono solo avvertenze, il resto blocca il commit.
+repos:
+  - repo: local
+    hooks:
+      - id: luma-gitleaks
+        name: gitleaks (segreti e indirizzi privati)
+        entry: scripts/check-secrets.sh --staged
+        language: script
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+      - id: check-json
+        exclude: ^frontend/.*tsconfig.*\.json$
+      - id: end-of-file-fixer
+        exclude: ^docs/design/
+      - id: trailing-whitespace
+        exclude: ^docs/design/
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.10
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+        args: ["--check"]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck

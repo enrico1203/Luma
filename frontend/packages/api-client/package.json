@@ -1,0 +1,24 @@
+{
+  "name": "@luma/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./demo": {
+      "types": "./src/demo/index.ts",
+      "default": "./src/demo/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json",
+    "genera-tipi": "node scripts/genera-tipi.mjs"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

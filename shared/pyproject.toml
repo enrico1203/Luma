@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luma-proto"
+version = "0.1.0"
+description = "Modelli e codec condivisi tra hub e nodi LUMA (configurazione, radio LoRa)"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = ["cryptography>=41"]
+
+[project.optional-dependencies]
+jsonschema = ["jsonschema>=4"]
+test = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["luma_proto"]
+
+[tool.setuptools.package-data]
+luma_proto = ["schemas/*.json", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

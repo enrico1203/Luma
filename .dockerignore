@@ -1,0 +1,22 @@
+# Contesto di build condiviso da tutte le immagini (radice della repository).
+# Mai dentro un'immagine: dati locali, segreti, git, dipendenze del computer
+# di sviluppo.
+.git
+.github
+locale
+ssh-dummy
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/dist
+**/.svelte-kit
+**/test-results
+**/playwright-report
+docs/design/schermate

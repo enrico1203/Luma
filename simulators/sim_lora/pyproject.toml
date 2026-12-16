@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luma-sim-lora"
+version = "0.1.0"
+description = "Canale LoRa simulato per i nodi LUMA"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = ["luma-proto"]
+
+[project.scripts]
+sim-lora = "sim_lora.server:main"
+
+[tool.setuptools]
+packages = ["sim_lora"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

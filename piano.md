@@ -160,6 +160,8 @@ Comandi previsti: stato rete, scansione WiFi, connessione, rimozione rete, lumin
 | D-05 | Sui nodi il codice gira come servizio systemd, senza Docker | Il Pi Zero 2 W ha 512 MB di RAM e il nodo 1 gestisce anche la telecamera |
 | D-06 | Alpine 3.15 come sistema operativo è escluso | È fuori supporto dal 1° novembre 2023 ed è precedente a Mesa 23.3, la prima versione con la GPU del Pi 5 |
 | D-07 | Il riferimento per l'interfaccia è `docs/design`, non Figma | Chi sviluppa sul Raspberry, persona o agente, deve trovare tutto nella repository. Se Figma cambia, si esporta di nuovo |
+| D-10 | Frontend in Svelte 5 con Vite e TypeScript, workspace npm | Proposta accettata il 16/12 |
+| D-11 | Un solo nome host, `luma.nuvola.zip`, tramite `cloudflared`: console su `/`, API su `/api/v1` per console e iPhone. Se si usa Cloudflare Access sulla console, `/api` ha una policy Bypass | Un nome solo: niente CORS, un certificato gratuito, una sola regola nel tunnel. Scelto il 16/12 |
 
 ### Da confermare
 
@@ -167,8 +169,6 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 
 | ID | Domanda | Proposta | Serve entro |
 |---|---|---|---|
-| D-10 | Framework del frontend | Svelte 5 con Vite e TypeScript. Meno codice di React, niente virtual DOM, molle incluse. L'alternativa è React | fase 3 |
-| D-11 | Dominio e nomi host | `luma.<dominio>` per la console, `luma-api.<dominio>` per l'API. Un solo livello, perché il certificato gratuito di Cloudflare non copre `api.luma.<dominio>` | fase 5 |
 | D-12 | Video da fuori casa | Fotogrammi aggiornati ogni pochi secondi nel tunnel. Per il video continuo, WebRTC con Cloudflare Realtime TURN (sezione 9) | fase 7 |
 | D-13 | Firmware dell'ESP32 | WLED, controllato via MQTT. Da chiedere al professore, perché la mail dice "sviluppato da zero" | fase 6 |
 | D-14 | Google Calendar | Lettura con l'indirizzo iCal segreto, OAuth solo se serve scrivere eventi | fase 6 |

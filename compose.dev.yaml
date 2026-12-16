@@ -1,0 +1,144 @@
+# Sovrapposizione per lo sviluppo senza hardware.
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#   (oppure: make dev)
+#
+# Aggiunge i simulatori e punta il backend al socket di sim-hostd. sim-hostd e
+# sim-node stanno nei profili "hostd" e "nodi": make dev li accende da solo
+# quando i loro Dockerfile esistono.
+#
+# Segreti in più rispetto a compose.yaml, creati da scripts/gen-secrets.sh --dev:
+#   $LUMA_SECRETS_DIR/mqtt-clients/{wled,n1}
+
+services:
+  backend:
+    environment:
+      LUMA_ENV: development
+      LUMA_LOG_JSON: "false"
+      LUMA_LOG_LEVEL: ${LUMA_LOG_LEVEL:-DEBUG}
+      # In casa la console si apre in http: i cookie non possono essere Secure.
+      LUMA_COOKIE_SECURE: "false"
+    volumes:
+      # Sostituisce /run/luma dell'host con il volume in cui sim-hostd crea
+      # il socket.
+      - hostd-run:/run/luma
+    depends_on:
+      sim-hostd:
+        condition: service_started
+        required: false
+
+  mqtt:
+    environment:
+      LUMA_MQTT_SEED_FILE: /etc/luma/mqtt-seed.txt
+      LUMA_MQTT_CLIENT_SECRETS_DIR: /run/secrets/mqtt-clients
+    volumes:
+      - ./mqtt/seed.dev.txt:/etc/luma/mqtt-seed.txt:ro
+      - ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt-clients:/run/secrets/mqtt-clients:ro
+
+  sim-hostd:
+    profiles: [hostd]
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-hostd:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: simulators/sim_hostd/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    volumes:
+      - hostd-run:/run/luma
+    networks: [core]
+
+  # Nodo 1: WiFi e ponte LoRa verso n2.
+  sim-node-n1:
+    profiles: [nodi]
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-node:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: simulators/sim_node/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.13}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      SIM_NODE_ID: n1
+      SIM_NODE_UPLINK: mqtt
+      SIM_NODE_GATEWAY: "1"
+      SIM_NODE_MQTT_HOST: mqtt
+      SIM_NODE_MQTT_PORT: "1883"
+      SIM_NODE_MQTT_USERNAME: n1
+      SIM_NODE_MQTT_PASSWORD_FILE: /run/secrets/mqtt_client_n1
+      SIM_LORA_BIND: 0.0.0.0:7000
+    secrets:
+      - mqtt_client_n1
+    networks: [core]
+    depends_on:
+      mqtt:
+        condition: service_healthy
+
+  # Nodo 2: solo LoRa, passa da sim_lora verso il ponte n1.
+  sim-node-n2:
+    profiles: [nodi]
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-node:${LUMA_VERSION:-dev}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      SIM_NODE_ID: n2
+      SIM_NODE_UPLINK: lora
+      SIM_LORA_PEER: sim-node-n1:7000
+      SIM_LORA_LOSS: ${SIM_LORA_LOSS:-0.2}
+    networks: [core]
+    depends_on:
+      sim-node-n1:
+        condition: service_started
+
+  sim-wled:
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-wled:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: simulators/sim_wled/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    environment:
+      SIM_WLED_MQTT_HOST: mqtt
+      SIM_WLED_MQTT_USERNAME: wled
+      SIM_WLED_MQTT_PASSWORD_FILE: /run/secrets/mqtt_client_wled
+      SIM_WLED_TOPIC: luma/led
+    secrets:
+      - mqtt_client_wled
+    networks: [core]
+    depends_on:
+      mqtt:
+        condition: service_healthy
+
+  sim-camera:
+    image: ${LUMA_IMAGE_PREFIX:-luma}/sim-camera:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: simulators/sim_camera/Dockerfile
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    environment:
+      SIM_CAMERA_URL: rtsp://media:8554/camera_n1
+    networks: [core]
+    depends_on:
+      media:
+        condition: service_healthy
+
+volumes:
+  hostd-run:
+
+secrets:
+  mqtt_client_wled:
+    file: ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt-clients/wled
+  mqtt_client_n1:
+    file: ${LUMA_SECRETS_DIR:-./locale/secrets}/mqtt-clients/n1

@@ -4,9 +4,10 @@ Hub smart home su Raspberry Pi 5, con due nodi Pi Zero 2 W e un ESP32. Questa re
 
 ## Prima di scrivere codice
 
-1. Leggi `piano.md`: requisiti (R), decisioni (D), fasi e punti aperti (H).
-2. Per qualunque lavoro sull'interfaccia leggi `docs/design/README.md` e guarda la schermata in `docs/design/schermate/`. Non serve l'accesso a Figma.
-3. Lavora sulla fase in corso. Non anticipare le successive senza chiederlo.
+1. Leggi `STATO.md`: cosa è fatto, cosa manca e come si prova. Aggiornalo alla fine di ogni sessione.
+2. Leggi `piano.md`: requisiti (R), decisioni (D), fasi e punti aperti (H).
+3. Per qualunque lavoro sull'interfaccia leggi `docs/design/README.md` e guarda la schermata in `docs/design/schermate/`. Non serve l'accesso a Figma.
+4. Lavora sulla fase in corso. Non anticipare le successive senza chiederlo.
 
 ## Regole
 

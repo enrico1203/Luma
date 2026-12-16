@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luma.local/schemas/node-config.json",
+  "title": "Configurazione di un nodo",
+  "type": "object",
+  "required": ["rev", "name", "uplink", "modules"],
+  "additionalProperties": false,
+  "properties": {
+    "rev": {"type": "integer", "minimum": 1},
+    "name": {"type": "string", "minLength": 1, "maxLength": 32},
+    "uplink": {
+      "oneOf": [
+        {"type": "object", "required": ["type"], "additionalProperties": false,
+         "properties": {"type": {"const": "mqtt"}}},
+        {"type": "object", "required": ["type", "gateway"], "additionalProperties": false,
+         "properties": {"type": {"const": "lora"}, "gateway": {"type": "string"}}}
+      ]
+    },
+    "radio": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "channel": {"type": "integer", "minimum": 0, "maximum": 83, "default": 18},
+        "power_dbm": {"type": "integer", "enum": [10, 13], "default": 13},
+        "air_rate_kbps": {"type": "number", "enum": [0.3, 1.2, 2.4, 4.8, 9.6, 19.2, 38.4, 62.5], "default": 2.4},
+        "network": {"type": "integer", "minimum": 0, "maximum": 255, "default": 1}
+      }
+    },
+    "modules": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "env_hat": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "sensors": {"type": "array", "uniqueItems": true,
+              "items": {"enum": ["temperature", "humidity", "pressure", "illuminance", "uv_index", "voc_index"]}},
+            "interval_s": {"type": "integer", "minimum": 10, "maximum": 3600, "default": 60},
+            "temperature_offset_c": {"type": "number", "minimum": -10, "maximum": 10, "default": 0}
+          }
+        },
+        "eink": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "page": {"enum": ["normal", "debug", "pairing", "error"], "default": "normal"},
+            "refresh_s": {"type": "integer", "minimum": 60, "maximum": 86400, "default": 300}
+          }
+        },
+        "camera": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "resolution": {"enum": ["480p", "720p"], "default": "720p"},
+            "motion": {"type": "boolean", "default": true},
+            "motion_sensitivity": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50},
+            "ignore_zones": {"type": "array", "items": {
+              "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}},
+            "pre_roll_s": {"type": "integer", "minimum": 0, "maximum": 10, "default": 3}
+          }
+        },
+        "lora_gateway": {
+          "type": "object", "additionalProperties": false,
+          "properties": {"enabled": {"type": "boolean"}}
+        }
+      }
+    }
+  }
+}

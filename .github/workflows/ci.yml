@@ -1,0 +1,241 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Versione principale del backend. La CI prova anche la riserva 3.14.
+  PYTHON_VERSION: "3.15"
+  NODE_VERSION: "22"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  stile:
+    name: Stile (ruff, shellcheck, Caddyfile, compose)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          allow-prereleases: true
+      - run: pip install "ruff>=0.14"
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format
+        run: ruff format --check .
+      - name: shellcheck
+        run: |
+          shellcheck -x scripts/*.sh scripts/smoke/*.sh mqtt/*.sh cloudflared/*.sh \
+            simulators/sim_camera/*.sh web/build-frontend.sh
+      - name: Caddyfile
+        run: |
+          docker run --rm -v "$PWD/web/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: compose
+        run: |
+          cp .env.example .env
+          sh scripts/gen-secrets.sh --dev
+          docker compose -f compose.yaml config --quiet
+          docker compose -f compose.yaml -f compose.dev.yaml --profile hostd --profile nodi config --quiet
+
+  tipi:
+    name: Tipi del backend (mypy)
+    runs-on: ubuntu-24.04
+    if: hashFiles('backend/pyproject.toml') != ''
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          allow-prereleases: true
+          cache: pip
+      - run: pip install -e ./shared -e "./backend[test]" "mypy>=1.18"
+      - run: mypy backend/src
+
+  backend:
+    name: Backend, Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    if: hashFiles('backend/pyproject.toml') != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.15", "3.14"]
+    env:
+      LUMA_TEST_MQTT_HOST: 127.0.0.1
+    steps:
+      - name: broker per i test marcati mqtt
+        run: |
+          docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2.1.4-alpine \
+            mosquitto -c /mosquitto-no-auth.conf
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+          cache: pip
+      - run: pip install -e ./shared -e "./backend[test]"
+      - name: pytest
+        working-directory: backend
+        run: python -m pytest -q
+
+  contratto:
+    name: Contratto OpenAPI
+    runs-on: ubuntu-24.04
+    if: hashFiles('backend/src/luma/api/export_openapi.py') != ''
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          allow-prereleases: true
+          cache: pip
+      - run: pip install -e ./shared -e ./backend
+      - name: rigenera e confronta contracts/openapi.json
+        run: python -m luma.api.export_openapi --check
+
+  nodi:
+    name: Codice condiviso, nodi e simulatori, Python 3.13
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: shared
+        if: hashFiles('shared/pyproject.toml') != ''
+        run: |
+          pip install -e "./shared[test,jsonschema]"
+          python -m pytest -q shared
+      - name: nodes
+        if: hashFiles('nodes/pyproject.toml') != ''
+        run: |
+          pip install -e "./nodes[test]"
+          python -m pytest -q nodes
+      - name: simulatori
+        run: |
+          for d in simulators/*/; do
+            [ -f "$d/pyproject.toml" ] || continue
+            echo "::group::$d"
+            pip install -e "$d[test]"
+            (cd "$d" && python -m pytest -q -p no:cacheprovider)
+            echo "::endgroup::"
+          done
+      - name: host
+        if: hashFiles('host/hostd/pyproject.toml') != ''
+        run: |
+          pip install -e "./host/hostd[test]"
+          python -m pytest -q host/hostd
+
+  frontend:
+    name: Frontend (check, vitest, build)
+    runs-on: ubuntu-24.04
+    if: hashFiles('frontend/package-lock.json') != ''
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check --if-present
+      - run: npm test --if-present
+      - run: npm run build
+      - uses: actions/upload-artifact@v5
+        with:
+          name: frontend-dist
+          path: frontend/apps/*/dist
+          if-no-files-found: ignore
+          retention-days: 7
+
+  playwright:
+    name: Interfaccia e fluidità (Playwright)
+    runs-on: ubuntu-24.04
+    needs: frontend
+    if: hashFiles('frontend/package-lock.json') != ''
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: prove dell'interfaccia
+        run: npm run test:e2e --workspaces --if-present
+      - name: prove di fluidità (CPU rallentata 6 volte)
+        run: npm run test:perf --workspaces --if-present
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: playwright
+          path: |
+            frontend/apps/*/playwright-report
+            frontend/apps/*/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  segreti:
+    name: Segreti (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: gitleaks su tutta la storia
+        run: sh scripts/check-secrets.sh --all
+
+  immagini:
+    name: Immagini ARM64
+    runs-on: ubuntu-24.04-arm
+    needs: [stile]
+    steps:
+      - uses: actions/checkout@v5
+      - name: segreti di prova (mai salvati)
+        run: |
+          cp .env.example .env
+          sh scripts/gen-secrets.sh --dev
+      - name: build
+        env:
+          LUMA_VERSION: ci
+        run: |
+          profiles=""
+          [ -f simulators/sim_hostd/Dockerfile ] && profiles="$profiles --profile hostd"
+          [ -f simulators/sim_node/Dockerfile ] && profiles="$profiles --profile nodi"
+          services="web mqtt media cloudflared sim-wled sim-camera"
+          [ -f backend/Dockerfile ] && services="backend $services"
+          # shellcheck disable=SC2086
+          docker compose -f compose.yaml -f compose.dev.yaml $profiles build $services
+      - name: prova dello stack
+        if: hashFiles('backend/Dockerfile') != ''
+        env:
+          LUMA_VERSION: ci
+          LUMA_KIOSK_PORT: "18081"
+          LUMA_HTTP_PORT: "18080"
+          LUMA_MQTT_PORT: "11883"
+          LUMA_WEBRTC_PORT: "18555"
+        run: |
+          docker compose -p luma -f compose.yaml -f compose.dev.yaml up -d --wait --wait-timeout 180
+          sh scripts/test-infra.sh
+      - name: registri
+        if: failure()
+        run: docker compose -p luma -f compose.yaml -f compose.dev.yaml logs --tail=200

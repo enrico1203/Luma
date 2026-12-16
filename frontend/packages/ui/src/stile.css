@@ -1,0 +1,106 @@
+/* Base comune dei frontend LUMA: font locali, token e regole di partenza.
+   I colori arrivano solo dai token generati da docs/design/token.json. */
+@import './generati/token.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-800.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-700.css';
+@import '@fontsource/aboreto/latin-400.css';
+
+:root {
+  --luma-font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --luma-font-marchio: 'Aboreto', serif;
+  --luma-raggio-scheda: 24px;
+  --luma-pad-scheda: 20px;
+  --luma-gap: 16px;
+  --luma-tocco: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--luma-bg);
+  color: var(--luma-text);
+  font-family: var(--luma-font);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--luma-accent);
+  outline-offset: 2px;
+}
+
+img {
+  display: block;
+  -webkit-user-drag: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* Tipografia di riferimento delle specifiche. */
+.luma-titolo {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 43px;
+  letter-spacing: -0.01em;
+}
+
+.luma-sottotitolo {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 19px;
+  color: var(--luma-alpha-text-70);
+}
+
+.luma-etichetta {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--luma-alpha-text-70);
+}
+
+.luma-sezione {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 19px;
+}
+
+.luma-nascosto-a11y {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

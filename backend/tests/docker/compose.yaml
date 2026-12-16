@@ -1,0 +1,45 @@
+# Test del backend con un Mosquitto vero. Dalla radice della repository:
+#   LUMA_TEST_MQTT_PASSWORD=$(openssl rand -hex 16) PYTHON_VERSION=3.15 \
+#     docker compose -p luma-backend -f backend/tests/docker/compose.yaml up --build \
+#     --abort-on-container-exit --exit-code-from tests
+# La password è generata a ogni esecuzione e non va salvata.
+services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    environment:
+      LUMA_TEST_MQTT_PASSWORD: ${LUMA_TEST_MQTT_PASSWORD:?imposta LUMA_TEST_MQTT_PASSWORD}
+    command:
+      - sh
+      - -c
+      - >-
+        mosquitto_ctrl dynsec init /mosquitto/data/dynamic-security.json backend "$$LUMA_TEST_MQTT_PASSWORD" >/dev/null &&
+        chown mosquitto:mosquitto /mosquitto/data/dynamic-security.json &&
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    tmpfs:
+      - /mosquitto/data:uid=1883,gid=1883
+    ports:
+      - "21884:1883"
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -u backend -P \"$$LUMA_TEST_MQTT_PASSWORD\" -t '$$CONTROL/dynamic-security/v1/response' -W 1 -E"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  tests:
+    build:
+      context: ../../..
+      dockerfile: backend/Dockerfile
+      target: test
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.15}
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    environment:
+      LUMA_TEST_MQTT_HOST: mqtt
+      LUMA_TEST_MQTT_PORT: "1883"
+      LUMA_TEST_MQTT_USERNAME: backend
+      LUMA_TEST_MQTT_PASSWORD: ${LUMA_TEST_MQTT_PASSWORD}
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "${PYTEST_ARGS:-tests}"]

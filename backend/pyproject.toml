@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luma-backend"
+version = "0.1.0"
+description = "Backend dell'hub LUMA: API, WebSocket, nodi, storico"
+requires-python = ">=3.14"
+license = "Apache-2.0"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+    "uvloop>=0.21",
+    "httptools>=0.6",
+    "websockets>=15",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.11",
+    "sqlalchemy[asyncio]>=2.0.40",
+    "alembic>=1.16",
+    "aiosqlite>=0.21",
+    "aiomqtt>=2.4",
+    "httpx>=0.28",
+    "apscheduler>=3.11,<4",
+    "argon2-cffi>=25.1",
+    "pyjwt>=2.10",
+    "cryptography>=45",
+    "structlog>=25.4",
+    "tzdata>=2025.2",
+    # shared/luma_proto, installato dal percorso ../shared (vedi Dockerfile e README)
+    "luma-proto",
+]
+
+[project.optional-dependencies]
+# shared/luma_proto si installa a parte dal percorso ../shared/luma_proto
+# (vedi Dockerfile): il backend non decodifica LoRa e non lo importa.
+test = [
+    "pytest>=8.4",
+    "jsonschema>=4.23",
+]
+
+[project.scripts]
+luma-backend = "luma.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"luma.storage" = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "mqtt: richiede un broker Mosquitto reale (LUMA_TEST_MQTT_HOST)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:apscheduler.*",
+]

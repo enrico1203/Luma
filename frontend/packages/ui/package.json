@@ -1,0 +1,28 @@
+{
+  "name": "@luma/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "svelte": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./stile.css": "./src/stile.css",
+    "./token.css": "./src/generati/token.css"
+  },
+  "scripts": {
+    "genera": "node scripts/genera-token.mjs && node scripts/genera-icone.mjs",
+    "test": "node scripts/genera-token.mjs --verifica && node scripts/genera-icone.mjs --verifica"
+  },
+  "dependencies": {
+    "@fontsource/aboreto": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@luma/motion": "*"
+  },
+  "peerDependencies": {
+    "svelte": "^5.40.0"
+  }
+}

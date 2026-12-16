@@ -1,0 +1,7 @@
+node_modules/
+.vite/
+apps/*/dist/
+apps/*/test-results/
+apps/*/playwright-report/
+apps/kiosk/src/assets/generati/
+*.tsbuildinfo

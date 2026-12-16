@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="it" data-tema="scuro">
+<head>
+<meta charset="utf-8">
+<title>LUMA</title>
+<link rel="stylesheet" href="token.css">
+<style>
+  /* Pagina locale mostrata finché l'interfaccia non risponde. Sfondo scuro e
+     neutro: di notte il display non deve accendere la stanza. */
+  html, body { margin: 0; height: 100%; background: var(--luma-bg); color: var(--luma-alpha-text-40);
+    font-family: system-ui, sans-serif; cursor: none; overflow: hidden; user-select: none; }
+  p { position: absolute; left: 0; right: 0; bottom: 32px; margin: 0; text-align: center; font-size: 16px; opacity: 0; transition: opacity 0.6s; }
+  .lento p { opacity: 1; }
+</style>
+</head>
+<body>
+<p>LUMA si sta avviando</p>
+<script>
+  // Riprova finché il server locale risponde, poi apre l'interfaccia.
+  const url = new URLSearchParams(location.search).get('url') || 'http://127.0.0.1:8081/';
+  let tentativi = 0;
+  async function prova() {
+    tentativi++;
+    if (tentativi === 5) document.documentElement.classList.add('lento');
+    try {
+      await fetch(url, { mode: 'no-cors', cache: 'no-store' });
+      location.replace(url);
+      return;
+    } catch (e) { /* non ancora pronto */ }
+    setTimeout(prova, tentativi < 30 ? 1000 : 3000);
+  }
+  prova();
+</script>
+</body>
+</html>

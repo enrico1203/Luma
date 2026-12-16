@@ -1,0 +1,17 @@
+export { default as Icon } from './componenti/Icon.svelte';
+export type { NomeIcona } from './componenti/Icon.svelte';
+export { default as Scheda } from './componenti/Scheda.svelte';
+export { default as Interruttore } from './componenti/Interruttore.svelte';
+export { default as Cursore } from './componenti/Cursore.svelte';
+export { default as BarraLaterale } from './componenti/BarraLaterale.svelte';
+export type { VoceBarra } from './componenti/BarraLaterale.svelte';
+export { default as Pulsante } from './componenti/Pulsante.svelte';
+export { default as Chip } from './componenti/Chip.svelte';
+export { default as Tastiera } from './componenti/Tastiera.svelte';
+export { default as SelettorePassi } from './componenti/SelettorePassi.svelte';
+export { default as SelettoreSegmenti } from './componenti/SelettoreSegmenti.svelte';
+export type { Segmento } from './componenti/SelettoreSegmenti.svelte';
+export { default as Passi } from './componenti/Passi.svelte';
+export { default as Campo } from './componenti/Campo.svelte';
+export { default as Foglio } from './componenti/Foglio.svelte';
+export { icone } from './generati/icone';

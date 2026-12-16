@@ -1,0 +1,210 @@
+"""Backup cifrato scaricabile e ripristino.
+
+Formato del file:
+
+    LUMABK1\\n
+    <intestazione JSON>\\n          kdf scrypt, sale, data, versione
+    <nonce 12 byte><AES-256-GCM>   dati: tar.gz con luma.db e manifest.json
+
+L'intestazione è anche dato autenticato. La chiave si ricava dalla frase scelta
+dall'utente. Il backup contiene il database (copiato con l'API di backup di
+SQLite) e la chiave principale dell'hub, così il ripristino su un hub nuovo
+può ricifrare i segreti dei connettori e le chiavi radio con la chiave locale.
+
+Il ripristino prepara i file in <data_dir>/restore/ e li applica al riavvio
+del backend, prima di aprire il database.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import os
+import shutil
+import sqlite3
+import tarfile
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import structlog
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+
+from luma.errors import LumaError
+from luma.storage.crypto import KeyRing
+
+log = structlog.get_logger(__name__)
+
+MAGIC = b"LUMABK1\n"
+SCRYPT_N = 2**15
+SCRYPT_R = 8
+SCRYPT_P = 1
+MIN_PASSPHRASE = 8
+MAX_BACKUP_BYTES = 512 * 1024 * 1024
+
+
+def _derive(passphrase: str, salt: bytes, n: int, r: int, p: int) -> bytes:
+    return Scrypt(salt=salt, length=32, n=n, r=r, p=p).derive(passphrase.encode())
+
+
+def _check_passphrase(passphrase: str) -> None:
+    if len(passphrase) < MIN_PASSPHRASE:
+        raise LumaError("validation_error", "La frase di cifratura deve avere almeno 8 caratteri",
+                        details={"field": "passphrase"})
+
+
+def snapshot_db(db_path: Path, dest: Path) -> None:
+    src = sqlite3.connect(str(db_path))
+    try:
+        dst = sqlite3.connect(str(dest))
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+
+
+def create_backup(db_path: Path, keys: KeyRing, passphrase: str, version: str) -> bytes:
+    _check_passphrase(passphrase)
+    created = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    with tempfile.TemporaryDirectory() as tmp:
+        snap = Path(tmp) / "luma.db"
+        snapshot_db(db_path, snap)
+        manifest = {
+            "format": 1,
+            "created_at": created,
+            "version": version,
+            "master_key_b64": base64.b64encode(keys.master).decode(),
+        }
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+            tar.add(snap, arcname="luma.db")
+            data = json.dumps(manifest).encode()
+            info = tarfile.TarInfo("manifest.json")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        payload = buf.getvalue()
+    salt = os.urandom(16)
+    header = json.dumps(
+        {"v": 1, "kdf": "scrypt", "n": SCRYPT_N, "r": SCRYPT_R, "p": SCRYPT_P,
+         "salt": base64.b64encode(salt).decode(), "created_at": created, "version": version},
+        separators=(",", ":"),
+    ).encode()
+    key = _derive(passphrase, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P)
+    nonce = os.urandom(12)
+    return MAGIC + header + b"\n" + nonce + AESGCM(key).encrypt(nonce, payload, header)
+
+
+def _parse(blob: bytes, passphrase: str) -> tuple[dict[str, Any], bytes]:
+    if len(blob) > MAX_BACKUP_BYTES or not blob.startswith(MAGIC):
+        raise LumaError("backup_invalid")
+    rest = blob[len(MAGIC):]
+    nl = rest.find(b"\n")
+    if nl <= 0 or nl > 4096:
+        raise LumaError("backup_invalid")
+    header_raw = rest[:nl]
+    try:
+        header = json.loads(header_raw)
+        salt = base64.b64decode(header["salt"])
+        n, r, p = int(header["n"]), int(header["r"]), int(header["p"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise LumaError("backup_invalid") from exc
+    if header.get("kdf") != "scrypt" or not (2**10 <= n <= 2**20) or r > 16 or p > 4:
+        raise LumaError("backup_invalid")
+    body = rest[nl + 1:]
+    if len(body) < 12 + 16:
+        raise LumaError("backup_invalid")
+    key = _derive(passphrase, salt, n, r, p)
+    try:
+        payload = AESGCM(key).decrypt(body[:12], body[12:], header_raw)
+    except InvalidTag as exc:
+        raise LumaError("backup_passphrase_wrong") from exc
+    return header, payload
+
+
+def _reencrypt(db_file: Path, old: KeyRing, new: KeyRing) -> None:
+    """Ricifra con la chiave di questo hub i dati cifrati con quella del backup."""
+    if old.master == new.master:
+        return
+    con = sqlite3.connect(str(db_file))
+    try:
+        cur = con.cursor()
+        for cid, blob in cur.execute("SELECT id, secrets_enc FROM connectors WHERE secrets_enc IS NOT NULL").fetchall():
+            aad = f"connector:{cid}".encode()
+            cur.execute("UPDATE connectors SET secrets_enc=? WHERE id=?",
+                        (new.box.encrypt(old.box.decrypt(blob, aad), aad), cid))
+        for nid, blob in cur.execute("SELECT id, lora_key_enc FROM nodes WHERE lora_key_enc IS NOT NULL").fetchall():
+            aad = nid.encode()
+            cur.execute("UPDATE nodes SET lora_key_enc=? WHERE id=?",
+                        (new.box.encrypt(old.box.decrypt(blob, aad), aad), nid))
+        # credenziali di abbinamento in sospeso e sessioni non servono più
+        cur.execute("UPDATE enrollment_claims SET credentials_enc=NULL, status='expired'")
+        cur.execute("UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP, revoked_reason='restore' WHERE revoked_at IS NULL")
+        con.commit()
+    finally:
+        con.close()
+
+
+def stage_restore(blob: bytes, passphrase: str, keys: KeyRing, data_dir: Path) -> dict[str, Any]:
+    header, payload = _parse(blob, passphrase)
+    staging = data_dir / "restore"
+    tmpdir = Path(tempfile.mkdtemp(dir=data_dir, prefix=".restore-"))
+    try:
+        try:
+            with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as tar:
+                names = {m.name: m for m in tar.getmembers()}
+                if set(names) != {"luma.db", "manifest.json"} or not all(m.isfile() for m in names.values()):
+                    raise LumaError("backup_invalid")
+                manifest = json.loads(tar.extractfile(names["manifest.json"]).read())  # type: ignore[union-attr]
+                with open(tmpdir / "luma.db", "wb") as fh:
+                    shutil.copyfileobj(tar.extractfile(names["luma.db"]), fh)  # type: ignore[arg-type]
+        except (tarfile.TarError, ValueError, OSError) as exc:
+            raise LumaError("backup_invalid") from exc
+        db_file = tmpdir / "luma.db"
+        con = sqlite3.connect(str(db_file))
+        try:
+            ok = con.execute("PRAGMA integrity_check").fetchone()
+            tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        except sqlite3.DatabaseError as exc:
+            raise LumaError("backup_invalid") from exc
+        finally:
+            con.close()
+        if not ok or ok[0] != "ok" or not {"users", "alembic_version"} <= tables:
+            raise LumaError("backup_invalid")
+        try:
+            old_keys = KeyRing(base64.b64decode(manifest["master_key_b64"]))
+            _reencrypt(db_file, old_keys, keys)
+        except (KeyError, ValueError, InvalidTag, sqlite3.DatabaseError) as exc:
+            raise LumaError("backup_invalid") from exc
+        if staging.exists():
+            shutil.rmtree(staging)
+        tmpdir.rename(staging)
+    finally:
+        if tmpdir.exists():
+            shutil.rmtree(tmpdir, ignore_errors=True)
+    log.warning("restore_staged", created_at=header.get("created_at"))
+    return {"created_at": header.get("created_at"), "version": header.get("version")}
+
+
+def apply_staged_restore(db_path: Path | None, data_dir: Path) -> bool:
+    """All'avvio, prima di aprire il database: sostituisce il database con quello ripristinato."""
+    staged = data_dir / "restore" / "luma.db"
+    if db_path is None or not staged.exists():
+        return False
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("-wal", "-shm"):
+        try:
+            Path(str(db_path) + suffix).unlink()
+        except FileNotFoundError:
+            pass
+    if db_path.exists():
+        db_path.replace(db_path.with_name(db_path.name + ".before-restore"))
+    shutil.move(str(staged), str(db_path))
+    shutil.rmtree(data_dir / "restore", ignore_errors=True)
+    log.warning("restore_applied", path=str(db_path))
+    return True

@@ -1,0 +1,525 @@
+{
+ "_nota": "Elenco provvisorio ricostruito dagli effetti di WLED 0.15 (FX.h). Va confrontato con GET /json/effects dell'ESP32 reale. Gli ID 53, 114 e 118-127 sono omessi perché non verificati o solo 2D; dal 128 sono effetti audio-reattivi.",
+ "effects": [
+  {
+   "id": 0,
+   "name": "Solid"
+  },
+  {
+   "id": 1,
+   "name": "Blink"
+  },
+  {
+   "id": 2,
+   "name": "Breathe"
+  },
+  {
+   "id": 3,
+   "name": "Wipe"
+  },
+  {
+   "id": 4,
+   "name": "Wipe Random"
+  },
+  {
+   "id": 5,
+   "name": "Random Colors"
+  },
+  {
+   "id": 6,
+   "name": "Sweep"
+  },
+  {
+   "id": 7,
+   "name": "Dynamic"
+  },
+  {
+   "id": 8,
+   "name": "Colorloop"
+  },
+  {
+   "id": 9,
+   "name": "Rainbow"
+  },
+  {
+   "id": 10,
+   "name": "Scan"
+  },
+  {
+   "id": 11,
+   "name": "Scan Dual"
+  },
+  {
+   "id": 12,
+   "name": "Fade"
+  },
+  {
+   "id": 13,
+   "name": "Theater"
+  },
+  {
+   "id": 14,
+   "name": "Theater Rainbow"
+  },
+  {
+   "id": 15,
+   "name": "Running"
+  },
+  {
+   "id": 16,
+   "name": "Saw"
+  },
+  {
+   "id": 17,
+   "name": "Twinkle"
+  },
+  {
+   "id": 18,
+   "name": "Dissolve"
+  },
+  {
+   "id": 19,
+   "name": "Dissolve Rnd"
+  },
+  {
+   "id": 20,
+   "name": "Sparkle"
+  },
+  {
+   "id": 21,
+   "name": "Sparkle Dark"
+  },
+  {
+   "id": 22,
+   "name": "Sparkle+"
+  },
+  {
+   "id": 23,
+   "name": "Strobe"
+  },
+  {
+   "id": 24,
+   "name": "Strobe Rainbow"
+  },
+  {
+   "id": 25,
+   "name": "Strobe Mega"
+  },
+  {
+   "id": 26,
+   "name": "Blink Rainbow"
+  },
+  {
+   "id": 27,
+   "name": "Android"
+  },
+  {
+   "id": 28,
+   "name": "Chase"
+  },
+  {
+   "id": 29,
+   "name": "Chase Random"
+  },
+  {
+   "id": 30,
+   "name": "Chase Rainbow"
+  },
+  {
+   "id": 31,
+   "name": "Chase Flash"
+  },
+  {
+   "id": 32,
+   "name": "Chase Flash Rnd"
+  },
+  {
+   "id": 33,
+   "name": "Rainbow Runner"
+  },
+  {
+   "id": 34,
+   "name": "Colorful"
+  },
+  {
+   "id": 35,
+   "name": "Traffic Light"
+  },
+  {
+   "id": 36,
+   "name": "Sweep Random"
+  },
+  {
+   "id": 37,
+   "name": "Chase 2"
+  },
+  {
+   "id": 38,
+   "name": "Aurora"
+  },
+  {
+   "id": 39,
+   "name": "Stream"
+  },
+  {
+   "id": 40,
+   "name": "Scanner"
+  },
+  {
+   "id": 41,
+   "name": "Lighthouse"
+  },
+  {
+   "id": 42,
+   "name": "Fireworks"
+  },
+  {
+   "id": 43,
+   "name": "Rain"
+  },
+  {
+   "id": 44,
+   "name": "Tetrix"
+  },
+  {
+   "id": 45,
+   "name": "Fire Flicker"
+  },
+  {
+   "id": 46,
+   "name": "Gradient"
+  },
+  {
+   "id": 47,
+   "name": "Loading"
+  },
+  {
+   "id": 48,
+   "name": "Rolling Balls"
+  },
+  {
+   "id": 49,
+   "name": "Fairy"
+  },
+  {
+   "id": 50,
+   "name": "Two Dots"
+  },
+  {
+   "id": 51,
+   "name": "Fairytwinkle"
+  },
+  {
+   "id": 52,
+   "name": "Running Dual"
+  },
+  {
+   "id": 54,
+   "name": "Chase 3"
+  },
+  {
+   "id": 55,
+   "name": "Tri Wipe"
+  },
+  {
+   "id": 56,
+   "name": "Tri Fade"
+  },
+  {
+   "id": 57,
+   "name": "Lightning"
+  },
+  {
+   "id": 58,
+   "name": "ICU"
+  },
+  {
+   "id": 59,
+   "name": "Multi Comet"
+  },
+  {
+   "id": 60,
+   "name": "Scanner Dual"
+  },
+  {
+   "id": 61,
+   "name": "Stream 2"
+  },
+  {
+   "id": 62,
+   "name": "Oscillate"
+  },
+  {
+   "id": 63,
+   "name": "Pride 2015"
+  },
+  {
+   "id": 64,
+   "name": "Juggle"
+  },
+  {
+   "id": 65,
+   "name": "Palette"
+  },
+  {
+   "id": 66,
+   "name": "Fire 2012"
+  },
+  {
+   "id": 67,
+   "name": "Colorwaves"
+  },
+  {
+   "id": 68,
+   "name": "Bpm"
+  },
+  {
+   "id": 69,
+   "name": "Fill Noise"
+  },
+  {
+   "id": 70,
+   "name": "Noise 1"
+  },
+  {
+   "id": 71,
+   "name": "Noise 2"
+  },
+  {
+   "id": 72,
+   "name": "Noise 3"
+  },
+  {
+   "id": 73,
+   "name": "Noise 4"
+  },
+  {
+   "id": 74,
+   "name": "Colortwinkles"
+  },
+  {
+   "id": 75,
+   "name": "Lake"
+  },
+  {
+   "id": 76,
+   "name": "Meteor"
+  },
+  {
+   "id": 77,
+   "name": "Meteor Smooth"
+  },
+  {
+   "id": 78,
+   "name": "Railway"
+  },
+  {
+   "id": 79,
+   "name": "Ripple"
+  },
+  {
+   "id": 80,
+   "name": "Twinklefox"
+  },
+  {
+   "id": 81,
+   "name": "Twinklecat"
+  },
+  {
+   "id": 82,
+   "name": "Halloween Eyes"
+  },
+  {
+   "id": 83,
+   "name": "Solid Pattern"
+  },
+  {
+   "id": 84,
+   "name": "Solid Pattern Tri"
+  },
+  {
+   "id": 85,
+   "name": "Spots"
+  },
+  {
+   "id": 86,
+   "name": "Spots Fade"
+  },
+  {
+   "id": 87,
+   "name": "Glitter"
+  },
+  {
+   "id": 88,
+   "name": "Candle"
+  },
+  {
+   "id": 89,
+   "name": "Fireworks Starburst"
+  },
+  {
+   "id": 90,
+   "name": "Fireworks 1D"
+  },
+  {
+   "id": 91,
+   "name": "Bouncing Balls"
+  },
+  {
+   "id": 92,
+   "name": "Sinelon"
+  },
+  {
+   "id": 93,
+   "name": "Sinelon Dual"
+  },
+  {
+   "id": 94,
+   "name": "Sinelon Rainbow"
+  },
+  {
+   "id": 95,
+   "name": "Popcorn"
+  },
+  {
+   "id": 96,
+   "name": "Drip"
+  },
+  {
+   "id": 97,
+   "name": "Plasma"
+  },
+  {
+   "id": 98,
+   "name": "Percent"
+  },
+  {
+   "id": 99,
+   "name": "Ripple Rainbow"
+  },
+  {
+   "id": 100,
+   "name": "Heartbeat"
+  },
+  {
+   "id": 101,
+   "name": "Pacifica"
+  },
+  {
+   "id": 102,
+   "name": "Candle Multi"
+  },
+  {
+   "id": 103,
+   "name": "Solid Glitter"
+  },
+  {
+   "id": 104,
+   "name": "Sunrise"
+  },
+  {
+   "id": 105,
+   "name": "Phased"
+  },
+  {
+   "id": 106,
+   "name": "Twinkleup"
+  },
+  {
+   "id": 107,
+   "name": "Noise Pal"
+  },
+  {
+   "id": 108,
+   "name": "Sine"
+  },
+  {
+   "id": 109,
+   "name": "Phased Noise"
+  },
+  {
+   "id": 110,
+   "name": "Flow"
+  },
+  {
+   "id": 111,
+   "name": "Chunchun"
+  },
+  {
+   "id": 112,
+   "name": "Dancing Shadows"
+  },
+  {
+   "id": 113,
+   "name": "Washing Machine"
+  },
+  {
+   "id": 115,
+   "name": "Blends"
+  },
+  {
+   "id": 116,
+   "name": "TV Simulator"
+  },
+  {
+   "id": 117,
+   "name": "Dynamic Smooth"
+  },
+  {
+   "id": 128,
+   "name": "Pixels"
+  },
+  {
+   "id": 129,
+   "name": "Pixelwave"
+  },
+  {
+   "id": 130,
+   "name": "Juggles"
+  },
+  {
+   "id": 131,
+   "name": "Matripix"
+  },
+  {
+   "id": 132,
+   "name": "Gravimeter"
+  },
+  {
+   "id": 133,
+   "name": "Plasmoid"
+  },
+  {
+   "id": 134,
+   "name": "Puddles"
+  },
+  {
+   "id": 135,
+   "name": "Midnoise"
+  },
+  {
+   "id": 136,
+   "name": "Noisemeter"
+  },
+  {
+   "id": 137,
+   "name": "Freqwave"
+  },
+  {
+   "id": 138,
+   "name": "Freqmatrix"
+  },
+  {
+   "id": 139,
+   "name": "GEQ"
+  },
+  {
+   "id": 140,
+   "name": "Waterfall"
+  },
+  {
+   "id": 141,
+   "name": "Freqpixels"
+  }
+ ]
+}
