@@ -20,14 +20,31 @@ from luma.errors import LumaError
 log = structlog.get_logger(__name__)
 
 COMMANDS = (
-    "network_status", "wifi_scan", "wifi_connect", "wifi_forget", "display_brightness", "display_power",
-    "kiosk_restart", "service_restart", "host_info", "update_check", "update_apply", "reboot", "shutdown",
+    "network_status",
+    "wifi_scan",
+    "wifi_connect",
+    "wifi_forget",
+    "display_brightness",
+    "display_power",
+    "kiosk_restart",
+    "service_restart",
+    "host_info",
+    "update_check",
+    "update_apply",
+    "reboot",
+    "shutdown",
 )
 SERVICES = ("backend", "web", "mqtt", "media", "cloudflared")
 
 # tempi massimi per i comandi lenti, in secondi
-SLOW = {"wifi_scan": 30.0, "wifi_connect": 60.0, "update_check": 90.0, "update_apply": 600.0, "kiosk_restart": 30.0,
-        "service_restart": 60.0}
+SLOW = {
+    "wifi_scan": 30.0,
+    "wifi_connect": 60.0,
+    "update_check": 90.0,
+    "update_apply": 600.0,
+    "kiosk_restart": 30.0,
+    "service_restart": 60.0,
+}
 
 # codici di luma-hostd -> codici dell'API
 ERROR_MAP = {

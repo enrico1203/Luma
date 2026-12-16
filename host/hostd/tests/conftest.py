@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Any, Callable, Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 import pytest
 
@@ -21,14 +22,18 @@ class FakeRunner:
         self.rules: list[tuple[tuple[str, ...], Callable[[list[str]], Result] | Result]] = []
         self.programs = set(programs)
 
-    def on(self, *prefix: str, rc: int = 0, out: str = "", err: str = "", fn: Callable[[list[str]], Result] | None = None) -> None:
+    def on(
+        self, *prefix: str, rc: int = 0, out: str = "", err: str = "", fn: Callable[[list[str]], Result] | None = None
+    ) -> None:
         # Le regole aggiunte dopo hanno la precedenza.
         self.rules.insert(0, (tuple(prefix), fn or Result(rc, out, err)))
 
     def which(self, name: str) -> str | None:
         return f"/usr/bin/{name}" if name in self.programs else None
 
-    def run(self, argv: Sequence[str], timeout: float = 30, env: dict[str, str] | None = None, input: str | None = None) -> Result:
+    def run(
+        self, argv: Sequence[str], timeout: float = 30, env: dict[str, str] | None = None, input: str | None = None
+    ) -> Result:
         argv = list(argv)
         assert all(isinstance(a, str) for a in argv)
         self.calls.append(argv)

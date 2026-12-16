@@ -67,9 +67,18 @@ def device_out(d: dict[str, Any]) -> DeviceOut:
 
 
 def command_out(v: CommandView) -> CommandOut:
-    return CommandOut(command_id=v.command_id, status=v.status, target_type=v.target_type, target_id=v.target_id,
-                      name=v.name, value=v.value, detail=v.detail, created_at=v.created_at, updated_at=v.updated_at,
-                      expires_at=v.expires_at)
+    return CommandOut(
+        command_id=v.command_id,
+        status=v.status,
+        target_type=v.target_type,
+        target_id=v.target_id,
+        name=v.name,
+        value=v.value,
+        detail=v.detail,
+        created_at=v.created_at,
+        updated_at=v.updated_at,
+        expires_at=v.expires_at,
+    )
 
 
 @router.get("/capabilities", response_model=list[CapabilityOut], summary="Catalogo delle capacità")
@@ -78,11 +87,17 @@ async def capabilities(_: Principal = Depends(require(P.devices_read))) -> list[
 
 
 @router.get("/devices", response_model=Page[DeviceOut], summary="Dispositivi visibili")
-async def list_devices(room_id: str | None = None, capability: str | None = None,
-                       limit: int = Query(200, ge=1, le=500), cursor: str | None = None,
-                       principal: Principal = Depends(require(P.devices_read)), ctx: AppContext = Depends(get_ctx)):
+async def list_devices(
+    room_id: str | None = None,
+    capability: str | None = None,
+    limit: int = Query(200, ge=1, le=500),
+    cursor: str | None = None,
+    principal: Principal = Depends(require(P.devices_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
     items = [
-        device_out(d.to_dict()) for d in ctx.registry.all()
+        device_out(d.to_dict())
+        for d in ctx.registry.all()
         if principal.can_see_device(d.id)
         and (room_id is None or d.room_id == room_id)
         and (capability is None or capability in d.capabilities)
@@ -91,16 +106,21 @@ async def list_devices(room_id: str | None = None, capability: str | None = None
 
 
 @router.get("/devices/{device_id}", response_model=DeviceOut, summary="Un dispositivo")
-async def get_device(device_id: str, principal: Principal = Depends(require(P.devices_read)),
-                     ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+async def get_device(
+    device_id: str, principal: Principal = Depends(require(P.devices_read)), ctx: AppContext = Depends(get_ctx)
+) -> DeviceOut:
     if not principal.can_see_device(device_id):
         raise LumaError("device_not_found")
     return device_out(ctx.registry.get(device_id).to_dict())
 
 
 @router.patch("/devices/{device_id}", response_model=DeviceOut, summary="Rinomina o sposta in una stanza")
-async def patch_device(device_id: str, body: DevicePatch, principal: Principal = Depends(require(P.devices_manage)),
-                       ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+async def patch_device(
+    device_id: str,
+    body: DevicePatch,
+    principal: Principal = Depends(require(P.devices_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> DeviceOut:
     fields = body.model_dump(exclude_unset=True)
     if fields.get("room_id") and not await ctx.rooms.exists(fields["room_id"]):
         raise LumaError("room_not_found")
@@ -111,30 +131,47 @@ async def patch_device(device_id: str, body: DevicePatch, principal: Principal =
     return device_out(rec.to_dict())
 
 
-@router.post("/devices/{device_id}/commands", response_model=CommandAccepted, status_code=202,
-             summary="Comando a una capacità del dispositivo")
-async def device_command(device_id: str, body: CommandIn, response: Response, idempotency_key: IdempotencyKey = None,
-                         principal: Principal = Depends(require(P.devices_control)),
-                         ctx: AppContext = Depends(get_ctx)) -> CommandAccepted:
+@router.post(
+    "/devices/{device_id}/commands",
+    response_model=CommandAccepted,
+    status_code=202,
+    summary="Comando a una capacità del dispositivo",
+)
+async def device_command(
+    device_id: str,
+    body: CommandIn,
+    response: Response,
+    idempotency_key: IdempotencyKey = None,
+    principal: Principal = Depends(require(P.devices_control)),
+    ctx: AppContext = Depends(get_ctx),
+) -> CommandAccepted:
     view = await ctx.devices.command(principal, device_id, body.capability, body.value, idempotency_key)
     response.headers["Location"] = f"/api/v1/commands/{view.command_id}"
-    await ctx.audit.record(principal, "device.command", device_id, {"capability": body.capability,
-                                                                    "value": body.value,
-                                                                    "command_id": view.command_id})
+    await ctx.audit.record(
+        principal,
+        "device.command",
+        device_id,
+        {"capability": body.capability, "value": body.value, "command_id": view.command_id},
+    )
     return CommandAccepted(command_id=view.command_id, status=view.status)
 
 
 @router.get("/devices/{device_id}/effects", response_model=EffectsOut, summary="Animazioni WLED: nome -> fx")
-async def get_effects(device_id: str, principal: Principal = Depends(require(P.devices_read)),
-                      ctx: AppContext = Depends(get_ctx)) -> EffectsOut:
+async def get_effects(
+    device_id: str, principal: Principal = Depends(require(P.devices_read)), ctx: AppContext = Depends(get_ctx)
+) -> EffectsOut:
     if ctx.wled is None or device_id != ctx.wled.device_id or not principal.can_see_device(device_id):
         raise LumaError("device_not_found")
     return EffectsOut(effects=ctx.wled.effects)
 
 
 @router.put("/devices/{device_id}/effects", response_model=EffectsOut, summary="Cambia la mappa delle animazioni WLED")
-async def put_effects(device_id: str, body: EffectsIn, principal: Principal = Depends(require(P.devices_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> EffectsOut:
+async def put_effects(
+    device_id: str,
+    body: EffectsIn,
+    principal: Principal = Depends(require(P.devices_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> EffectsOut:
     if ctx.wled is None or device_id != ctx.wled.device_id:
         raise LumaError("device_not_found")
     if not body.effects or any(not 0 <= v <= 255 or not k.strip() for k, v in body.effects.items()):
@@ -145,8 +182,12 @@ async def put_effects(device_id: str, body: EffectsIn, principal: Principal = De
 
 
 @router.get("/commands", response_model=Page[CommandOut], summary="Comandi recenti")
-async def list_commands(limit: int = Query(50, ge=1, le=500), cursor: str | None = None,
-                        principal: Principal = Depends(require(P.devices_control)), ctx: AppContext = Depends(get_ctx)):
+async def list_commands(
+    limit: int = Query(50, ge=1, le=500),
+    cursor: str | None = None,
+    principal: Principal = Depends(require(P.devices_control)),
+    ctx: AppContext = Depends(get_ctx),
+):
     offset, limit = page_window(limit, cursor)
     mine_only = not principal.has(P.audit_read)
     rows = await ctx.commands.list(limit=limit + 1, offset=offset, user_id=principal.user_id if mine_only else None)
@@ -154,8 +195,9 @@ async def list_commands(limit: int = Query(50, ge=1, le=500), cursor: str | None
 
 
 @router.get("/commands/{command_id}", response_model=CommandOut, summary="Esito di un comando")
-async def get_command(command_id: str, principal: Principal = Depends(require(P.devices_read)),
-                      ctx: AppContext = Depends(get_ctx)) -> CommandOut:
+async def get_command(
+    command_id: str, principal: Principal = Depends(require(P.devices_read)), ctx: AppContext = Depends(get_ctx)
+) -> CommandOut:
     row = await ctx.commands.get_row(command_id)
     if row is None or (row.user_id != principal.user_id and not principal.has(P.audit_read)):
         raise LumaError("command_not_found")

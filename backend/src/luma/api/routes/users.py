@@ -81,16 +81,22 @@ def _self_principal(principal: Principal) -> None:
 
 
 @router.get("/users", response_model=Page[UserOut], summary="Elenco degli account")
-async def list_users(limit: int = Query(100, ge=1, le=500), cursor: str | None = None,
-                     _: Principal = Depends(require(P.users_manage)), ctx: AppContext = Depends(get_ctx)):
+async def list_users(
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.users_manage)),
+    ctx: AppContext = Depends(get_ctx),
+):
     return paginate([user_out(u) for u in await ctx.auth.list_users()], limit, cursor)
 
 
 @router.post("/users", response_model=UserOut, status_code=201, summary="Crea un account")
-async def create_user(body: UserCreate, principal: Principal = Depends(require(P.users_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> UserOut:
-    user = await ctx.auth.create_user(body.username, body.password, Role(body.role), body.display_name,
-                                      body.allowed_device_ids)
+async def create_user(
+    body: UserCreate, principal: Principal = Depends(require(P.users_manage)), ctx: AppContext = Depends(get_ctx)
+) -> UserOut:
+    user = await ctx.auth.create_user(
+        body.username, body.password, Role(body.role), body.display_name, body.allowed_device_ids
+    )
     await ctx.audit.record(principal, "user.create", user.id, {"username": user.username, "role": user.role})
     return user_out(user)
 
@@ -102,15 +108,17 @@ async def get_me(principal: Principal = Depends(current_principal), ctx: AppCont
 
 
 @router.patch("/users/me", response_model=UserOut, summary="Modifica il mio nome")
-async def patch_me(body: MePatch, principal: Principal = Depends(require(P.self_manage)),
-                   ctx: AppContext = Depends(get_ctx)) -> UserOut:
+async def patch_me(
+    body: MePatch, principal: Principal = Depends(require(P.self_manage)), ctx: AppContext = Depends(get_ctx)
+) -> UserOut:
     _self_principal(principal)
     return user_out(await ctx.auth.update_user(principal.user_id, display_name=body.display_name))
 
 
 @router.post("/users/me/password", status_code=204, summary="Cambia la mia password (revoca le altre sessioni)")
-async def change_password(body: PasswordChange, principal: Principal = Depends(require(P.self_manage)),
-                          ctx: AppContext = Depends(get_ctx)) -> Response:
+async def change_password(
+    body: PasswordChange, principal: Principal = Depends(require(P.self_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     _self_principal(principal)
     await ctx.auth.change_own_password(principal.user_id, body.current_password, body.new_password)
     await ctx.audit.record(principal, "user.password", principal.user_id)
@@ -118,26 +126,36 @@ async def change_password(body: PasswordChange, principal: Principal = Depends(r
 
 
 @router.get("/users/{user_id}", response_model=UserOut, summary="Un account")
-async def get_user(user_id: str, _: Principal = Depends(require(P.users_manage)),
-                   ctx: AppContext = Depends(get_ctx)) -> UserOut:
+async def get_user(
+    user_id: str, _: Principal = Depends(require(P.users_manage)), ctx: AppContext = Depends(get_ctx)
+) -> UserOut:
     return user_out(await ctx.auth.get_user(user_id))
 
 
 @router.patch("/users/{user_id}", response_model=UserOut, summary="Modifica ruolo, stato, dispositivi o password")
-async def patch_user(user_id: str, body: UserPatch, principal: Principal = Depends(require(P.users_manage)),
-                     ctx: AppContext = Depends(get_ctx)) -> UserOut:
+async def patch_user(
+    user_id: str,
+    body: UserPatch,
+    principal: Principal = Depends(require(P.users_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> UserOut:
     fields = body.model_dump(exclude_unset=True)
     if "role" in fields and fields["role"] is not None:
         fields["role"] = Role(fields["role"])
     user = await ctx.auth.update_user(user_id, **fields)
-    await ctx.audit.record(principal, "user.update", user_id, {k: v for k, v in body.model_dump(exclude_unset=True).items()
-                                                               if k != "password"})
+    await ctx.audit.record(
+        principal,
+        "user.update",
+        user_id,
+        {k: v for k, v in body.model_dump(exclude_unset=True).items() if k != "password"},
+    )
     return user_out(user)
 
 
 @router.delete("/users/{user_id}", status_code=204, summary="Elimina un account")
-async def delete_user(user_id: str, principal: Principal = Depends(require(P.users_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> Response:
+async def delete_user(
+    user_id: str, principal: Principal = Depends(require(P.users_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     if user_id == principal.user_id:
         raise LumaError("conflict", "Non puoi eliminare il tuo account")
     await ctx.auth.delete_user(user_id)
@@ -149,10 +167,14 @@ async def delete_user(user_id: str, principal: Principal = Depends(require(P.use
 
 
 @router.get("/sessions", response_model=Page[SessionOut], summary="Dispositivi collegati")
-async def list_sessions(user_id: str | None = None, all_users: bool = False,
-                        limit: int = Query(100, ge=1, le=500), cursor: str | None = None,
-                        principal: Principal = Depends(require(P.self_manage)),
-                        ctx: AppContext = Depends(get_ctx)):
+async def list_sessions(
+    user_id: str | None = None,
+    all_users: bool = False,
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    principal: Principal = Depends(require(P.self_manage)),
+    ctx: AppContext = Depends(get_ctx),
+):
     _self_principal(principal)
     target: str | None = principal.user_id
     if all_users or (user_id and user_id != principal.user_id):
@@ -163,8 +185,9 @@ async def list_sessions(user_id: str | None = None, all_users: bool = False,
 
 
 @router.delete("/sessions/{session_id}", status_code=204, summary="Revoca una sessione (scollega il dispositivo)")
-async def revoke_session(session_id: str, principal: Principal = Depends(require(P.self_manage)),
-                         ctx: AppContext = Depends(get_ctx)) -> Response:
+async def revoke_session(
+    session_id: str, principal: Principal = Depends(require(P.self_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     _self_principal(principal)
     session = await ctx.auth.get_session(session_id)
     if session.user_id != principal.user_id:
@@ -179,13 +202,19 @@ async def revoke_session(session_id: str, principal: Principal = Depends(require
 
 
 def _key_out(k) -> ApiKeyOut:  # noqa: ANN001
-    return ApiKeyOut(id=k.id, user_id=k.user_id, name=k.name, prefix=k.prefix, created_at=k.created_at,
-                     last_used_at=k.last_used_at)
+    return ApiKeyOut(
+        id=k.id, user_id=k.user_id, name=k.name, prefix=k.prefix, created_at=k.created_at, last_used_at=k.last_used_at
+    )
 
 
 @router.get("/api-keys", response_model=Page[ApiKeyOut], summary="Le mie chiavi API (tutte, per l'amministratore)")
-async def list_keys(all_users: bool = False, limit: int = Query(100, ge=1, le=500), cursor: str | None = None,
-                    principal: Principal = Depends(require(P.self_manage)), ctx: AppContext = Depends(get_ctx)):
+async def list_keys(
+    all_users: bool = False,
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    principal: Principal = Depends(require(P.self_manage)),
+    ctx: AppContext = Depends(get_ctx),
+):
     _self_principal(principal)
     if all_users:
         principal.require(P.users_manage)
@@ -194,8 +223,9 @@ async def list_keys(all_users: bool = False, limit: int = Query(100, ge=1, le=50
 
 
 @router.post("/api-keys", response_model=ApiKeyCreated, status_code=201, summary="Crea una chiave API per script")
-async def create_key(body: ApiKeyIn, principal: Principal = Depends(require(P.self_manage)),
-                     ctx: AppContext = Depends(get_ctx)) -> ApiKeyCreated:
+async def create_key(
+    body: ApiKeyIn, principal: Principal = Depends(require(P.self_manage)), ctx: AppContext = Depends(get_ctx)
+) -> ApiKeyCreated:
     _self_principal(principal)
     if principal.kind == "api_key":
         raise LumaError("forbidden", "Una chiave API non può crearne altre")
@@ -205,8 +235,9 @@ async def create_key(body: ApiKeyIn, principal: Principal = Depends(require(P.se
 
 
 @router.delete("/api-keys/{key_id}", status_code=204, summary="Revoca una chiave API")
-async def revoke_key(key_id: str, principal: Principal = Depends(require(P.self_manage)),
-                     ctx: AppContext = Depends(get_ctx)) -> Response:
+async def revoke_key(
+    key_id: str, principal: Principal = Depends(require(P.self_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     _self_principal(principal)
     await ctx.auth.revoke_api_key(key_id, None if principal.has(P.users_manage) else principal.user_id)
     await ctx.audit.record(principal, "api_key.revoke", key_id)

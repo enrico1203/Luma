@@ -16,7 +16,15 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 
-__all__ = ["Message", "MqttClient", "PahoMqttClient", "MemoryBroker", "MemoryMqttClient", "topic_matches", "NotConnected"]
+__all__ = [
+    "Message",
+    "MqttClient",
+    "PahoMqttClient",
+    "MemoryBroker",
+    "MemoryMqttClient",
+    "topic_matches",
+    "NotConnected",
+]
 
 Handler = Callable[["Message"], Awaitable[None] | None]
 
@@ -105,7 +113,9 @@ class MqttClient:
     async def stop(self) -> None:  # pragma: no cover
         raise NotImplementedError
 
-    async def publish(self, topic: str, payload: Any, qos: int = 1, retain: bool = False, timeout: float = 10.0) -> None:
+    async def publish(
+        self, topic: str, payload: Any, qos: int = 1, retain: bool = False, timeout: float = 10.0
+    ) -> None:
         raise NotImplementedError  # pragma: no cover
 
     async def subscribe(self, pattern: str, handler: Handler) -> None:
@@ -230,7 +240,9 @@ class PahoMqttClient(MqttClient):
 
         self._loop.call_soon_threadsafe(done)
 
-    async def publish(self, topic: str, payload: Any, qos: int = 1, retain: bool = False, timeout: float = 10.0) -> None:
+    async def publish(
+        self, topic: str, payload: Any, qos: int = 1, retain: bool = False, timeout: float = 10.0
+    ) -> None:
         if self._client is None or not self.connected:
             raise NotConnected("broker MQTT non collegato")
         fut = asyncio.get_running_loop().create_future()
@@ -344,7 +356,9 @@ class MemoryMqttClient(MqttClient):
             if topic_matches(pattern, topic):
                 self._enqueue(Message(topic, payload, True), pattern)
 
-    async def publish(self, topic: str, payload: Any, qos: int = 1, retain: bool = False, timeout: float = 10.0) -> None:
+    async def publish(
+        self, topic: str, payload: Any, qos: int = 1, retain: bool = False, timeout: float = 10.0
+    ) -> None:
         if not self.connected:
             raise NotConnected("broker in memoria non collegato")
         await self.broker.route(Message(topic, _encode(payload), retain))

@@ -18,10 +18,9 @@ from typing import Any
 import asyncpg
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.engine import make_url
-
 from luma.app import create_app
 from luma.config import Settings
+from sqlalchemy.engine import make_url
 
 ADMIN = {"username": "anna", "password": "password-lunga-1"}
 
@@ -60,8 +59,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "ws_batch_ms": 5,
         "cookie_secure": "false",
         "history_flush_s": 0.2,
-        "public_api_url": "https://api.example.test",
-        "public_console_url": "https://console.example.test",
+        "public_url": "https://luma.example.test",
     }
     base.update(overrides)
     return Settings(_env_file=None, **base)  # type: ignore[call-arg]
@@ -100,8 +98,9 @@ def setup_admin(client: TestClient) -> dict[str, str]:
 
 def create_user(client: TestClient, admin: dict[str, str], username: str, role: str, **extra: Any) -> dict[str, str]:
     password = "password-" + username
-    r = client.post("/api/v1/users", headers=admin, json={"username": username, "password": password, "role": role,
-                                                           **extra})
+    r = client.post(
+        "/api/v1/users", headers=admin, json={"username": username, "password": password, "role": role, **extra}
+    )
     assert r.status_code == 201, r.text
     r = client.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert r.status_code == 200, r.text

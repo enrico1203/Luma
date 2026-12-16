@@ -25,9 +25,9 @@ import time
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
+from luma_proto.compact import CompactError
 from luma_proto.config_diff import apply as apply_diff
 from luma_proto.config_diff import decode_config_payload
-from luma_proto.compact import CompactError
 from luma_proto.counter import PersistentCounter
 from luma_proto.packet import ADDR_GATEWAY, MAX_PAYLOAD, PacketType
 from luma_proto.payloads import (
@@ -66,7 +66,7 @@ STATUS_FROM_RESULT = {"done": AckStatus.OK, "failed": AckStatus.FAILED, "rejecte
 class LoraUplink:
     kind = "lora"
 
-    def __init__(self, runtime: "NodeRuntime"):
+    def __init__(self, runtime: NodeRuntime):
         self.rt = runtime
         creds = runtime.identity.lora
         if creds is None:
@@ -251,10 +251,7 @@ class LoraUplink:
         now = self.rt.clock()
         resend = any(r.get("_sent") for r in run)
         ack_request = (
-            len(run) > 1
-            or resend
-            or self.online is not True
-            or self.sends_since_ack + 1 >= self.timing.ack_every
+            len(run) > 1 or resend or self.online is not True or self.sends_since_ack + 1 >= self.timing.ack_every
         )
         t = Telemetry(
             seq=newest["seq"],
@@ -340,7 +337,9 @@ class LoraUplink:
             modules=self.rt.module_states(),
         )
         epoch = self.radio_epoch
-        res = await self.link.request(PacketType.PRESENCE, ADDR_GATEWAY, encode_presence(p), self.key, self._ack_timeout())
+        res = await self.link.request(
+            PacketType.PRESENCE, ADDR_GATEWAY, encode_presence(p), self.key, self._ack_timeout()
+        )
         if res is None:
             self.presence_due = True
             self._ack_missed()
@@ -415,21 +414,31 @@ class LoraUplink:
         try:
             cp = decode_config_payload(pkt.payload)
         except CompactError as exc:
-            await self.link.send_ack(ADDR_GATEWAY, pkt.counter, self.key, AckStatus.REJECTED, Ack.config_detail(active, str(exc)))
+            await self.link.send_ack(
+                ADDR_GATEWAY, pkt.counter, self.key, AckStatus.REJECTED, Ack.config_detail(active, str(exc))
+            )
             return
         if cp.rev == active:
-            await self.link.send_ack(ADDR_GATEWAY, pkt.counter, self.key, AckStatus.DUPLICATE, Ack.config_detail(active))
+            await self.link.send_ack(
+                ADDR_GATEWAY, pkt.counter, self.key, AckStatus.DUPLICATE, Ack.config_detail(active)
+            )
             return
         if cp.base_rev and cp.base_rev != active:
             await self.link.send_ack(
-                ADDR_GATEWAY, pkt.counter, self.key, AckStatus.BASE_MISMATCH, Ack.config_detail(active, "revisione di partenza diversa")
+                ADDR_GATEWAY,
+                pkt.counter,
+                self.key,
+                AckStatus.BASE_MISMATCH,
+                Ack.config_detail(active, "revisione di partenza diversa"),
             )
             return
         base = self.rt.config.to_dict() if cp.base_rev else None
         try:
             full = apply_diff(base, cp.changes, rev=cp.rev)
         except Exception as exc:  # differenza inapplicabile
-            await self.link.send_ack(ADDR_GATEWAY, pkt.counter, self.key, AckStatus.REJECTED, Ack.config_detail(active, str(exc)))
+            await self.link.send_ack(
+                ADDR_GATEWAY, pkt.counter, self.key, AckStatus.REJECTED, Ack.config_detail(active, str(exc))
+            )
             return
         result = await self.rt.apply_config(full)
         status = AckStatus.OK if result.ok else AckStatus.FAILED
@@ -446,7 +455,9 @@ class LoraUplink:
         try:
             cmd = decode_command(pkt.payload)
         except PayloadError as exc:
-            await self.link.send_ack(ADDR_GATEWAY, pkt.counter, self.key, AckStatus.UNSUPPORTED, Ack.text_detail(str(exc)))
+            await self.link.send_ack(
+                ADDR_GATEWAY, pkt.counter, self.key, AckStatus.UNSUPPORTED, Ack.text_detail(str(exc))
+            )
             return
         cached = self._cmd_cache.get(cmd.short_id)
         if cached is not None:

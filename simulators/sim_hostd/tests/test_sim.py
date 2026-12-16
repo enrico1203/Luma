@@ -39,7 +39,9 @@ def env(tmp_path):
     http = make_http(sim, "127.0.0.1", 0)
     threading.Thread(target=http.serve_forever, daemon=True).start()
     c = Client(path)
-    yield type("E", (), {"sim": sim, "c": c, "clock": clock, "path": path, "port": http.server_address[1], "tmp": tmp_path})
+    yield type(
+        "E", (), {"sim": sim, "c": c, "clock": clock, "path": path, "port": http.server_address[1], "tmp": tmp_path}
+    )
     c.close()
     srv.shutdown()
     srv.server_close()
@@ -48,8 +50,9 @@ def env(tmp_path):
 
 def http(env, method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(f"http://127.0.0.1:{env.port}{path}", data=data, method=method,
-                                 headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{env.port}{path}", data=data, method=method, headers={"Content-Type": "application/json"}
+    )
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status, json.loads(r.read())
@@ -65,8 +68,19 @@ def test_network_status_shape_matches_hostd(env):
     r = env.c.call("network_status")
     assert r["ok"] and r["id"] == "1"
     s = r["result"]
-    for k in ("state", "state_since", "state_for_s", "raw_state", "pending", "grace_s", "primary", "backend",
-              "ethernet", "wifi", "internet"):
+    for k in (
+        "state",
+        "state_since",
+        "state_for_s",
+        "raw_state",
+        "pending",
+        "grace_s",
+        "primary",
+        "backend",
+        "ethernet",
+        "wifi",
+        "internet",
+    ):
         assert k in s
     assert s["state"] == "online" and s["primary"] == "ethernet" and s["backend"] == "simulator"
     assert set(s["ethernet"]["interfaces"][0]) == {"name", "carrier", "operstate", "speed_mbps", "addresses"}

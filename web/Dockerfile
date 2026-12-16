@@ -1,9 +1,8 @@
 # Immagine "web": compila il frontend con Node e lo serve con Caddy su Alpine.
 # Contesto di build: radice della repository.
-ARG NODE_VERSION=22
 ARG CADDY_VERSION=2.11.9
 
-FROM node:${NODE_VERSION}-alpine AS build
+FROM node:26-alpine AS build
 ARG FRONTEND_REQUIRED=1
 ENV FRONTEND_REQUIRED=${FRONTEND_REQUIRED}
 WORKDIR /src/frontend

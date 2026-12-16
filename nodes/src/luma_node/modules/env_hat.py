@@ -113,7 +113,9 @@ class EnvHatModule(Module):
         state = "low" if t <= s.extreme_low_c else "high" if t >= s.extreme_high_c else None
         if state and state != self._extreme:
             threshold = s.extreme_low_c if state == "low" else s.extreme_high_c
-            await self.rt.emit_event("extreme", {"sensor": "temperature", "value": t, "threshold": threshold, "reason": state})
+            await self.rt.emit_event(
+                "extreme", {"sensor": "temperature", "value": t, "threshold": threshold, "reason": state}
+            )
         self._extreme = state
 
     async def command(self, name: str, args: dict[str, Any]) -> CommandResult | None:

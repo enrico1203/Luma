@@ -137,7 +137,13 @@ class HistoryService:
                 n = len(values)
                 avg = sum(values) / n
                 stmt = pg_insert(model).values(
-                    device_id=device_id, metric=metric, bucket=bucket, avg=avg, min=min(values), max=max(values), count=n
+                    device_id=device_id,
+                    metric=metric,
+                    bucket=bucket,
+                    avg=avg,
+                    min=min(values),
+                    max=max(values),
+                    count=n,
                 )
                 ex = stmt.excluded
                 stmt = stmt.on_conflict_do_update(
@@ -169,8 +175,11 @@ class HistoryService:
             rows = (
                 await s.execute(
                     select(
-                        HistoryDaily.device_id, HistoryDaily.metric,
-                        func.min(HistoryDaily.bucket), func.max(HistoryDaily.bucket), func.sum(HistoryDaily.count),
+                        HistoryDaily.device_id,
+                        HistoryDaily.metric,
+                        func.min(HistoryDaily.bucket),
+                        func.max(HistoryDaily.bucket),
+                        func.sum(HistoryDaily.count),
                     ).group_by(HistoryDaily.device_id, HistoryDaily.metric)
                 )
             ).all()
@@ -194,7 +203,12 @@ class HistoryService:
         return "1d"
 
     async def query(
-        self, device_id: str, metric: str, start: float, end: float, resolution: Resolution = "auto",
+        self,
+        device_id: str,
+        metric: str,
+        start: float,
+        end: float,
+        resolution: Resolution = "auto",
         limit: int = 10000,
     ) -> dict[str, Any]:
         if end <= start:
@@ -208,9 +222,14 @@ class HistoryService:
                 rows = (
                     await s.execute(
                         select(HistoryRaw.ts, HistoryRaw.value)
-                        .where(HistoryRaw.device_id == device_id, HistoryRaw.metric == metric,
-                               HistoryRaw.ts >= start, HistoryRaw.ts < end)
-                        .order_by(HistoryRaw.ts).limit(limit)
+                        .where(
+                            HistoryRaw.device_id == device_id,
+                            HistoryRaw.metric == metric,
+                            HistoryRaw.ts >= start,
+                            HistoryRaw.ts < end,
+                        )
+                        .order_by(HistoryRaw.ts)
+                        .limit(limit)
                     )
                 ).all()
                 points = [{"ts": to_iso(ts), "value": v} for ts, v in rows]
@@ -218,8 +237,12 @@ class HistoryService:
                 rows = (
                     await s.execute(
                         select(History15m.bucket, History15m.avg, History15m.min, History15m.max, History15m.count)
-                        .where(History15m.device_id == device_id, History15m.metric == metric,
-                               History15m.bucket >= _bucket(start, BUCKET_15M), History15m.bucket < end)
+                        .where(
+                            History15m.device_id == device_id,
+                            History15m.metric == metric,
+                            History15m.bucket >= _bucket(start, BUCKET_15M),
+                            History15m.bucket < end,
+                        )
                         .order_by(History15m.bucket)
                     )
                 ).all()
@@ -232,11 +255,21 @@ class HistoryService:
             elif res == "1d":
                 rows = (
                     await s.execute(
-                        select(HistoryDaily.bucket, HistoryDaily.avg, HistoryDaily.min, HistoryDaily.max,
-                               HistoryDaily.count)
-                        .where(HistoryDaily.device_id == device_id, HistoryDaily.metric == metric,
-                               HistoryDaily.bucket >= _bucket(start, BUCKET_1D), HistoryDaily.bucket < end)
-                        .order_by(HistoryDaily.bucket).limit(limit)
+                        select(
+                            HistoryDaily.bucket,
+                            HistoryDaily.avg,
+                            HistoryDaily.min,
+                            HistoryDaily.max,
+                            HistoryDaily.count,
+                        )
+                        .where(
+                            HistoryDaily.device_id == device_id,
+                            HistoryDaily.metric == metric,
+                            HistoryDaily.bucket >= _bucket(start, BUCKET_1D),
+                            HistoryDaily.bucket < end,
+                        )
+                        .order_by(HistoryDaily.bucket)
+                        .limit(limit)
                     )
                 ).all()
                 points = [

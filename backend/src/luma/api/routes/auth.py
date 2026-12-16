@@ -95,8 +95,13 @@ class RedeemIn(BaseModel):
 
 def user_out(u) -> UserOut:  # noqa: ANN001
     return UserOut(
-        id=u.id, username=u.username, display_name=u.display_name, role=u.role, active=u.active,
-        allowed_device_ids=list(u.allowed_device_ids or []), created_at=u.created_at,
+        id=u.id,
+        username=u.username,
+        display_name=u.display_name,
+        role=u.role,
+        active=u.active,
+        allowed_device_ids=list(u.allowed_device_ids or []),
+        created_at=u.created_at,
     )
 
 
@@ -123,18 +128,23 @@ async def login(body: LoginIn, request: Request, response: Response, ctx: AppCon
     ctx.ratelimit.hit("login-ip", ip, 30, 300)
     ctx.ratelimit.hit("login-user", f"{ip}|{body.username.lower()}", 8, 300)
     issued = await ctx.auth.login(
-        body.username, body.password, kind="browser" if body.use_cookies else "app",
-        device_name=body.device_name, user_agent=request.headers.get("user-agent", ""),
+        body.username,
+        body.password,
+        kind="browser" if body.use_cookies else "app",
+        device_name=body.device_name,
+        user_agent=request.headers.get("user-agent", ""),
     )
     ctx.ratelimit.reset("login-user", f"{ip}|{body.username.lower()}")
-    await ctx.audit.record(None, "auth.login", issued.user.id, {"kind": issued.session.kind, "ip": ip},
-                           actor=issued.user.username)
+    await ctx.audit.record(
+        None, "auth.login", issued.user.id, {"kind": issued.session.kind, "ip": ip}, actor=issued.user.username
+    )
     return token_response(request, response, issued, body.use_cookies)
 
 
 @router.post("/refresh", response_model=TokenOut, summary="Rinnovo con rotazione del token di rinnovo")
-async def refresh(body: RefreshIn, request: Request, response: Response,
-                  ctx: AppContext = Depends(get_ctx)) -> TokenOut:
+async def refresh(
+    body: RefreshIn, request: Request, response: Response, ctx: AppContext = Depends(get_ctx)
+) -> TokenOut:
     ctx.ratelimit.hit("refresh-ip", client_ip(request), 120, 300)
     if body.refresh_token:
         issued = await ctx.auth.refresh(body.refresh_token)
@@ -149,8 +159,12 @@ async def refresh(body: RefreshIn, request: Request, response: Response,
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Uscita: revoca la sessione corrente")
-async def logout(request: Request, response: Response, principal: Principal = Depends(current_principal),
-                 ctx: AppContext = Depends(get_ctx)) -> Response:
+async def logout(
+    request: Request,
+    response: Response,
+    principal: Principal = Depends(current_principal),
+    ctx: AppContext = Depends(get_ctx),
+) -> Response:
     if principal.session_id:
         await ctx.auth.revoke_session(principal.session_id, "logout")
     response.status_code = status.HTTP_204_NO_CONTENT
@@ -164,16 +178,21 @@ async def me(principal: Principal = Depends(current_principal), ctx: AppContext 
     if principal.kind != "kiosk":
         user = user_out(await ctx.auth.get_user(principal.user_id))
     return MeOut(
-        user=user, role=principal.role.value, kind=principal.kind,
-        permissions=sorted(p.value for p in principal.permissions), session_id=principal.session_id,
-        unlocked=principal.unlocked, unlock_remaining_s=ctx.auth.kiosk_unlock_remaining_s if principal.kind == "kiosk" else 0,
+        user=user,
+        role=principal.role.value,
+        kind=principal.kind,
+        permissions=sorted(p.value for p in principal.permissions),
+        session_id=principal.session_id,
+        unlocked=principal.unlocked,
+        unlock_remaining_s=ctx.auth.kiosk_unlock_remaining_s if principal.kind == "kiosk" else 0,
         setup_completed=ctx.setup.completed,
     )
 
 
 @router.post("/kiosk/unlock", response_model=UnlockOut, summary="Display: sblocca le impostazioni con il PIN")
-async def kiosk_unlock(body: PinIn, principal: Principal = Depends(current_principal),
-                       ctx: AppContext = Depends(get_ctx)) -> UnlockOut:
+async def kiosk_unlock(
+    body: PinIn, principal: Principal = Depends(current_principal), ctx: AppContext = Depends(get_ctx)
+) -> UnlockOut:
     if principal.kind != "kiosk":
         raise LumaError("forbidden", "Solo il display usa il PIN")
     ctx.ratelimit.hit("kiosk-pin", "kiosk", 5, 300)
@@ -184,39 +203,50 @@ async def kiosk_unlock(body: PinIn, principal: Principal = Depends(current_princ
 
 
 @router.post("/kiosk/lock", response_model=UnlockOut, summary="Display: richiude le impostazioni")
-async def kiosk_lock(principal: Principal = Depends(current_principal), ctx: AppContext = Depends(get_ctx)) -> UnlockOut:
+async def kiosk_lock(
+    principal: Principal = Depends(current_principal), ctx: AppContext = Depends(get_ctx)
+) -> UnlockOut:
     if principal.kind != "kiosk":
         raise LumaError("forbidden", "Solo il display usa il PIN")
     ctx.auth.lock_kiosk()
     return UnlockOut(unlocked=False, expires_in=0)
 
 
-@router.post("/pairing", response_model=PairingOut, status_code=201,
-             summary="Crea un codice monouso per collegare l'iPhone (da mostrare come QR)")
-async def create_pairing(body: PairingIn, principal: Principal = Depends(require(P.pairing_create)),
-                         ctx: AppContext = Depends(get_ctx)) -> PairingOut:
+@router.post(
+    "/pairing",
+    response_model=PairingOut,
+    status_code=201,
+    summary="Crea un codice monouso per collegare l'iPhone (da mostrare come QR)",
+)
+async def create_pairing(
+    body: PairingIn, principal: Principal = Depends(require(P.pairing_create)), ctx: AppContext = Depends(get_ctx)
+) -> PairingOut:
     target = body.user_id or (principal.user_id if principal.kind != "kiosk" else None)
     if target is None:
         raise LumaError("validation_error", "Indica l'account da collegare", details={"field": "user_id"})
     if target != principal.user_id:
         principal.require(P.users_manage)
     code, expires = await ctx.auth.create_pairing_code(target, principal.user_id)
-    api = ctx.settings.public_api_url.rstrip("/")
+    api = ctx.settings.public_url.rstrip("/")
     await ctx.audit.record(principal, "auth.pairing_created", target)
     from urllib.parse import urlencode
 
-    return PairingOut(code=code, expires_at=expires, api_url=api,
-                      qr_payload="luma://pair?" + urlencode({"api": api, "code": code}))
+    return PairingOut(
+        code=code, expires_at=expires, api_url=api, qr_payload="luma://pair?" + urlencode({"api": api, "code": code})
+    )
 
 
 @router.post("/pairing/redeem", response_model=TokenOut, summary="L'iPhone scambia il codice del QR con i token")
-async def redeem_pairing(body: RedeemIn, request: Request, response: Response,
-                         ctx: AppContext = Depends(get_ctx)) -> TokenOut:
+async def redeem_pairing(
+    body: RedeemIn, request: Request, response: Response, ctx: AppContext = Depends(get_ctx)
+) -> TokenOut:
     ctx.ratelimit.hit("pairing-ip", client_ip(request), 10, 300)
-    issued = await ctx.auth.redeem_pairing_code(body.code, device_name=body.device_name,
-                                                user_agent=request.headers.get("user-agent", ""))
-    await ctx.audit.record(None, "auth.paired", issued.user.id, {"device": body.device_name},
-                           actor=issued.user.username)
+    issued = await ctx.auth.redeem_pairing_code(
+        body.code, device_name=body.device_name, user_agent=request.headers.get("user-agent", "")
+    )
+    await ctx.audit.record(
+        None, "auth.paired", issued.user.id, {"device": body.device_name}, actor=issued.user.username
+    )
     return token_response(request, response, issued, cookies=False)
 
 

@@ -33,7 +33,7 @@ class RadioParams:
     network: int = 1
     power_dbm: int = 13
 
-    def tuned_with(self, other: "RadioParams") -> bool:
+    def tuned_with(self, other: RadioParams) -> bool:
         return (self.channel, round(self.air_rate_kbps, 3), self.network) == (
             other.channel,
             round(other.air_rate_kbps, 3),
@@ -84,7 +84,7 @@ class _Totals:
 class Port:
     """Un modulo radio collegato al canale."""
 
-    def __init__(self, channel: "Channel", name: str, params: RadioParams):
+    def __init__(self, channel: Channel, name: str, params: RadioParams):
         self.channel = channel
         self.name = name
         self.params = params
@@ -208,4 +208,3 @@ class Channel:
             "totals": self.totals.__dict__.copy(),
             "ports": {p.name: p.stats.__dict__.copy() for p in self.ports},
         }
-

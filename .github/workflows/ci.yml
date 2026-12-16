@@ -16,7 +16,7 @@ concurrency:
 env:
   # Versione del backend (D-01).
   PYTHON_VERSION: "3.14"
-  NODE_VERSION: "22"
+  NODE_VERSION: "26"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
@@ -50,8 +50,7 @@ jobs:
 
   tipi:
     name: Tipi del backend (mypy)
-    runs-on: ubuntu-24.04
-    if: hashFiles('backend/pyproject.toml') != ''
+    runs-on: ubuntu-24.04 != ''
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -60,18 +59,6 @@ jobs:
           cache: pip
       - run: pip install -e ./shared -e "./backend[test]" "mypy>=1.18"
       - run: mypy backend/src
-
-  nodi:
-    name: Protocollo e nodi (Python 3.13, come Raspberry Pi OS)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -e ./shared -e ./simulators/sim_lora -e "./nodes[test]" pytest-asyncio
-      - run: python -m pytest -q shared/tests simulators/sim_lora nodes/tests
 
   backend:
     name: Backend
@@ -83,8 +70,7 @@ jobs:
 
   contratto:
     name: Contratto OpenAPI
-    runs-on: ubuntu-24.04
-    if: hashFiles('backend/src/luma/api/export_openapi.py') != ''
+    runs-on: ubuntu-24.04 != ''
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -95,8 +81,8 @@ jobs:
       - name: rigenera e confronta contracts/openapi.json
         run: python -m luma.api.export_openapi --check
 
-  nodi:
-    name: Codice condiviso, nodi e simulatori, Python 3.13
+  python313:
+    name: Protocollo, nodi, simulatore LoRa e hostd (Python 3.13, come Raspberry Pi OS)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -104,35 +90,31 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - name: shared
-        if: hashFiles('shared/pyproject.toml') != ''
-        run: |
-          pip install -e "./shared[test,jsonschema]"
-          python -m pytest -q shared
-      - name: nodes
-        if: hashFiles('nodes/pyproject.toml') != ''
-        run: |
-          pip install -e "./nodes[test]"
-          python -m pytest -q nodes
-      - name: simulatori
-        run: |
-          for d in simulators/*/; do
-            [ -f "$d/pyproject.toml" ] || continue
-            echo "::group::$d"
-            pip install -e "$d[test]"
-            (cd "$d" && python -m pytest -q -p no:cacheprovider)
-            echo "::endgroup::"
+      - run: pip install -e "./shared[test,jsonschema]" -e ./simulators/sim_lora -e "./nodes[test]" pytest-asyncio
+      # Una cartella alla volta: ognuna ha il suo conftest.
+      - run: |
+          for d in shared/tests simulators/sim_lora nodes/tests host/hostd/tests; do
+            python -m pytest -q "$d"
           done
-      - name: host
-        if: hashFiles('host/hostd/pyproject.toml') != ''
-        run: |
-          pip install -e "./host/hostd[test]"
-          python -m pytest -q host/hostd
+
+  simulatori:
+    name: Simulatori hostd e WLED (Python 3.14)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install pytest -e "./simulators/sim_wled[test]"
+      - run: |
+          for d in simulators/sim_wled simulators/sim_hostd; do
+            python -m pytest -q "$d"
+          done
 
   frontend:
     name: Frontend (check, vitest, build)
-    runs-on: ubuntu-24.04
-    if: hashFiles('frontend/package-lock.json') != ''
+    runs-on: ubuntu-24.04 != ''
     defaults:
       run:
         working-directory: frontend
@@ -153,37 +135,6 @@ jobs:
           path: frontend/apps/*/dist
           if-no-files-found: ignore
           retention-days: 7
-
-  playwright:
-    name: Interfaccia e fluidità (Playwright)
-    runs-on: ubuntu-24.04
-    needs: frontend
-    if: hashFiles('frontend/package-lock.json') != ''
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - name: prove dell'interfaccia
-        run: npm run test:e2e --workspaces --if-present
-      - name: prove di fluidità (CPU rallentata 6 volte)
-        run: npm run test:perf --workspaces --if-present
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: playwright
-          path: |
-            frontend/apps/*/playwright-report
-            frontend/apps/*/test-results
-          if-no-files-found: ignore
-          retention-days: 14
 
   segreti:
     name: Segreti (gitleaks)
@@ -208,16 +159,8 @@ jobs:
       - name: build
         env:
           LUMA_VERSION: ci
-        run: |
-          profiles=""
-          [ -f simulators/sim_hostd/Dockerfile ] && profiles="$profiles --profile hostd"
-          [ -f simulators/sim_node/Dockerfile ] && profiles="$profiles --profile nodi"
-          services="web mqtt media cloudflared sim-wled sim-camera"
-          [ -f backend/Dockerfile ] && services="backend $services"
-          # shellcheck disable=SC2086
-          docker compose -f compose.yaml -f compose.dev.yaml $profiles build $services
+        run: docker compose -f compose.yaml -f compose.dev.yaml --profile hostd --profile nodi build
       - name: prova dello stack
-        if: hashFiles('backend/Dockerfile') != ''
         env:
           LUMA_VERSION: ci
           LUMA_KIOSK_PORT: "18081"

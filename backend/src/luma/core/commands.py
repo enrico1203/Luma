@@ -55,8 +55,16 @@ class CommandView:
     @classmethod
     def of(cls, row: Command) -> CommandView:
         return cls(
-            row.id, row.status, row.target_type, row.target_id, row.name, row.value, row.detail,
-            row.created_at, row.updated_at, row.expires_at,
+            row.id,
+            row.status,
+            row.target_type,
+            row.target_id,
+            row.name,
+            row.value,
+            row.detail,
+            row.created_at,
+            row.updated_at,
+            row.expires_at,
         )
 
 
@@ -195,7 +203,9 @@ class CommandService:
     def is_pending(self, command_id: str) -> bool:
         return command_id in self._pending
 
-    async def resolve(self, command_id: str, status: str, detail: str | None = None, *, code: str | None = None) -> bool:
+    async def resolve(
+        self, command_id: str, status: str, detail: str | None = None, *, code: str | None = None
+    ) -> bool:
         """Esito finale. Restituisce False se il comando era già chiuso."""
         if status not in FINAL:
             raise ValueError(status)

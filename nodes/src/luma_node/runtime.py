@@ -437,7 +437,9 @@ class NodeRuntime:
             self.data.trial.unlink()
         except FileNotFoundError:
             pass
-        self.note_error(f"revisione {failed} non confermata entro {int(self.timing.radio_trial_s)} s: torno alla {new.rev}")
+        self.note_error(
+            f"revisione {failed} non confermata entro {int(self.timing.radio_trial_s)} s: torno alla {new.rev}"
+        )
 
     # --- comandi ------------------------------------------------------------
 

@@ -4,7 +4,6 @@ import json
 import threading
 
 import pytest
-
 from conftest import FakeRunner
 from luma_hostd.netstate import InternetProbe, NetworkStateTracker
 from luma_hostd.protocol import FuncDispatcher
@@ -79,7 +78,11 @@ def test_no_internet(env):
 
 
 def test_wifi_commands_unavailable(env):
-    for cmd, args in [("wifi_scan", None), ("wifi_connect", {"ssid": "Casa", "password": "12345678"}), ("wifi_forget", {"ssid": "Casa"})]:
+    for cmd, args in [
+        ("wifi_scan", None),
+        ("wifi_connect", {"ssid": "Casa", "password": "12345678"}),
+        ("wifi_forget", {"ssid": "Casa"}),
+    ]:
         r = env.c.call(cmd, args)
         assert r["ok"] is False
         assert r["error"]["code"] == "wifi_unavailable"

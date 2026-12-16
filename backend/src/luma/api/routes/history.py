@@ -42,13 +42,18 @@ class SeriesInfo(BaseModel):
 
 
 @router.get("/series", response_model=list[SeriesInfo], summary="Serie disponibili")
-async def series(principal: Principal = Depends(require(P.history_read)),
-                 ctx: AppContext = Depends(get_ctx)) -> list[dict]:
+async def series(
+    principal: Principal = Depends(require(P.history_read)), ctx: AppContext = Depends(get_ctx)
+) -> list[dict]:
     return [s for s in await ctx.history.series() if principal.can_see_device(s["device_id"])]
 
 
-@router.get("", response_model=SeriesOut, response_model_by_alias=True,
-            summary="Valori di una serie con aggregazione (raw, 15m, 1h, 1d o auto)")
+@router.get(
+    "",
+    response_model=SeriesOut,
+    response_model_by_alias=True,
+    summary="Valori di una serie con aggregazione (raw, 15m, 1h, 1d o auto)",
+)
 async def query(
     device_id: str,
     metric: str,

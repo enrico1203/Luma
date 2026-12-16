@@ -1,15 +1,13 @@
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-
-from sqlalchemy import select
-
 from conftest import ctx_of, run, setup_admin, wait_for
+from fastapi.testclient import TestClient
 from luma.connectors import Connector, ConnectorHealth, ConnectorManifest, register_connector_type
+from luma.connectors import service as connector_service
 from luma.connectors.registry import unregister_connector_type
 from luma.storage.models import ConnectorInstance
-from luma.connectors import service as connector_service
+from sqlalchemy import select
 
 SECRET = "token-segretissimo-123"
 
@@ -19,10 +17,15 @@ class EchoConnector(Connector):
         type="prova",
         name="Connettore di prova",
         description="Usato solo dai test",
-        config_schema={"type": "object", "additionalProperties": False,
-                       "properties": {"city": {"type": "string", "minLength": 2},
-                                      "interval": {"type": "integer", "minimum": 1, "default": 5}},
-                       "required": ["city"]},
+        config_schema={
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "city": {"type": "string", "minLength": 2},
+                "interval": {"type": "integer", "minimum": 1, "default": 5},
+            },
+            "required": ["city"],
+        },
         secret_fields=("token",),
         refresh_interval_s=0.1,
     )
@@ -57,8 +60,11 @@ def test_connector_lifecycle_and_secrets(client: TestClient) -> None:
     assert catalog[0]["type"] == "prova" and catalog[0]["secret_fields"] == ["token"]
     r = client.post("/api/v1/connectors", headers=admin, json={"type": "prova", "config": {"city": "x"}})
     assert r.status_code == 422 and r.json()["error"]["code"] == "connector_config_invalid"
-    r = client.post("/api/v1/connectors", headers=admin,
-                    json={"type": "prova", "config": {"city": "Milano"}, "secrets": {"token": SECRET}})
+    r = client.post(
+        "/api/v1/connectors",
+        headers=admin,
+        json={"type": "prova", "config": {"city": "Milano"}, "secrets": {"token": SECRET}},
+    )
     assert r.status_code == 201, r.text
     conn = r.json()
     assert conn["config"] == {"city": "Milano", "interval": 5}
@@ -69,6 +75,7 @@ def test_connector_lifecycle_and_secrets(client: TestClient) -> None:
     wait_for(lambda: ctx.state.get(f"connectors/{cid}/data"))
     assert ctx.state.get(f"connectors/{cid}/data") == {"city": "Milano", "has_token": True}
     assert SECRET not in client.get(f"/api/v1/connectors/{cid}", headers=admin).text
+
     # nel database il segreto è cifrato
     async def read_blob() -> bytes:
         async with ctx.sessions() as s:
@@ -80,15 +87,23 @@ def test_connector_lifecycle_and_secrets(client: TestClient) -> None:
     assert r.json()["secrets_set"] == []
     r = client.put(f"/api/v1/connectors/{cid}/secrets", headers=admin, json={"secrets": {"altro": "x"}})
     assert r.status_code == 422
-    assert client.post("/api/v1/connectors", headers=admin, json={"type": "prova", "config": {"city": "Roma"}}).status_code == 409
-    assert client.post("/api/v1/connectors", headers=admin, json={"type": "boh"}).json()["error"]["code"] == "connector_type_unknown"
+    assert (
+        client.post("/api/v1/connectors", headers=admin, json={"type": "prova", "config": {"city": "Roma"}}).status_code
+        == 409
+    )
+    assert (
+        client.post("/api/v1/connectors", headers=admin, json={"type": "boh"}).json()["error"]["code"]
+        == "connector_type_unknown"
+    )
     assert client.delete(f"/api/v1/connectors/{cid}", headers=admin).status_code == 204
 
 
 def test_failing_connector_retries_with_backoff(client: TestClient) -> None:
     admin = setup_admin(client)
     EchoConnector.started = 0
-    cid = client.post("/api/v1/connectors", headers=admin, json={"type": "prova", "config": {"city": "rotta"}}).json()["id"]
+    cid = client.post("/api/v1/connectors", headers=admin, json={"type": "prova", "config": {"city": "rotta"}}).json()[
+        "id"
+    ]
     wait_for(lambda: EchoConnector.started >= 3, timeout=5)
     view = client.get(f"/api/v1/connectors/{cid}", headers=admin).json()
     assert view["status"] in ("error", "starting")
@@ -126,7 +141,12 @@ def test_routines_crud_without_engine(client: TestClient) -> None:
     assert r.status_code == 201, r.text
     rid = r.json()["id"]
     assert r.json()["definition"]["options"]["cooldown_s"] == 600
-    assert client.post("/api/v1/routines", headers=admin, json={**ROUTINE, "definition": {"triggers": [], "actions": []}}).status_code == 422
+    assert (
+        client.post(
+            "/api/v1/routines", headers=admin, json={**ROUTINE, "definition": {"triggers": [], "actions": []}}
+        ).status_code
+        == 422
+    )
     assert client.patch(f"/api/v1/routines/{rid}", headers=admin, json={"enabled": False}).json()["enabled"] is False
     r = client.post(f"/api/v1/routines/{rid}/test", headers=admin)
     assert r.status_code == 409 and r.json()["error"]["code"] == "routine_engine_unavailable"

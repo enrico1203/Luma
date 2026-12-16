@@ -14,7 +14,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-__all__ = ["LoraParams", "AIR_RATES", "MODULE_OVERHEAD_BYTES", "lora_airtime", "airtime_for_air_rate", "params_for_air_rate"]
+__all__ = [
+    "LoraParams",
+    "AIR_RATES",
+    "MODULE_OVERHEAD_BYTES",
+    "lora_airtime",
+    "airtime_for_air_rate",
+    "params_for_air_rate",
+]
 
 # byte che il modulo potrebbe aggiungere al nostro pacchetto: ignoti (H-07)
 MODULE_OVERHEAD_BYTES = 0

@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime
-from typing import Any, Generic, Literal, TypeVar
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from luma.errors import LumaError
-
-T = TypeVar("T")
 
 
 class ErrorDetail(BaseModel):
@@ -23,7 +21,7 @@ class ErrorResponse(BaseModel):
     error: ErrorDetail
 
 
-class Page(BaseModel, Generic[T]):
+class Page[T](BaseModel):
     items: list[T]
     next_cursor: str | None = None
 

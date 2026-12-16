@@ -264,7 +264,7 @@ class EventType(IntEnum):
         return self.name.lower()
 
     @classmethod
-    def from_name(cls, name: str) -> "EventType":
+    def from_name(cls, name: str) -> EventType:
         return cls[name.upper()]
 
 
@@ -362,14 +362,14 @@ class RxWindow:
         return struct.pack(">II", self.base, self.bitmap & 0xFFFFFFFF)
 
     @classmethod
-    def unpack(cls, buf: bytes) -> "RxWindow":
+    def unpack(cls, buf: bytes) -> RxWindow:
         if len(buf) < 8:
             raise PayloadError("finestra di ricezione troncata")
         base, bitmap = struct.unpack(">II", buf[:8])
         return cls(base, bitmap)
 
     @classmethod
-    def from_seen(cls, last_seq: int, seen) -> "RxWindow":
+    def from_seen(cls, last_seq: int, seen) -> RxWindow:
         base = max(0, last_seq - cls.SIZE + 1)
         bitmap = 0
         for i in range(cls.SIZE):
@@ -400,7 +400,7 @@ class CommandCode(IntEnum):
         return self.name.lower()
 
     @classmethod
-    def from_name(cls, name: str) -> "CommandCode":
+    def from_name(cls, name: str) -> CommandCode:
         try:
             return cls[name.upper()]
         except KeyError as exc:

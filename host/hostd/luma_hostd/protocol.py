@@ -13,7 +13,8 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any, Callable, Protocol
+from collections.abc import Callable
+from typing import Any, Protocol
 
 from . import errors
 from .errors import HostdError
@@ -149,9 +150,7 @@ def validate_args(cmd: str, args: Any) -> dict[str, Any]:
     spec = COMMANDS[cmd]
     extra = sorted(set(args) - set(spec))
     if extra:
-        raise HostdError(
-            errors.INVALID_ARGS, "Argomenti non previsti", {"unexpected": extra[:10]}
-        )
+        raise HostdError(errors.INVALID_ARGS, "Argomenti non previsti", {"unexpected": extra[:10]})
     out: dict[str, Any] = {}
     for name, field in spec.items():
         if name in args:
@@ -198,11 +197,11 @@ def process_line(line: bytes | str, dispatcher: Dispatcher) -> dict[str, Any]:
             try:
                 line = line.decode("utf-8")
             except UnicodeDecodeError:
-                raise HostdError(errors.INVALID_REQUEST, "La richiesta non è UTF-8 valido")
+                raise HostdError(errors.INVALID_REQUEST, "La richiesta non è UTF-8 valido") from None
         try:
             req = json.loads(line)
         except json.JSONDecodeError:
-            raise HostdError(errors.INVALID_REQUEST, "La richiesta non è JSON valido")
+            raise HostdError(errors.INVALID_REQUEST, "La richiesta non è JSON valido") from None
         if not isinstance(req, dict):
             raise HostdError(errors.INVALID_REQUEST, "La richiesta deve essere un oggetto JSON")
         if "id" in req and _valid_id(req["id"]):

@@ -36,7 +36,7 @@ class RoutineEngine(ABC):
     async def runs(self, routine_id: str, limit: int) -> list[dict[str, Any]]:
         return []
 
-    def validate(self, definition: dict[str, Any]) -> None:
+    def validate(self, definition: dict[str, Any]) -> None:  # noqa: B027 - facoltativo
         """Controlli aggiuntivi sui parametri dei blocchi. Solleva LumaError."""
 
 

@@ -73,53 +73,73 @@ async def catalog(_: Principal = Depends(require(P.connectors_read)), ctx: AppCo
     return ctx.connectors.catalog()
 
 
-@router.get("/connectors", response_model=Page[ConnectorOut], summary="Connettori configurati, con stato e ultimo errore")
-async def list_connectors(limit: int = Query(100, ge=1, le=500), cursor: str | None = None,
-                          _: Principal = Depends(require(P.connectors_read)), ctx: AppContext = Depends(get_ctx)):
+@router.get(
+    "/connectors", response_model=Page[ConnectorOut], summary="Connettori configurati, con stato e ultimo errore"
+)
+async def list_connectors(
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.connectors_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
     return paginate(await ctx.connectors.list(), limit, cursor)
 
 
 @router.post("/connectors", response_model=ConnectorOut, status_code=201, summary="Aggiunge un connettore")
-async def create_connector(body: ConnectorIn, principal: Principal = Depends(require(P.connectors_manage)),
-                           ctx: AppContext = Depends(get_ctx)) -> dict:
+async def create_connector(
+    body: ConnectorIn, principal: Principal = Depends(require(P.connectors_manage)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     out = await ctx.connectors.create(body.type, body.name, body.config, body.enabled, body.secrets)
     await ctx.audit.record(principal, "connector.create", out["id"], {"type": body.type})
     return out
 
 
 @router.get("/connectors/{connector_id}", response_model=ConnectorOut, summary="Un connettore")
-async def get_connector(connector_id: str, _: Principal = Depends(require(P.connectors_read)),
-                        ctx: AppContext = Depends(get_ctx)) -> dict:
+async def get_connector(
+    connector_id: str, _: Principal = Depends(require(P.connectors_read)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     return await ctx.connectors.get(connector_id)
 
 
 @router.patch("/connectors/{connector_id}", response_model=ConnectorOut, summary="Modifica configurazione o stato")
-async def patch_connector(connector_id: str, body: ConnectorPatch,
-                          principal: Principal = Depends(require(P.connectors_manage)),
-                          ctx: AppContext = Depends(get_ctx)) -> dict:
+async def patch_connector(
+    connector_id: str,
+    body: ConnectorPatch,
+    principal: Principal = Depends(require(P.connectors_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> dict:
     out = await ctx.connectors.update(connector_id, body.model_dump(exclude_unset=True))
     await ctx.audit.record(principal, "connector.update", connector_id)
     return out
 
 
-@router.put("/connectors/{connector_id}/secrets", response_model=ConnectorOut,
-            summary="Sovrascrive i segreti (non si possono rileggere)")
-async def put_secrets(connector_id: str, body: SecretsIn, principal: Principal = Depends(require(P.connectors_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.put(
+    "/connectors/{connector_id}/secrets",
+    response_model=ConnectorOut,
+    summary="Sovrascrive i segreti (non si possono rileggere)",
+)
+async def put_secrets(
+    connector_id: str,
+    body: SecretsIn,
+    principal: Principal = Depends(require(P.connectors_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> dict:
     out = await ctx.connectors.set_secrets(connector_id, body.secrets)
     await ctx.audit.record(principal, "connector.secrets", connector_id, {"fields": sorted(body.secrets)})
     return out
 
 
 @router.post("/connectors/{connector_id}/refresh", response_model=ConnectorOut, summary="Aggiorna subito")
-async def refresh_connector(connector_id: str, _: Principal = Depends(require(P.connectors_manage)),
-                            ctx: AppContext = Depends(get_ctx)) -> dict:
+async def refresh_connector(
+    connector_id: str, _: Principal = Depends(require(P.connectors_manage)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     return await ctx.connectors.refresh(connector_id)
 
 
 @router.delete("/connectors/{connector_id}", status_code=204, summary="Rimuove un connettore")
-async def delete_connector(connector_id: str, principal: Principal = Depends(require(P.connectors_manage)),
-                           ctx: AppContext = Depends(get_ctx)) -> Response:
+async def delete_connector(
+    connector_id: str, principal: Principal = Depends(require(P.connectors_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.connectors.delete(connector_id)
     await ctx.audit.record(principal, "connector.delete", connector_id)
     return Response(status_code=204)
@@ -174,35 +194,47 @@ async def engine(_: Principal = Depends(require(P.routines_read)), ctx: AppConte
 
 
 @router.get("/routines/goals", response_model=list[GoalOut], summary="Obiettivi da cui generare una routine")
-async def list_goals(_: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)) -> list[dict]:
+async def list_goals(
+    _: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)
+) -> list[dict]:
     available = {c for d in ctx.registry.all() for c in d.capabilities}
     available |= {c["type"] for c in await ctx.connectors.list()}
     return [g.describe(available) for g in goals()]
 
 
 @router.get("/routines", response_model=Page[RoutineOut], summary="Routine")
-async def list_routines(limit: int = Query(100, ge=1, le=500), cursor: str | None = None,
-                        _: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)):
+async def list_routines(
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.routines_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
     return paginate(await ctx.routines.list(), limit, cursor)
 
 
 @router.post("/routines", response_model=RoutineOut, status_code=201, summary="Crea una routine")
-async def create_routine(body: RoutineIn, principal: Principal = Depends(require(P.routines_write)),
-                         ctx: AppContext = Depends(get_ctx)) -> dict:
+async def create_routine(
+    body: RoutineIn, principal: Principal = Depends(require(P.routines_write)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     out = await ctx.routines.create(body.name, body.definition, body.enabled, principal.user_id)
     await ctx.audit.record(principal, "routine.create", out["id"])
     return out
 
 
 @router.get("/routines/{routine_id}", response_model=RoutineOut, summary="Una routine")
-async def get_routine(routine_id: str, _: Principal = Depends(require(P.routines_read)),
-                      ctx: AppContext = Depends(get_ctx)) -> dict:
+async def get_routine(
+    routine_id: str, _: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     return await ctx.routines.get(routine_id)
 
 
 @router.patch("/routines/{routine_id}", response_model=RoutineOut, summary="Modifica una routine")
-async def patch_routine(routine_id: str, body: RoutinePatch, principal: Principal = Depends(require(P.routines_write)),
-                        ctx: AppContext = Depends(get_ctx)) -> dict:
+async def patch_routine(
+    routine_id: str,
+    body: RoutinePatch,
+    principal: Principal = Depends(require(P.routines_write)),
+    ctx: AppContext = Depends(get_ctx),
+) -> dict:
     fields = {k: getattr(body, k) for k in body.model_fields_set}
     out = await ctx.routines.update(routine_id, fields)
     await ctx.audit.record(principal, "routine.update", routine_id)
@@ -210,21 +242,30 @@ async def patch_routine(routine_id: str, body: RoutinePatch, principal: Principa
 
 
 @router.delete("/routines/{routine_id}", status_code=204, summary="Elimina una routine")
-async def delete_routine(routine_id: str, principal: Principal = Depends(require(P.routines_write)),
-                         ctx: AppContext = Depends(get_ctx)) -> Response:
+async def delete_routine(
+    routine_id: str, principal: Principal = Depends(require(P.routines_write)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.routines.delete(routine_id)
     await ctx.audit.record(principal, "routine.delete", routine_id)
     return Response(status_code=204)
 
 
-@router.post("/routines/{routine_id}/test", response_model=TestOut,
-             summary="Prova: esegue le azioni e mostra quali condizioni sarebbero vere")
-async def test_routine(routine_id: str, _: Principal = Depends(require(P.routines_write)),
-                       ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.post(
+    "/routines/{routine_id}/test",
+    response_model=TestOut,
+    summary="Prova: esegue le azioni e mostra quali condizioni sarebbero vere",
+)
+async def test_routine(
+    routine_id: str, _: Principal = Depends(require(P.routines_write)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     return await ctx.routines.test(routine_id)
 
 
 @router.get("/routines/{routine_id}/runs", response_model=list[dict[str, Any]], summary="Cronologia delle esecuzioni")
-async def routine_runs(routine_id: str, limit: int = Query(50, ge=1, le=500),
-                       _: Principal = Depends(require(P.routines_read)), ctx: AppContext = Depends(get_ctx)) -> list:
+async def routine_runs(
+    routine_id: str,
+    limit: int = Query(50, ge=1, le=500),
+    _: Principal = Depends(require(P.routines_read)),
+    ctx: AppContext = Depends(get_ctx),
+) -> list:
     return await ctx.routines.runs(routine_id, limit)

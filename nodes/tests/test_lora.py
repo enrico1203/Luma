@@ -1,12 +1,11 @@
 """Ponte e nodo LoRa nello stesso processo: broker in memoria e canale ``sim_lora``."""
 
-import asyncio
 import copy
+import itertools
 import json
 from collections import Counter
 
 from conftest import KEY_N2, N1_CONFIG, N2_CONFIG, NodeHarness, peers_msg, run, wait_for
-
 from sim_lora import Channel, ChannelConfig
 
 
@@ -22,7 +21,9 @@ def last_values(broker, node):
 async def setup(tmp_path, broker, loss=0.0, n2_config=N2_CONFIG, seed=7, **n2_over):
     channel = Channel(ChannelConfig(loss=loss, time_scale=0.02, seed=seed))
     n1 = NodeHarness(tmp_path, "n1", broker, channel=channel, config=N1_CONFIG)
-    n2 = NodeHarness(tmp_path, "n2", broker, channel=channel, config=n2_config, mqtt=False, lora_addr=2, key=KEY_N2, **n2_over)
+    n2 = NodeHarness(
+        tmp_path, "n2", broker, channel=channel, config=n2_config, mqtt=False, lora_addr=2, key=KEY_N2, **n2_over
+    )
     hub = n1.factory(type("R", (), {"node_id": "hub"})(), None)
     await hub.start()
     await hub.publish("luma/gateways/n1/peers", peers_msg(("n2", 2, KEY_N2)), retain=True)
@@ -33,7 +34,10 @@ async def setup(tmp_path, broker, loss=0.0, n2_config=N2_CONFIG, seed=7, **n2_ov
 
 
 def no_duplicates(broker, node="n2"):
-    seqs = Counter(m["seq"] for m in payloads(broker, f"luma/nodes/{node}/telemetry") + payloads(broker, f"luma/nodes/{node}/event"))
+    seqs = Counter(
+        m["seq"]
+        for m in payloads(broker, f"luma/nodes/{node}/telemetry") + payloads(broker, f"luma/nodes/{node}/event")
+    )
     dups = {s: c for s, c in seqs.items() if c > 1}
     assert not dups, f"seq duplicati: {dups}"
 
@@ -152,7 +156,7 @@ def test_gateway_absent_then_recovery(tmp_path, broker):
         # tutte le letture del periodo di assenza sono arrivate (nessun buco tra le telemetrie)
         tel_seqs = {r for r in seqs}
         ts_sorted = sorted(tel, key=lambda m: m["seq"])
-        assert all(a["ts"] <= b["ts"] + 1.5 for a, b in zip(ts_sorted, ts_sorted[1:]))
+        assert all(a["ts"] <= b["ts"] + 1.5 for a, b in itertools.pairwise(ts_sorted))
         assert len(tel_seqs) >= produced
         await n2.stop()
         await n1.stop()
@@ -168,7 +172,9 @@ def test_loss_20_percent_no_duplicates(tmp_path, broker):
         cfg2["rev"] = 2
         cfg2["modules"]["env_hat"]["sensors"] = ["pressure"]
         await hub.publish("luma/nodes/n2/config/set", cfg2, retain=True)
-        await wait_for(lambda: json.loads(broker.retained.get("luma/nodes/n2/config/applied", b"{}")).get("rev") == 2, timeout=30)
+        await wait_for(
+            lambda: json.loads(broker.retained.get("luma/nodes/n2/config/applied", b"{}")).get("rev") == 2, timeout=30
+        )
         await wait_for(lambda: last_values(broker, "n2") == {"pressure"}, timeout=30)
         assert channel.totals.lost > 10
         no_duplicates(broker)
@@ -192,7 +198,9 @@ def test_radio_change_reverts_without_gateway(tmp_path, broker):
         assert n2.rt.uplink.link.params.channel == 5
         await wait_for(lambda: n2.rt.trial is None and n2.rt.config.rev == 1, timeout=15)
         assert n2.rt.uplink.link.params.channel == 18
-        await wait_for(lambda: json.loads(broker.retained["luma/nodes/n2/config/applied"]).get("failed_rev") == 2, timeout=15)
+        await wait_for(
+            lambda: json.loads(broker.retained["luma/nodes/n2/config/applied"]).get("failed_rev") == 2, timeout=15
+        )
         applied = json.loads(broker.retained["luma/nodes/n2/config/applied"])
         assert applied["ok"] is False and applied["rev"] == 1
         # il ponte non riprova la revisione fallita
@@ -219,7 +227,9 @@ def test_radio_change_confirmed_when_gateway_follows(tmp_path, broker):
         await hub.publish("luma/nodes/n1/config/set", n1cfg, retain=True)
         await wait_for(lambda: n2.rt.trial is None, timeout=10)
         assert n2.rt.config.rev == 2 and n2.rt.uplink.link.params.channel == 5
-        await wait_for(lambda: json.loads(broker.retained["luma/nodes/n2/config/applied"]) == {"rev": 2, "ok": True}, timeout=10)
+        await wait_for(
+            lambda: json.loads(broker.retained["luma/nodes/n2/config/applied"]) == {"rev": 2, "ok": True}, timeout=10
+        )
         before = len(payloads(broker, "luma/nodes/n2/telemetry"))
         await wait_for(lambda: len(payloads(broker, "luma/nodes/n2/telemetry")) > before + 2)
         no_duplicates(broker)
@@ -238,8 +248,17 @@ def test_tampered_and_foreign_packets_are_ignored(tmp_path, broker):
 
         intruder = channel.attach("intruso", channel.ports[0].params)
         # chiave sbagliata, e poi un pacchetto valido ripetuto
-        bad = encode_packet(Packet(PacketType.TELEMETRY, 1, 0, 2, 10**6, encode_telemetry(
-            Telemetry(10**6, [Reading({"temperature": 99.0})]))), bytes(16))
+        bad = encode_packet(
+            Packet(
+                PacketType.TELEMETRY,
+                1,
+                0,
+                2,
+                10**6,
+                encode_telemetry(Telemetry(10**6, [Reading({"temperature": 99.0})])),
+            ),
+            bytes(16),
+        )
         await intruder.transmit(bad)
         gw = n1.rt.modules["lora_gateway"]
         await wait_for(lambda: gw.link.stats.crc_errors >= 1)

@@ -56,8 +56,9 @@ def _derive(passphrase: str, salt: bytes, n: int, r: int, p: int) -> bytes:
 
 def _check_passphrase(passphrase: str) -> None:
     if len(passphrase) < MIN_PASSPHRASE:
-        raise LumaError("validation_error", "La frase di cifratura deve avere almeno 8 caratteri",
-                        details={"field": "passphrase"})
+        raise LumaError(
+            "validation_error", "La frase di cifratura deve avere almeno 8 caratteri", details={"field": "passphrase"}
+        )
 
 
 def _pg_command(args: list[str], db_url: str) -> subprocess.CompletedProcess[bytes]:
@@ -93,8 +94,16 @@ def create_backup(dump: bytes, keys: KeyRing, passphrase: str, version: str) -> 
             tar.addfile(info, io.BytesIO(data))
     salt = os.urandom(16)
     header = json.dumps(
-        {"v": 1, "kdf": "scrypt", "n": SCRYPT_N, "r": SCRYPT_R, "p": SCRYPT_P,
-         "salt": base64.b64encode(salt).decode(), "created_at": created, "version": version},
+        {
+            "v": 1,
+            "kdf": "scrypt",
+            "n": SCRYPT_N,
+            "r": SCRYPT_R,
+            "p": SCRYPT_P,
+            "salt": base64.b64encode(salt).decode(),
+            "created_at": created,
+            "version": version,
+        },
         separators=(",", ":"),
     ).encode()
     key = _derive(passphrase, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P)
@@ -105,7 +114,7 @@ def create_backup(dump: bytes, keys: KeyRing, passphrase: str, version: str) -> 
 def _parse(blob: bytes, passphrase: str) -> tuple[dict[str, Any], bytes]:
     if len(blob) > MAX_BACKUP_BYTES or not blob.startswith(MAGIC):
         raise LumaError("backup_invalid")
-    rest = blob[len(MAGIC):]
+    rest = blob[len(MAGIC) :]
     nl = rest.find(b"\n")
     if nl <= 0 or nl > 4096:
         raise LumaError("backup_invalid")
@@ -118,7 +127,7 @@ def _parse(blob: bytes, passphrase: str) -> tuple[dict[str, Any], bytes]:
         raise LumaError("backup_invalid") from exc
     if header.get("kdf") != "scrypt" or not (2**10 <= n <= 2**20) or r > 16 or p > 4:
         raise LumaError("backup_invalid")
-    body = rest[nl + 1:]
+    body = rest[nl + 1 :]
     if len(body) < 12 + 16:
         raise LumaError("backup_invalid")
     key = _derive(passphrase, salt, n, r, p)
@@ -181,14 +190,19 @@ async def _reencrypt(engine: AsyncEngine, old: KeyRing, new: KeyRing) -> None:
         rows = await conn.execute(text("SELECT id, secrets_enc FROM connectors WHERE secrets_enc IS NOT NULL"))
         for cid, blob in rows.all():
             aad = f"connector:{cid}".encode()
-            await conn.execute(text("UPDATE connectors SET secrets_enc = :b WHERE id = :id"),
-                               {"b": new.box.encrypt(old.box.decrypt(blob, aad), aad), "id": cid})
+            await conn.execute(
+                text("UPDATE connectors SET secrets_enc = :b WHERE id = :id"),
+                {"b": new.box.encrypt(old.box.decrypt(blob, aad), aad), "id": cid},
+            )
         rows = await conn.execute(text("SELECT id, lora_key_enc FROM nodes WHERE lora_key_enc IS NOT NULL"))
         for nid, blob in rows.all():
             aad = nid.encode()
-            await conn.execute(text("UPDATE nodes SET lora_key_enc = :b WHERE id = :id"),
-                               {"b": new.box.encrypt(old.box.decrypt(blob, aad), aad), "id": nid})
+            await conn.execute(
+                text("UPDATE nodes SET lora_key_enc = :b WHERE id = :id"),
+                {"b": new.box.encrypt(old.box.decrypt(blob, aad), aad), "id": nid},
+            )
         # credenziali di abbinamento in sospeso e sessioni non servono più
         await conn.execute(text("UPDATE enrollment_claims SET credentials_enc = NULL, status = 'expired'"))
-        await conn.execute(text("UPDATE sessions SET revoked_at = now(), revoked_reason = 'restore' "
-                                "WHERE revoked_at IS NULL"))
+        await conn.execute(
+            text("UPDATE sessions SET revoked_at = now(), revoked_reason = 'restore' WHERE revoked_at IS NULL")
+        )

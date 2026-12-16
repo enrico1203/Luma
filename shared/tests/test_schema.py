@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from luma_proto.config import NodeConfig
 from luma_proto.schema import ValidationError, iter_errors, load_schema, validate_config
 
@@ -65,7 +64,7 @@ def test_invalid_configs(base_config, mutate, fragment):
 
 
 def test_cross_check_with_jsonschema(base_config):
-    jsonschema = pytest.importorskip("jsonschema")
+    pytest.importorskip("jsonschema")
     import random
 
     from conftest import random_config

@@ -3,11 +3,9 @@ import os
 import stat
 
 import pytest
-
 from conftest import FakeRunner
 from luma_hostd import network
 from luma_hostd.errors import HostdError
-from luma_hostd.runner import Result
 
 
 def test_list_interfaces_skips_virtual(fake_root, cfg):
@@ -57,10 +55,19 @@ def test_sysfs_wifi_present_but_unmanaged(fake_root, cfg):
 
 def test_addresses_parses_ip_json():
     r = FakeRunner(programs=["ip"])
-    r.on("ip", out=json.dumps([{"addr_info": [
-        {"local": "192.0.2.10", "prefixlen": 24, "scope": "global"},
-        {"local": "fe80::1", "prefixlen": 64, "scope": "link"},
-    ]}]))
+    r.on(
+        "ip",
+        out=json.dumps(
+            [
+                {
+                    "addr_info": [
+                        {"local": "192.0.2.10", "prefixlen": 24, "scope": "global"},
+                        {"local": "fe80::1", "prefixlen": 64, "scope": "link"},
+                    ]
+                }
+            ]
+        ),
+    )
     assert network.addresses(r, "eth0") == ["192.0.2.10/24"]
 
 
@@ -88,23 +95,43 @@ def test_profile_name_stable():
 
 # --- NetworkManager con nmcli finto ----------------------------------------------
 
-SCAN = "\n".join([
-    r" :Casa:70:WPA2:2437 MHz",
-    r"*:Casa:85:WPA2:5180 MHz",
-    r" :Bar\: wifi:40:--:2412 MHz",
-    r" ::30:WPA2:2412 MHz",
-    r" :Vicino:55:WPA1 WPA2:2462 MHz",
-])
+SCAN = "\n".join(
+    [
+        r" :Casa:70:WPA2:2437 MHz",
+        r"*:Casa:85:WPA2:5180 MHz",
+        r" :Bar\: wifi:40:--:2412 MHz",
+        r" ::30:WPA2:2412 MHz",
+        r" :Vicino:55:WPA1 WPA2:2462 MHz",
+    ]
+)
 
 
 def nm_runner(cfg, connect_rc=0, connect_err=""):
     r = FakeRunner(programs=["nmcli", "ip"])
     r.on("nmcli", "-t", "-f", "RUNNING", "general", out="running\n")
-    r.on("nmcli", "-t", "-e", "yes", "-f", "DEVICE,TYPE,STATE", "device", out="eth0:ethernet:connected\nwlan0:wifi:disconnected\n")
+    r.on(
+        "nmcli",
+        "-t",
+        "-e",
+        "yes",
+        "-f",
+        "DEVICE,TYPE,STATE",
+        "device",
+        out="eth0:ethernet:connected\nwlan0:wifi:disconnected\n",
+    )
     r.on("nmcli", "-t", "-e", "yes", "-f", "IN-USE,SSID,SIGNAL,SECURITY,FREQ", out=SCAN)
     r.on("nmcli", "-t", "-e", "yes", "-f", "ACTIVE,SSID,SIGNAL", out="no:Vicino:55\nyes:Casa:85\n")
-    r.on("nmcli", "-t", "-e", "yes", "-f", "NAME,UUID,TYPE", "connection", "show",
-         out="Wired:u-eth:802-3-ethernet\nluma-wifi-x:u-casa:802-11-wireless\nvecchio:u-old:802-11-wireless\n")
+    r.on(
+        "nmcli",
+        "-t",
+        "-e",
+        "yes",
+        "-f",
+        "NAME,UUID,TYPE",
+        "connection",
+        "show",
+        out="Wired:u-eth:802-3-ethernet\nluma-wifi-x:u-casa:802-11-wireless\nvecchio:u-old:802-11-wireless\n",
+    )
     r.on("nmcli", "-g", "802-11-wireless.ssid", "connection", "show", "uuid", "u-casa", out="Casa\n")
     r.on("nmcli", "-g", "802-11-wireless.ssid", "connection", "show", "uuid", "u-old", out="Casa\n")
     r.on("nmcli", "connection", "load", out="")
@@ -131,8 +158,16 @@ def test_nm_scan(cfg):
 def test_nm_status(cfg):
     b = network.NetworkManagerBackend(cfg, nm_runner(cfg))
     st = b.wifi_status([])
-    assert st == {"available": True, "managed": True, "reason": None, "interface": "wlan0",
-                  "connected": True, "ssid": "Casa", "signal": 85, "saved": ["Casa"]}
+    assert st == {
+        "available": True,
+        "managed": True,
+        "reason": None,
+        "interface": "wlan0",
+        "connected": True,
+        "ssid": "Casa",
+        "signal": 85,
+        "saved": ["Casa"],
+    }
 
 
 def test_nm_connect_writes_private_keyfile_and_no_password_in_argv(cfg):
@@ -149,7 +184,9 @@ def test_nm_connect_writes_private_keyfile_and_no_password_in_argv(cfg):
 
 
 def test_nm_connect_wrong_password_removes_new_profile(cfg):
-    r = nm_runner(cfg, connect_rc=4, connect_err="Error: Connection activation failed: Secrets were required, but not provided.")
+    r = nm_runner(
+        cfg, connect_rc=4, connect_err="Error: Connection activation failed: Secrets were required, but not provided."
+    )
     b = network.NetworkManagerBackend(cfg, r)
     with pytest.raises(HostdError) as e:
         b.wifi_connect("Casa", "sbagliata1", False)
@@ -220,11 +257,14 @@ def test_nm_without_wifi_device(cfg, fake_root):
     assert e.value.code == "wifi_unavailable"
 
 
-@pytest.mark.parametrize("text,code", [
-    ("Secrets were required, but not provided", "wrong_password"),
-    ("No network with SSID 'x' found", "network_not_found"),
-    ("Timeout expired", "timeout"),
-    ("boh", "connect_failed"),
-])
+@pytest.mark.parametrize(
+    "text,code",
+    [
+        ("Secrets were required, but not provided", "wrong_password"),
+        ("No network with SSID 'x' found", "network_not_found"),
+        ("Timeout expired", "timeout"),
+        ("boh", "connect_failed"),
+    ],
+)
 def test_map_connect_error(text, code):
     assert network._map_connect_error(text, "x").code == code

@@ -32,23 +32,50 @@ DAY_NAMES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
 def list_dict(row: TodoList, items: int = 0, open_items: int = 0) -> dict[str, Any]:
-    return {"id": row.id, "name": row.name, "kind": row.kind, "position": row.position,
-            "items": items, "open_items": open_items, "created_at": row.created_at}
+    return {
+        "id": row.id,
+        "name": row.name,
+        "kind": row.kind,
+        "position": row.position,
+        "items": items,
+        "open_items": open_items,
+        "created_at": row.created_at,
+    }
 
 
 def item_dict(row: ListItem) -> dict[str, Any]:
-    return {"id": row.id, "list_id": row.list_id, "text": row.text, "done": row.done, "position": row.position,
-            "created_at": row.created_at, "updated_at": row.updated_at}
+    return {
+        "id": row.id,
+        "list_id": row.list_id,
+        "text": row.text,
+        "done": row.done,
+        "position": row.position,
+        "created_at": row.created_at,
+        "updated_at": row.updated_at,
+    }
 
 
 def alarm_dict(row: Alarm, next_at: datetime | None = None) -> dict[str, Any]:
-    return {"id": row.id, "label": row.label, "time": row.time, "days": list(row.days or []), "enabled": row.enabled,
-            "next_at": next_at, "created_at": row.created_at}
+    return {
+        "id": row.id,
+        "label": row.label,
+        "time": row.time,
+        "days": list(row.days or []),
+        "enabled": row.enabled,
+        "next_at": next_at,
+        "created_at": row.created_at,
+    }
 
 
 def reminder_dict(row: Reminder) -> dict[str, Any]:
-    return {"id": row.id, "text": row.text, "due_at": row.due_at, "done": row.done, "notified_at": row.notified_at,
-            "created_at": row.created_at}
+    return {
+        "id": row.id,
+        "text": row.text,
+        "due_at": row.due_at,
+        "done": row.done,
+        "notified_at": row.notified_at,
+        "created_at": row.created_at,
+    }
 
 
 class ListService:
@@ -59,13 +86,15 @@ class ListService:
     async def lists(self) -> list[dict[str, Any]]:
         async with self._sessions() as s:
             rows = (await s.execute(select(TodoList).order_by(TodoList.position, TodoList.created_at))).scalars().all()
-            counts = dict(
-                (await s.execute(select(ListItem.list_id, func.count()).group_by(ListItem.list_id))).all()
-            )
+            counts = dict((await s.execute(select(ListItem.list_id, func.count()).group_by(ListItem.list_id))).all())
             opens = dict(
-                (await s.execute(
-                    select(ListItem.list_id, func.count()).where(ListItem.done.is_(False)).group_by(ListItem.list_id)
-                )).all()
+                (
+                    await s.execute(
+                        select(ListItem.list_id, func.count())
+                        .where(ListItem.done.is_(False))
+                        .group_by(ListItem.list_id)
+                    )
+                ).all()
             )
         return [list_dict(r, counts.get(r.id, 0), opens.get(r.id, 0)) for r in rows]
 
@@ -110,18 +139,28 @@ class ListService:
     async def items(self, list_id: str) -> list[dict[str, Any]]:
         await self.get_list(list_id)
         async with self._sessions() as s:
-            rows = (await s.execute(
-                select(ListItem).where(ListItem.list_id == list_id).order_by(ListItem.done, ListItem.position,
-                                                                             ListItem.created_at)
-            )).scalars().all()
+            rows = (
+                (
+                    await s.execute(
+                        select(ListItem)
+                        .where(ListItem.list_id == list_id)
+                        .order_by(ListItem.done, ListItem.position, ListItem.created_at)
+                    )
+                )
+                .scalars()
+                .all()
+            )
         return [item_dict(r) for r in rows]
 
     async def add_item(self, list_id: str, text: str, position: int | None) -> dict[str, Any]:
         await self.get_list(list_id)
         async with self._sessions() as s:
             if position is None:
-                position = int((await s.execute(
-                    select(func.count()).select_from(ListItem).where(ListItem.list_id == list_id))).scalar_one())
+                position = int(
+                    (
+                        await s.execute(select(func.count()).select_from(ListItem).where(ListItem.list_id == list_id))
+                    ).scalar_one()
+                )
             row = ListItem(list_id=list_id, text=text, position=position)
             s.add(row)
             await s.commit()
@@ -176,9 +215,12 @@ class AlarmService:
     def validate(time_s: str, days: list[int]) -> None:
         if not TIME_RE.match(time_s):
             raise LumaError("validation_error", "Ora non valida, formato HH:MM", details={"field": "time"})
-        if any(not isinstance(d, int) or isinstance(d, bool) or not 0 <= d <= 6 for d in days) or len(set(days)) != len(days):
-            raise LumaError("validation_error", "Giorni non validi: da 0 (lunedì) a 6 (domenica)",
-                            details={"field": "days"})
+        if any(not isinstance(d, int) or isinstance(d, bool) or not 0 <= d <= 6 for d in days) or len(set(days)) != len(
+            days
+        ):
+            raise LumaError(
+                "validation_error", "Giorni non validi: da 0 (lunedì) a 6 (domenica)", details={"field": "days"}
+            )
 
     def _trigger(self, row: Alarm) -> CronTrigger:
         hour, minute = (int(x) for x in row.time.split(":"))
@@ -190,8 +232,9 @@ class AlarmService:
         if self._scheduler.get_job(job_id):
             self._scheduler.remove_job(job_id)
         if row.enabled:
-            self._scheduler.add_job(self._ring, self._trigger(row), id=job_id, args=[row.id],
-                                    misfire_grace_time=120, coalesce=True)
+            self._scheduler.add_job(
+                self._ring, self._trigger(row), id=job_id, args=[row.id], misfire_grace_time=120, coalesce=True
+            )
 
     def next_at(self, alarm_id: str) -> datetime | None:
         job = self._scheduler.get_job(f"alarm:{alarm_id}")
@@ -200,10 +243,17 @@ class AlarmService:
     async def load(self) -> None:
         async with self._sessions() as s:
             alarms = (await s.execute(select(Alarm))).scalars().all()
-            reminders = (await s.execute(
-                select(Reminder).where(Reminder.done.is_(False), Reminder.notified_at.is_(None),
-                                       Reminder.due_at.is_not(None))
-            )).scalars().all()
+            reminders = (
+                (
+                    await s.execute(
+                        select(Reminder).where(
+                            Reminder.done.is_(False), Reminder.notified_at.is_(None), Reminder.due_at.is_not(None)
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
         for a in alarms:
             self._schedule(a)
         for r in reminders:
@@ -213,8 +263,10 @@ class AlarmService:
     async def _publish(self) -> None:
         async with self._sessions() as s:
             rows = (await s.execute(select(Alarm).order_by(Alarm.time))).scalars().all()
-        items = {r.id: {**alarm_dict(r, None), "next_at": iso(self.next_at(r.id)), "created_at": iso(r.created_at)}
-                 for r in rows}
+        items = {
+            r.id: {**alarm_dict(r, None), "next_at": iso(self.next_at(r.id)), "created_at": iso(r.created_at)}
+            for r in rows
+        }
         self._state.set("alarms/items", items)
         self._state.set("alarms/ringing", self.ringing)
 
@@ -230,7 +282,9 @@ class AlarmService:
             raise LumaError("alarm_not_found")
         return alarm_dict(row, self.next_at(alarm_id))
 
-    async def create(self, label: str, time_s: str, days: list[int], enabled: bool, user_id: str | None) -> dict[str, Any]:
+    async def create(
+        self, label: str, time_s: str, days: list[int], enabled: bool, user_id: str | None
+    ) -> dict[str, Any]:
         self.validate(time_s, days)
         async with self._sessions() as s:
             row = Alarm(label=label, time=time_s, days=sorted(days), enabled=enabled, created_by=user_id)
@@ -309,8 +363,14 @@ class AlarmService:
         alarm_id = self.ringing["alarm_id"]
         self.ringing = None
         at = utcnow() + timedelta(minutes=minutes)
-        self._scheduler.add_job(self._ring, DateTrigger(run_date=at), id=f"snooze:{alarm_id}", args=[alarm_id],
-                                replace_existing=True, misfire_grace_time=120)
+        self._scheduler.add_job(
+            self._ring,
+            DateTrigger(run_date=at),
+            id=f"snooze:{alarm_id}",
+            args=[alarm_id],
+            replace_existing=True,
+            misfire_grace_time=120,
+        )
         self._state.event("alarm_snoozed", {"alarm_id": alarm_id, "until": iso(at)})
         await self._publish()
         return at
@@ -323,8 +383,9 @@ class AlarmService:
             self._scheduler.remove_job(job_id)
         if row.due_at is not None and not row.done and row.notified_at is None:
             run = max(row.due_at, utcnow())
-            self._scheduler.add_job(self._remind, DateTrigger(run_date=run), id=job_id, args=[row.id],
-                                    misfire_grace_time=3600)
+            self._scheduler.add_job(
+                self._remind, DateTrigger(run_date=run), id=job_id, args=[row.id], misfire_grace_time=3600
+            )
 
     async def _remind(self, reminder_id: str) -> None:
         async with self._sessions() as s:
@@ -339,7 +400,9 @@ class AlarmService:
 
     async def reminders(self, include_done: bool) -> list[dict[str, Any]]:
         async with self._sessions() as s:
-            q = select(Reminder).order_by(Reminder.done, Reminder.due_at.is_(None), Reminder.due_at, Reminder.created_at)
+            q = select(Reminder).order_by(
+                Reminder.done, Reminder.due_at.is_(None), Reminder.due_at, Reminder.created_at
+            )
             if not include_done:
                 q = q.where(Reminder.done.is_(False))
             rows = (await s.execute(q)).scalars().all()

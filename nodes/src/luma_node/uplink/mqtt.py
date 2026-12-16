@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 __all__ = ["MqttUplink", "default_mqtt_factory"]
 
 
-def default_mqtt_factory(runtime: "NodeRuntime", will: tuple[str, Any, bool]) -> MqttClient:
+def default_mqtt_factory(runtime: NodeRuntime, will: tuple[str, Any, bool]) -> MqttClient:
     creds = runtime.identity.mqtt
     assert creds is not None
     return PahoMqttClient(
@@ -42,7 +42,7 @@ def default_mqtt_factory(runtime: "NodeRuntime", will: tuple[str, Any, bool]) ->
 class MqttUplink:
     kind = "mqtt"
 
-    def __init__(self, runtime: "NodeRuntime"):
+    def __init__(self, runtime: NodeRuntime):
         self.rt = runtime
         self.node_id = runtime.node_id
         will = (topics.state(self.node_id), {"online": False}, True)

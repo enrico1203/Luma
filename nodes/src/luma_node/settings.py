@@ -99,7 +99,7 @@ class Settings:
     preset_identity: dict[str, Any] | None = None
 
     @classmethod
-    def load(cls, path: str | None = None, env: dict[str, str] | None = None) -> "Settings":
+    def load(cls, path: str | None = None, env: dict[str, str] | None = None) -> Settings:
         env = dict(os.environ if env is None else env)
         s = cls()
         file = Path(path or env.get("LUMA_NODE_CONFIG", DEFAULT_CONFIG_FILE))

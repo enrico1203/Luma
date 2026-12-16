@@ -41,11 +41,13 @@ def validate_token(token: str) -> dict[str, Any]:
     return {"account_tag": data["a"], "tunnel_id": data["t"]}
 
 
+# Leggibile dal gruppo di cloudflared, che legge il token dal volume condiviso.
+TOKEN_FILE_MODE = 0o640
+
 class TunnelService:
-    def __init__(self, token_file: Path, metrics_url: str | None, file_mode: int = 0o640) -> None:
+    def __init__(self, token_file: Path, metrics_url: str | None) -> None:
         self._file = token_file
         self._metrics = metrics_url.rstrip("/") if metrics_url else None
-        self._mode = file_mode
 
     @property
     def configured(self) -> bool:
@@ -65,10 +67,10 @@ class TunnelService:
         try:
             self._file.parent.mkdir(parents=True, exist_ok=True)
             tmp = self._file.with_name(self._file.name + ".tmp")
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, self._mode)
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, TOKEN_FILE_MODE)
             with os.fdopen(fd, "w") as fh:
                 fh.write(token.strip() + "\n")
-            os.chmod(tmp, self._mode)
+            os.chmod(tmp, TOKEN_FILE_MODE)
             os.replace(tmp, self._file)
         except OSError as exc:
             log.error("tunnel_token_write_failed", error=str(exc))

@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from luma_node.drivers.env_sim import SimEnvSensors
 from luma_node.drivers.factory import Drivers
 from luma_node.identity import Identity
@@ -24,7 +23,11 @@ N1_CONFIG = {
     "name": "Ingresso",
     "uplink": {"type": "mqtt"},
     "radio": {"channel": 18, "air_rate_kbps": 9.6, "network": 1},
-    "modules": {"lora_gateway": {"enabled": True}, "eink": {"enabled": True, "page": "debug"}, "camera": {"enabled": True}},
+    "modules": {
+        "lora_gateway": {"enabled": True},
+        "eink": {"enabled": True, "page": "debug"},
+        "camera": {"enabled": True},
+    },
 }
 
 N2_CONFIG = {
@@ -81,8 +84,20 @@ def make_settings(tmp: Path, name: str, scale: float = 0.01, **over) -> Settings
 class NodeHarness:
     """Un nodo nello stesso processo, con broker in memoria e canale radio simulato."""
 
-    def __init__(self, tmp, node_id, broker, channel=None, config=None, mqtt=True, lora_addr=None, key=None, env=None,
-                 scale=0.01, **settings_over):
+    def __init__(
+        self,
+        tmp,
+        node_id,
+        broker,
+        channel=None,
+        config=None,
+        mqtt=True,
+        lora_addr=None,
+        key=None,
+        env=None,
+        scale=0.01,
+        **settings_over,
+    ):
         self.settings = make_settings(tmp, node_id, scale=scale, **settings_over)
         self.data = DataDir(Path(self.settings.data_dir))
         self.identity = Identity(
@@ -106,7 +121,9 @@ class NodeHarness:
         return c
 
     async def start(self) -> NodeRuntime:
-        self.rt = NodeRuntime(self.settings, self.identity, self.data, self.drivers, self.system, mqtt_factory=self.factory)
+        self.rt = NodeRuntime(
+            self.settings, self.identity, self.data, self.drivers, self.system, mqtt_factory=self.factory
+        )
         await self.rt.start()
         return self.rt
 

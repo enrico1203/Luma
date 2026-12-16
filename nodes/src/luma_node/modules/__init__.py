@@ -22,7 +22,7 @@ CommandResult = tuple[str, str | None]  # ("done" | "failed" | "rejected", detta
 class Module:
     name = ""
 
-    def __init__(self, runtime: "NodeRuntime"):
+    def __init__(self, runtime: NodeRuntime):
         self.rt = runtime
         self.status = "off"  # ok | error | off
         self.error: str | None = None

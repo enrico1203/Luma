@@ -55,7 +55,9 @@ async def _handle(channel: Channel, reader: asyncio.StreamReader, writer: asynci
         assert port is not None
         while True:
             frame = await port.receive()
-            await send({"op": "rx", "data": base64.b64encode(frame.data).decode(), "rssi": frame.rssi, "snr": frame.snr})
+            await send(
+                {"op": "rx", "data": base64.b64encode(frame.data).decode(), "rssi": frame.rssi, "snr": frame.snr}
+            )
 
     async def tx(msg_id, data: bytes) -> None:
         assert port is not None

@@ -13,16 +13,25 @@ import paho.mqtt.client as mqtt
 
 
 class SyncClient:
-    def __init__(self, host: str, port: int, username: str, password: str, *, client_id: str | None = None,
-                 will: tuple[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        username: str,
+        password: str,
+        *,
+        client_id: str | None = None,
+        will: tuple[str, Any] | None = None,
+    ) -> None:
         self.messages: queue.Queue[tuple[str, bytes, bool]] = queue.Queue()
         self.connected = threading.Event()
         self.rc: Any = None
         # Dynamic Security disconnette un client quando ne cambiano i ruoli:
         # al ricollegamento le iscrizioni vanno rifatte, come fa un nodo vero.
         self.topics: list[str] = []
-        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id or f"t-{uuid.uuid4().hex[:8]}",
-                                  protocol=mqtt.MQTTv311)
+        self.client = mqtt.Client(
+            mqtt.CallbackAPIVersion.VERSION2, client_id=client_id or f"t-{uuid.uuid4().hex[:8]}", protocol=mqtt.MQTTv311
+        )
         self.client.username_pw_set(username, password)
         if will:
             self.client.will_set(will[0], json.dumps(will[1]), qos=1, retain=True)
@@ -105,11 +114,14 @@ def prepare_broker(host: str, port: int, username: str, password: str) -> None:
     if "luma-backend" not in roles:
         cmds.append({"command": "addClientRole", "username": username, "rolename": "luma-backend", "priority": 10})
     cmds += [
-        {"command": "setDefaultACLAccess", "acls": [
-            {"acltype": "publishClientSend", "allow": False},
-            {"acltype": "publishClientReceive", "allow": False},
-            {"acltype": "subscribe", "allow": False},
-            {"acltype": "unsubscribe", "allow": True},
-        ]},
+        {
+            "command": "setDefaultACLAccess",
+            "acls": [
+                {"acltype": "publishClientSend", "allow": False},
+                {"acltype": "publishClientReceive", "allow": False},
+                {"acltype": "subscribe", "allow": False},
+                {"acltype": "unsubscribe", "allow": True},
+            ],
+        },
     ]
     dynsec(host, port, username, password, cmds)

@@ -3,22 +3,24 @@ import json
 import urllib.error
 
 import pytest
-
 from conftest import FakeRunner
 from luma_hostd import update
 from luma_hostd.errors import HostdError
 from luma_hostd.runner import Result
 
 
-@pytest.mark.parametrize("ref,expected", [
-    ("alpine", ("registry-1.docker.io", "library/alpine", "latest")),
-    ("caddy:2-alpine", ("registry-1.docker.io", "library/caddy", "2-alpine")),
-    ("cloudflare/cloudflared:2026.1.0", ("registry-1.docker.io", "cloudflare/cloudflared", "2026.1.0")),
-    ("ghcr.io/org/luma-backend:1.2", ("ghcr.io", "org/luma-backend", "1.2")),
-    ("localhost:5000/x", ("localhost:5000", "x", "latest")),
-    ("docker.io/library/eclipse-mosquitto:2", ("registry-1.docker.io", "library/eclipse-mosquitto", "2")),
-    ("ghcr.io/org/x@sha256:abc", ("ghcr.io", "org/x", "sha256:abc")),
-])
+@pytest.mark.parametrize(
+    "ref,expected",
+    [
+        ("alpine", ("registry-1.docker.io", "library/alpine", "latest")),
+        ("caddy:2-alpine", ("registry-1.docker.io", "library/caddy", "2-alpine")),
+        ("cloudflare/cloudflared:2026.1.0", ("registry-1.docker.io", "cloudflare/cloudflared", "2026.1.0")),
+        ("ghcr.io/org/luma-backend:1.2", ("ghcr.io", "org/luma-backend", "1.2")),
+        ("localhost:5000/x", ("localhost:5000", "x", "latest")),
+        ("docker.io/library/eclipse-mosquitto:2", ("registry-1.docker.io", "library/eclipse-mosquitto", "2")),
+        ("ghcr.io/org/x@sha256:abc", ("ghcr.io", "org/x", "sha256:abc")),
+    ],
+)
 def test_parse_ref(ref, expected):
     assert update.parse_ref(ref) == expected
 
@@ -46,7 +48,9 @@ def test_remote_digest_with_anonymous_token():
         if req.full_url.startswith("https://auth.example/token"):
             return Resp(body=json.dumps({"token": "T"}).encode())
         if "Authorization" not in req.headers:
-            hdrs = {"WWW-Authenticate": 'Bearer realm="https://auth.example/token",service="reg",scope="repository:org/x:pull"'}
+            hdrs = {
+                "WWW-Authenticate": 'Bearer realm="https://auth.example/token",service="reg",scope="repository:org/x:pull"'
+            }
             raise urllib.error.HTTPError(req.full_url, 401, "unauth", hdrs, io.BytesIO())
         return Resp(headers={"Docker-Content-Digest": "sha256:new"})
 
@@ -98,8 +102,19 @@ class Docker:
             return Result(0, "", "")
         sub = argv[argv.index("restart") if "restart" in argv else len(update.compose_base(self.cfg))]
         if sub == "config":
-            return Result(0, json.dumps({"services": {
-                "backend": {"image": "ghcr.io/o/backend:1"}, "web": {"image": "caddy:2"}, "built": {"build": "."}}}), "")
+            return Result(
+                0,
+                json.dumps(
+                    {
+                        "services": {
+                            "backend": {"image": "ghcr.io/o/backend:1"},
+                            "web": {"image": "caddy:2"},
+                            "built": {"build": "."},
+                        }
+                    }
+                ),
+                "",
+            )
         if sub == "pull":
             if self.pull_changes:
                 self.images["ghcr.io/o/backend:1"] = "sha256:new-b"
@@ -110,13 +125,29 @@ class Docker:
         if sub == "ps":
             self.ps_calls += 1
             if self.ps_calls == 1:
-                return Result(0, json.dumps([{"Service": "backend", "State": "running", "Health": "starting"},
-                                             {"Service": "web", "State": "running", "Health": ""}]), "")
+                return Result(
+                    0,
+                    json.dumps(
+                        [
+                            {"Service": "backend", "State": "running", "Health": "starting"},
+                            {"Service": "web", "State": "running", "Health": ""},
+                        ]
+                    ),
+                    "",
+                )
             healthy = self.healthy_after_update if self.phase == "updated" else self.healthy_after_rollback
             h = "healthy" if healthy else "unhealthy"
-            return Result(0, "\n".join(json.dumps(x) for x in [
-                {"Service": "backend", "State": "running", "Health": h},
-                {"Service": "web", "State": "running", "Health": ""}]), "")
+            return Result(
+                0,
+                "\n".join(
+                    json.dumps(x)
+                    for x in [
+                        {"Service": "backend", "State": "running", "Health": h},
+                        {"Service": "web", "State": "running", "Health": ""},
+                    ]
+                ),
+                "",
+            )
         return Result(1, "", "unexpected")
 
 
@@ -138,8 +169,17 @@ def test_apply_up_to_date(cfg):
     m = manager(cfg, d)
     m.apply()
     assert m.job["state"] == "up_to_date"
-    assert not d.runner.find("docker", "compose", "--project-name", "luma", "--project-directory", cfg.compose_dir, "--file",
-                             f"{cfg.compose_dir}/compose.yaml", "up")
+    assert not d.runner.find(
+        "docker",
+        "compose",
+        "--project-name",
+        "luma",
+        "--project-directory",
+        cfg.compose_dir,
+        "--file",
+        f"{cfg.compose_dir}/compose.yaml",
+        "up",
+    )
 
 
 def test_apply_rollback_on_unhealthy(cfg):

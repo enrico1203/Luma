@@ -1,7 +1,6 @@
 import random
 
 import pytest
-
 from conftest import random_config
 from luma_proto import compact
 from luma_proto.compact import DELETE, CompactError, decode_value, encode_value
@@ -12,8 +11,31 @@ from luma_proto.schema import iter_errors
 
 @pytest.mark.parametrize(
     "value",
-    [0, 1, -1, 63, -64, 2**31, -(2**40), True, False, None, 0.3, 62.5, -9.999, 1e-7, 123456.789123,
-     "", "temperature", "Giardino", "è un nodo", [], ["temperature", "humidity"], [[0.1, 0.2, 0.3, 0.4]], {}],
+    [
+        0,
+        1,
+        -1,
+        63,
+        -64,
+        2**31,
+        -(2**40),
+        True,
+        False,
+        None,
+        0.3,
+        62.5,
+        -9.999,
+        1e-7,
+        123456.789123,
+        "",
+        "temperature",
+        "Giardino",
+        "è un nodo",
+        [],
+        ["temperature", "humidity"],
+        [[0.1, 0.2, 0.3, 0.4]],
+        {},
+    ],
 )
 def test_value_round_trip(value):
     buf = encode_value(value)
@@ -52,7 +74,10 @@ def test_flatten_unflatten(base_config):
 
 def test_diff_sensor_change(base_config):
     new = {**base_config, "rev": 13}
-    new["modules"] = {**base_config["modules"], "env_hat": {**base_config["modules"]["env_hat"], "sensors": ["temperature", "uv_index"]}}
+    new["modules"] = {
+        **base_config["modules"],
+        "env_hat": {**base_config["modules"]["env_hat"], "sensors": ["temperature", "uv_index"]},
+    }
     d = diff(base_config, new)
     assert d == {"modules.env_hat.sensors": ["temperature", "uv_index"]}
     payload = encode_config_payload(13, 12, d)

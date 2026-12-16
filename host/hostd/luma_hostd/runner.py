@@ -6,8 +6,8 @@ import logging
 import os
 import shutil
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 from . import errors
 from .errors import HostdError
@@ -67,11 +67,11 @@ class Runner:
                 errors.UNSUPPORTED,
                 "Programma necessario non installato sull'host",
                 {"program": os.path.basename(argv[0])},
-            )
+            ) from None
         except subprocess.TimeoutExpired:
             raise HostdError(
                 errors.TIMEOUT,
                 "L'operazione sull'host non ha risposto in tempo",
                 {"program": os.path.basename(argv[0]), "timeout_s": timeout},
-            )
+            ) from None
         return Result(p.returncode, p.stdout or "", p.stderr or "")

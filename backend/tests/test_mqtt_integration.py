@@ -7,9 +7,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-
 from conftest import ctx_of, make_settings, mqtt_env, setup_admin, wait_for
+from fastapi.testclient import TestClient
 from mqtt_helpers import SyncClient, prepare_broker
 from test_nodes import GARDEN_CFG, GATEWAY_CFG, approve, enroll
 
@@ -29,17 +28,30 @@ def mclient(tmp_path: Path, broker: dict[str, Any]) -> Iterator[TestClient]:
     from luma.app import create_app
 
     settings = make_settings(
-        tmp_path, mqtt_enabled=True, mqtt_dynsec=True, mqtt_host=broker["host"], mqtt_port=broker["port"],
-        mqtt_username=broker["username"], mqtt_password=broker["password"],
+        tmp_path,
+        mqtt_enabled=True,
+        mqtt_dynsec=True,
+        mqtt_host=broker["host"],
+        mqtt_port=broker["port"],
+        mqtt_username=broker["username"],
+        mqtt_password=broker["password"],
         mqtt_client_id=f"luma-backend-test-{uuid.uuid4().hex[:6]}",
-        mqtt_public_host=broker["host"], mqtt_public_port=broker["port"], device_command_timeout_s=5,
+        mqtt_public_host=broker["host"],
+        mqtt_public_port=broker["port"],
+        device_command_timeout_s=5,
     )
     with TestClient(create_app(settings, configure_logs=False)) as c:
         wait_for(lambda: ctx_of(c).mqtt.connected, timeout=10)
         yield c
         backend = SyncClient(broker["host"], broker["port"], broker["username"], broker["password"])
-        for t in ("luma/nodes/n1/config/set", "luma/nodes/n2/config/set", "luma/nodes/n1/state", "luma/nodes/n2/state",
-                  "luma/nodes/n1/config/applied", "luma/gateways/n1/peers"):
+        for t in (
+            "luma/nodes/n1/config/set",
+            "luma/nodes/n2/config/set",
+            "luma/nodes/n1/state",
+            "luma/nodes/n2/state",
+            "luma/nodes/n1/config/applied",
+            "luma/gateways/n1/peers",
+        ):
             backend.publish(t, b"", retain=True)
         backend.close()
 
@@ -61,8 +73,19 @@ def test_simulated_node_appears_in_api(mclient: TestClient, broker: dict[str, An
     _, cfg, retained = n1.expect("luma/nodes/n1/config/set")
     assert cfg["rev"] == 1 and retained is True and cfg["modules"]["lora_gateway"]["enabled"] is True
 
-    n1.publish("luma/nodes/n1/state", {"online": True, "ts": time.time(), "version": "0.1.0", "rev": 1,
-                                       "uplink": "mqtt", "uptime_s": 3, "modules": {"camera": "ok"}}, retain=True)
+    n1.publish(
+        "luma/nodes/n1/state",
+        {
+            "online": True,
+            "ts": time.time(),
+            "version": "0.1.0",
+            "rev": 1,
+            "uplink": "mqtt",
+            "uptime_s": 3,
+            "modules": {"camera": "ok"},
+        },
+        retain=True,
+    )
     n1.publish("luma/nodes/n1/config/applied", {"rev": 1, "ok": True}, retain=True)
     wait_for(lambda: c.get("/api/v1/nodes/n1", headers=admin).json()["online"])
     wait_for(lambda: c.get("/api/v1/nodes/n1", headers=admin).json()["config_status"] == "applied")
@@ -78,8 +101,9 @@ def test_simulated_node_appears_in_api(mclient: TestClient, broker: dict[str, An
 
     # un nodo non può cambiarsi la configurazione da solo
     watcher = SyncClient(broker["host"], broker["port"], broker["username"], broker["password"])
-    n1.publish("luma/nodes/n1/config/set", {"rev": 99, "name": "x", "uplink": {"type": "mqtt"}, "modules": {}},
-               retain=True)
+    n1.publish(
+        "luma/nodes/n1/config/set", {"rev": 99, "name": "x", "uplink": {"type": "mqtt"}, "modules": {}}, retain=True
+    )
     time.sleep(0.5)
     watcher.subscribe("luma/nodes/n1/config/set")
     _, current, _ = watcher.expect("luma/nodes/n1/config/set")
@@ -112,16 +136,21 @@ def test_lora_node_through_gateway_with_dedup(mclient: TestClient, broker: dict[
     assert cfg2["uplink"] == {"type": "lora", "gateway": "n1"}
 
     # il ponte pubblica a nome di n2, anche due volte lo stesso pacchetto
-    reading = {"ts": time.time(), "seq": 7, "values": {"temperature": 4.25, "humidity": 91.0},
-               "via": {"gateway": "n1", "rssi": -101, "snr": 3.0}}
+    reading = {
+        "ts": time.time(),
+        "seq": 7,
+        "values": {"temperature": 4.25, "humidity": 91.0},
+        "via": {"gateway": "n1", "rssi": -101, "snr": 3.0},
+    }
     gw.publish("luma/nodes/n2/telemetry", reading)
     gw.publish("luma/nodes/n2/telemetry", reading)
     gw.publish("luma/nodes/n2/telemetry", {**reading, "seq": 8, "values": {"temperature": 4.5}})
     wait_for(lambda: c.get("/api/v1/devices/n2", headers=admin).json()["state"].get("temperature") == 4.5)
     ctx = ctx_of(c)
     assert ctx.nodes.duplicates == 1
-    hist = c.get("/api/v1/history", headers=admin,
-                 params={"device_id": "n2", "metric": "temperature", "resolution": "raw"}).json()
+    hist = c.get(
+        "/api/v1/history", headers=admin, params={"device_id": "n2", "metric": "temperature", "resolution": "raw"}
+    ).json()
     assert [p["value"] for p in hist["points"]] == [4.25, 4.5]
     assert c.get("/api/v1/nodes/n2", headers=admin).json()["via"]["rssi"] == -101
 
@@ -169,8 +198,9 @@ def test_wled_command_confirmed_by_state(mclient: TestClient, broker: dict[str, 
     cid = r.json()["command_id"]
     _, payload, _ = wled.expect("luma/led/api")
     assert payload == {"on": True, "seg": [{"fx": 67}]}
-    wled.publish("luma/led/v", "<?xml version='1.0'?><vs><ac>178</ac><cl>255</cl><cl>122</cl><cl>0</cl>"
-                               "<fx>67</fx></vs>")
+    wled.publish(
+        "luma/led/v", "<?xml version='1.0'?><vs><ac>178</ac><cl>255</cl><cl>122</cl><cl>0</cl><fx>67</fx></vs>"
+    )
     wait_for(lambda: c.get(f"/api/v1/commands/{cid}", headers=admin).json()["status"] == "confirmed")
     assert c.get("/api/v1/devices/led", headers=admin).json()["state"]["effect"] == "onda"
 

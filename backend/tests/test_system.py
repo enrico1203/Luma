@@ -7,16 +7,22 @@ import threading
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 from conftest import ctx_of, make_settings, run, setup_admin
+from fastapi.testclient import TestClient
 from luma.app import create_app
 from luma.errors import LumaError
 from luma.system.hostd import HostdClient
 from luma.system.tunnel import validate_token
 
-FAKE_TOKEN = base64.b64encode(json.dumps({"a": "account-tag-di-prova", "t": "11111111-2222-3333-4444-555555555555",
-                                          "s": "c2VncmV0by1kaS1wcm92YS1sdW5nbw=="}).encode()).decode()
+FAKE_TOKEN = base64.b64encode(
+    json.dumps(
+        {
+            "a": "account-tag-di-prova",
+            "t": "11111111-2222-3333-4444-555555555555",
+            "s": "c2VncmV0by1kaS1wcm92YS1sdW5nbw==",
+        }
+    ).encode()
+).decode()
 
 
 class FakeHostd:
@@ -62,11 +68,15 @@ def test_hostd_commands(tmp_path: Path) -> None:
         admin = setup_admin(client)
         r = client.get("/api/v1/system/network", headers=admin)
         assert r.status_code == 200 and r.json()["result"]["state"] == "online"
-        r = client.post("/api/v1/system/network/wifi/connect", headers=admin,
-                        json={"ssid": "Casa", "password": "sbagliata1"})
+        r = client.post(
+            "/api/v1/system/network/wifi/connect", headers=admin, json={"ssid": "Casa", "password": "sbagliata1"}
+        )
         assert r.status_code == 422 and r.json()["error"]["code"] == "wifi_wrong_password"
-        r = client.post("/api/v1/system/network/wifi/connect", headers=admin,
-                        json={"ssid": "Casa", "password": "giusta-123", "hidden": True})
+        r = client.post(
+            "/api/v1/system/network/wifi/connect",
+            headers=admin,
+            json={"ssid": "Casa", "password": "giusta-123", "hidden": True},
+        )
         assert r.status_code == 200
         assert client.put("/api/v1/system/display/brightness", headers=admin, json={"percent": 40}).status_code == 200
         assert client.post("/api/v1/system/services/mqtt/restart", headers=admin).status_code == 200
@@ -113,14 +123,17 @@ def test_backup_and_restore(tmp_path: Path) -> None:
         assert r.status_code == 200 and r.content.startswith(b"LUMABK1\n")
         blob = r.content
         client.post("/api/v1/rooms", headers=admin, json={"name": "Dopo il backup"})
-        bad = client.post("/api/v1/system/restore", headers={**admin, "X-Luma-Backup-Passphrase": "sbagliata!!"},
-                          content=blob)
+        bad = client.post(
+            "/api/v1/system/restore", headers={**admin, "X-Luma-Backup-Passphrase": "sbagliata!!"}, content=blob
+        )
         assert bad.status_code == 422 and bad.json()["error"]["code"] == "backup_passphrase_wrong"
-        junk = client.post("/api/v1/system/restore", headers={**admin, "X-Luma-Backup-Passphrase": "frase-di-prova"},
-                           content=b"nulla")
+        junk = client.post(
+            "/api/v1/system/restore", headers={**admin, "X-Luma-Backup-Passphrase": "frase-di-prova"}, content=b"nulla"
+        )
         assert junk.json()["error"]["code"] == "backup_invalid"
-        ok = client.post("/api/v1/system/restore", headers={**admin, "X-Luma-Backup-Passphrase": "frase-di-prova"},
-                         content=blob)
+        ok = client.post(
+            "/api/v1/system/restore", headers={**admin, "X-Luma-Backup-Passphrase": "frase-di-prova"}, content=blob
+        )
         assert ok.status_code == 200 and ok.json()["staged"] is True and ok.json()["restart_requested"] is False
     # al riavvio il database torna quello del backup
     with TestClient(create_app(settings, configure_logs=False)) as client:

@@ -1,7 +1,6 @@
 import math
 
 import pytest
-
 from luma_proto.airtime import AIR_RATES, LoraParams, airtime_for_air_rate, lora_airtime
 from luma_proto.dutycycle import DutyCycle
 

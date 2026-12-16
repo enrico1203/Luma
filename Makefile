@@ -9,9 +9,7 @@ PROJECT ?= luma
 BASE := -p $(PROJECT) -f compose.yaml
 DEV := $(BASE) -f compose.dev.yaml
 
-# I simulatori scritti in altre cartelle si accendono solo se esistono.
-DEV_PROFILES := $(if $(wildcard simulators/sim_hostd/Dockerfile),--profile hostd) \
-                $(if $(wildcard simulators/sim_node/Dockerfile),--profile nodi)
+DEV_PROFILES := --profile hostd --profile nodi
 
 SHELLCHECK_IMAGE ?= koalaman/shellcheck-alpine:stable
 CADDY_IMAGE ?= caddy:2.11.9-alpine

@@ -60,10 +60,14 @@ class ConnectorManifest:
             "config_schema": self.config_schema,
             "secret_fields": list(self.secret_fields),
             "capabilities": list(self.capabilities),
-            "triggers": [{"id": t.id, "name": t.name, "description": t.description, "params_schema": t.params_schema}
-                         for t in self.triggers],
-            "actions": [{"id": a.id, "name": a.name, "description": a.description, "params_schema": a.params_schema}
-                        for a in self.actions],
+            "triggers": [
+                {"id": t.id, "name": t.name, "description": t.description, "params_schema": t.params_schema}
+                for t in self.triggers
+            ],
+            "actions": [
+                {"id": a.id, "name": a.name, "description": a.description, "params_schema": a.params_schema}
+                for a in self.actions
+            ],
             "refresh_interval_s": self.refresh_interval_s,
             "multiple": self.multiple,
             "requires_internet": self.requires_internet,
@@ -117,7 +121,7 @@ class Connector(ABC):
     async def health(self) -> ConnectorHealth:
         return ConnectorHealth("ok")
 
-    async def refresh(self) -> None:
+    async def refresh(self) -> None:  # noqa: B027 - facoltativo, di solito vuoto
         """Aggiornamento periodico (manifest.refresh_interval_s) o richiesto dalla console."""
 
     async def run_action(self, action: str, params: dict[str, Any]) -> dict[str, Any] | None:

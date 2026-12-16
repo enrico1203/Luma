@@ -52,7 +52,9 @@ class Camera(_Strict):
     resolution: Literal["480p", "720p"] = "720p"
     motion: bool = True
     motion_sensitivity: int = Field(50, ge=1, le=100)
-    ignore_zones: list[Annotated[list[Annotated[float, Field(ge=0, le=1)]], Field(min_length=4, max_length=4)]] | None = None
+    ignore_zones: (
+        list[Annotated[list[Annotated[float, Field(ge=0, le=1)]], Field(min_length=4, max_length=4)]] | None
+    ) = None
     pre_roll_s: int = Field(3, ge=0, le=10)
 
 

@@ -125,8 +125,26 @@ class BME280:
         h4 = h4 - 4096 if h4 & 0x800 else h4
         h5 = h5 - 4096 if h5 & 0x800 else h5
         h6 = struct.unpack("<b", e[6:7])[0]
-        self.cal = dict(T1=t1, T2=t2, T3=t3, P1=p1, P2=p2, P3=p3, P4=p4, P5=p5, P6=p6, P7=p7, P8=p8, P9=p9,
-                        H1=h1, H2=h2, H3=h3, H4=h4, H5=h5, H6=h6)
+        self.cal = dict(
+            T1=t1,
+            T2=t2,
+            T3=t3,
+            P1=p1,
+            P2=p2,
+            P3=p3,
+            P4=p4,
+            P5=p5,
+            P6=p6,
+            P7=p7,
+            P8=p8,
+            P9=p9,
+            H1=h1,
+            H2=h2,
+            H3=h3,
+            H4=h4,
+            H5=h5,
+            H6=h6,
+        )
         self.bus.write_byte_data(self.addr, 0xF5, 0x00)  # filtro spento, modo forzato
 
     def measure(self) -> tuple[float, float, float]:

@@ -49,16 +49,24 @@ async def status(ctx: AppContext = Depends(get_ctx)) -> dict[str, Any]:
     return await ctx.setup.status()
 
 
-@router.post("/admin", response_model=TokenOut, status_code=201,
-             summary="Crea l'amministratore, solo se non ne esiste uno (senza accesso)")
-async def create_admin(body: AdminIn, request: Request, response: Response,
-                       ctx: AppContext = Depends(get_ctx)) -> TokenOut:
+@router.post(
+    "/admin",
+    response_model=TokenOut,
+    status_code=201,
+    summary="Crea l'amministratore, solo se non ne esiste uno (senza accesso)",
+)
+async def create_admin(
+    body: AdminIn, request: Request, response: Response, ctx: AppContext = Depends(get_ctx)
+) -> TokenOut:
     ctx.ratelimit.hit("setup-ip", client_ip(request), 10, 600)
     user = await ctx.setup.create_admin(body.username, body.password, body.display_name)
     await ctx.audit.record(None, "setup.admin", user.id, actor=user.username)
-    issued = await ctx.auth.open_session(user, kind="browser" if body.use_cookies else "app",
-                                         device_name=body.device_name,
-                                         user_agent=request.headers.get("user-agent", ""))
+    issued = await ctx.auth.open_session(
+        user,
+        kind="browser" if body.use_cookies else "app",
+        device_name=body.device_name,
+        user_agent=request.headers.get("user-agent", ""),
+    )
     return token_response(request, response, issued, body.use_cookies)
 
 
@@ -72,23 +80,26 @@ async def _setup_principal(request: Request) -> Principal:
 
 
 @router.put("/general", response_model=SetupOut, summary="Lingua e nome della casa")
-async def general(body: GeneralIn, principal: Principal = Depends(_setup_principal),
-                  ctx: AppContext = Depends(get_ctx)) -> dict[str, Any]:
+async def general(
+    body: GeneralIn, principal: Principal = Depends(_setup_principal), ctx: AppContext = Depends(get_ctx)
+) -> dict[str, Any]:
     await ctx.setup.set_general(body.language, body.home_name)
     return await ctx.setup.status()
 
 
 @router.put("/location", response_model=SetupOut, summary="Posizione, per meteo e alba e tramonto")
-async def location(body: Location, principal: Principal = Depends(_setup_principal),
-                   ctx: AppContext = Depends(get_ctx)) -> dict[str, Any]:
+async def location(
+    body: Location, principal: Principal = Depends(_setup_principal), ctx: AppContext = Depends(get_ctx)
+) -> dict[str, Any]:
     await ctx.setup.set_location(body.name, body.latitude, body.longitude)
     await ctx.audit.record(principal, "setup.location", "hub")
     return await ctx.setup.status()
 
 
 @router.put("/tunnel", response_model=TunnelOut, summary="Token del tunnel cloudflared")
-async def tunnel(body: TunnelTokenIn, principal: Principal = Depends(_setup_principal),
-                 ctx: AppContext = Depends(get_ctx)) -> dict[str, Any]:
+async def tunnel(
+    body: TunnelTokenIn, principal: Principal = Depends(_setup_principal), ctx: AppContext = Depends(get_ctx)
+) -> dict[str, Any]:
     info = ctx.tunnel.write_token(body.token)
     await ctx.audit.record(principal, "setup.tunnel", info["tunnel_id"])
     try:
@@ -99,7 +110,9 @@ async def tunnel(body: TunnelTokenIn, principal: Principal = Depends(_setup_prin
 
 
 @router.post("/complete", response_model=SetupOut, summary="Conclude la prima accensione")
-async def complete(principal: Principal = Depends(_setup_principal), ctx: AppContext = Depends(get_ctx)) -> dict[str, Any]:
+async def complete(
+    principal: Principal = Depends(_setup_principal), ctx: AppContext = Depends(get_ctx)
+) -> dict[str, Any]:
     await ctx.setup.complete()
     await ctx.audit.record(principal, "setup.complete", "hub")
     return await ctx.setup.status()

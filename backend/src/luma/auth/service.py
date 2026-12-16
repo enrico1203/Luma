@@ -90,7 +90,8 @@ class AuthService:
         if not USERNAME_RE.match(username):
             raise LumaError(
                 "validation_error",
-                "Nome utente non valido: da 2 a 32 caratteri tra lettere minuscole, cifre, punto, trattino e trattino basso",
+                "Nome utente non valido: da 2 a 32 caratteri tra lettere minuscole, cifre, "
+                "punto, trattino e trattino basso",
                 details={"field": "username"},
             )
         return username
@@ -103,8 +104,9 @@ class AuthService:
     async def count_admins(self) -> int:
         async with self._sessions() as s:
             return int(
-                (await s.execute(select(func.count()).select_from(User).where(User.role == Role.admin, User.active)))
-                .scalar_one()
+                (
+                    await s.execute(select(func.count()).select_from(User).where(User.role == Role.admin, User.active))
+                ).scalar_one()
             )
 
     async def create_user(
@@ -155,9 +157,9 @@ class AuthService:
             if user.role == Role.admin and demoting:
                 others = (
                     await s.execute(
-                        select(func.count()).select_from(User).where(
-                            User.role == Role.admin, User.active, User.id != user_id
-                        )
+                        select(func.count())
+                        .select_from(User)
+                        .where(User.role == Role.admin, User.active, User.id != user_id)
                     )
                 ).scalar_one()
                 if others == 0:
@@ -184,9 +186,9 @@ class AuthService:
             if user.role == Role.admin:
                 others = (
                     await s.execute(
-                        select(func.count()).select_from(User).where(
-                            User.role == Role.admin, User.active, User.id != user_id
-                        )
+                        select(func.count())
+                        .select_from(User)
+                        .where(User.role == Role.admin, User.active, User.id != user_id)
                     )
                 ).scalar_one()
                 if others == 0:
@@ -232,7 +234,11 @@ class AuthService:
             session.refresh_hash = self._keys.hash_token(refresh)
             await s.commit()
         access, exp = tokens.issue_access(
-            self._keys.jwt, user_id=user.id, session_id=session.id, role=user.role, kind=kind,
+            self._keys.jwt,
+            user_id=user.id,
+            session_id=session.id,
+            role=user.role,
+            kind=kind,
             ttl_s=self._settings.access_ttl_s,
         )
         return IssuedTokens(access, exp, refresh, session.expires_at, session, user)
@@ -274,7 +280,11 @@ class AuthService:
             session.expires_at = now + timedelta(days=self._settings.refresh_ttl_days)
             await s.commit()
         access, exp = tokens.issue_access(
-            self._keys.jwt, user_id=user.id, session_id=session.id, role=user.role, kind=session.kind,
+            self._keys.jwt,
+            user_id=user.id,
+            session_id=session.id,
+            role=user.role,
+            kind=session.kind,
             ttl_s=self._settings.access_ttl_s,
         )
         return IssuedTokens(access, exp, new_refresh, session.expires_at, session, user)
@@ -325,8 +335,14 @@ class AuthService:
 
     async def _revoke_all(self, s: AsyncSession, user_id: str, reason: str) -> None:
         rows = (
-            await s.execute(select(AuthSession).where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None)))
-        ).scalars().all()
+            (
+                await s.execute(
+                    select(AuthSession).where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
+                )
+            )
+            .scalars()
+            .all()
+        )
         for row in rows:
             row.revoked_at = utcnow()
             row.revoked_reason = reason
@@ -379,8 +395,13 @@ class AuthService:
             row.last_used_at = utcnow()
             await s.commit()
         return Principal(
-            user_id=user.id, username=user.username, role=Role(user.role), kind="api_key",
-            session_id=None, allowed_device_ids=list(user.allowed_device_ids or []), api_key_id=row.id,
+            user_id=user.id,
+            username=user.username,
+            role=Role(user.role),
+            kind="api_key",
+            session_id=None,
+            allowed_device_ids=list(user.allowed_device_ids or []),
+            api_key_id=row.id,
         )
 
     # --- abbinamento iPhone ------------------------------------------------
@@ -390,8 +411,11 @@ class AuthService:
         code = tokens.new_pairing_code()
         expires = utcnow() + timedelta(seconds=self._settings.pairing_code_ttl_s)
         async with self._sessions() as s:
-            s.add(PairingCode(code_hash=self._keys.hash_token(code), user_id=user_id, created_by=created_by,
-                              expires_at=expires))
+            s.add(
+                PairingCode(
+                    code_hash=self._keys.hash_token(code), user_id=user_id, created_by=created_by, expires_at=expires
+                )
+            )
             await s.commit()
         return code, expires
 
@@ -415,7 +439,11 @@ class AuthService:
     def kiosk_principal(self, setup_mode: bool) -> Principal:
         unlocked = setup_mode or time.monotonic() < self._kiosk_unlocked_until
         return Principal(
-            user_id=KIOSK_USER_ID, username="display", role=Role.display, kind="kiosk", unlocked=unlocked,
+            user_id=KIOSK_USER_ID,
+            username="display",
+            role=Role.display,
+            kind="kiosk",
+            unlocked=unlocked,
         )
 
     @property

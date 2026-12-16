@@ -1,5 +1,4 @@
 import pytest
-
 from luma_proto.counter import CounterExhausted, PersistentCounter
 from luma_proto.packet import Packet, PacketType, decode_packet, encode_packet
 from luma_proto.replay import ReplayGuard, ReplayWindow

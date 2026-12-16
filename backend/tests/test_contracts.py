@@ -2,15 +2,13 @@
 
 import asyncio
 import json
-from pathlib import Path
 from typing import Any
 
 import jsonschema
 import pytest
-from pydantic import ValidationError
-
 from luma.api.export_openapi import build_schema, default_path, render
 from luma.nodes.config import NodeConfig
+from pydantic import ValidationError
 
 SCHEMA_PATH = default_path().parent / "schemas" / "node-config.schema.json"
 
@@ -28,9 +26,18 @@ def test_openapi_has_error_model_and_auth() -> None:
     assert "ErrorResponse" in schema["components"]["schemas"]
     assert set(schema["components"]["securitySchemes"]) == {"bearer", "cookie"}
     paths = schema["paths"]
-    for p in ("/api/v1/nodes/enroll", "/api/v1/nodes/enroll/{claim_id}", "/api/v1/devices/{device_id}/commands",
-              "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/system/backup", "/api/v1/setup/admin",
-              "/api/v1/history", "/api/v1/connectors", "/api/v1/routines"):
+    for p in (
+        "/api/v1/nodes/enroll",
+        "/api/v1/nodes/enroll/{claim_id}",
+        "/api/v1/devices/{device_id}/commands",
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/system/backup",
+        "/api/v1/setup/admin",
+        "/api/v1/history",
+        "/api/v1/connectors",
+        "/api/v1/routines",
+    ):
         assert p in paths, p
     params = {p["name"] for p in paths["/api/v1/devices/{device_id}/commands"]["post"]["parameters"]}
     assert "Idempotency-Key" in params
@@ -38,14 +45,29 @@ def test_openapi_has_error_model_and_auth() -> None:
 
 SAMPLES_OK = [
     {"rev": 1, "name": "Ingresso", "uplink": {"type": "mqtt"}, "modules": {}},
-    {"rev": 12, "name": "Giardino", "uplink": {"type": "lora", "gateway": "n1"},
-     "radio": {"channel": 18, "power_dbm": 13, "air_rate_kbps": 2.4, "network": 1},
-     "modules": {"env_hat": {"enabled": True, "sensors": ["temperature", "humidity", "pressure", "illuminance",
-                                                          "voc_index"], "interval_s": 60, "temperature_offset_c": -1.5},
-                 "eink": {"enabled": True, "page": "debug", "refresh_s": 300},
-                 "camera": {"enabled": False}, "lora_gateway": {"enabled": False}}},
-    {"rev": 2, "name": "Cam", "uplink": {"type": "mqtt"},
-     "modules": {"camera": {"enabled": True, "resolution": "480p", "ignore_zones": [[0, 0, 0.5, 0.5]]}}},
+    {
+        "rev": 12,
+        "name": "Giardino",
+        "uplink": {"type": "lora", "gateway": "n1"},
+        "radio": {"channel": 18, "power_dbm": 13, "air_rate_kbps": 2.4, "network": 1},
+        "modules": {
+            "env_hat": {
+                "enabled": True,
+                "sensors": ["temperature", "humidity", "pressure", "illuminance", "voc_index"],
+                "interval_s": 60,
+                "temperature_offset_c": -1.5,
+            },
+            "eink": {"enabled": True, "page": "debug", "refresh_s": 300},
+            "camera": {"enabled": False},
+            "lora_gateway": {"enabled": False},
+        },
+    },
+    {
+        "rev": 2,
+        "name": "Cam",
+        "uplink": {"type": "mqtt"},
+        "modules": {"camera": {"enabled": True, "resolution": "480p", "ignore_zones": [[0, 0, 0.5, 0.5]]}},
+    },
 ]
 SAMPLES_BAD = [
     {"rev": 0, "name": "x", "uplink": {"type": "mqtt"}, "modules": {}},
@@ -80,7 +102,6 @@ def test_node_config_rejected_by_both(sample: dict) -> None:
 def test_migrations_match_models() -> None:
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
-
     from conftest import new_database
     from luma.storage.db import _upgrade, create_engine
     from luma.storage.models import Base

@@ -33,7 +33,7 @@ MAX_BODY = 64 * 1024
 
 HELP = {
     "GET /state": "stato finto, stato di rete calcolato, aggiornamento in corso",
-    "PATCH /state": "modifica parziale dello stato, per esempio {\"ethernet\":{\"connected\":false}}",
+    "PATCH /state": 'modifica parziale dello stato, per esempio {"ethernet":{"connected":false}}',
     "POST /scenario/<nome>": "riparte da uno scenario pronto",
     "POST /reset": "riparte dallo scenario normale, come un hub appena acceso",
     "GET /events": "ultimi comandi ricevuti sul socket",
@@ -118,8 +118,9 @@ def watch_file(sim: SimHostd, path: str, stop: threading.Event, interval: float 
 
 
 def main() -> int:
-    logging.basicConfig(level=os.environ.get("SIM_HOSTD_LOG_LEVEL", "INFO").upper(),
-                        format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=os.environ.get("SIM_HOSTD_LOG_LEVEL", "INFO").upper(), format="%(levelname)s %(name)s: %(message)s"
+    )
     sock_path = os.environ.get("SIM_HOSTD_SOCKET", "/run/luma/hostd.sock")
     mode = int(os.environ.get("SIM_HOSTD_SOCKET_MODE", "0666"), 8)
     group = os.environ.get("SIM_HOSTD_SOCKET_GROUP", "") or None

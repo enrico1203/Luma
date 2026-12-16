@@ -1,7 +1,6 @@
 """Funzioni condivise tra i file di test."""
 
 from fastapi.testclient import TestClient
-
 from test_nodes import GARDEN_CFG, GATEWAY_CFG, approve, enroll
 
 

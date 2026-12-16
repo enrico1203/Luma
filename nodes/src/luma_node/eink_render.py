@@ -122,7 +122,9 @@ def _normal(draw, info, width, height) -> None:
             cy = y + (i // cols) * cell_h
             label = LABELS.get(name, (name,))[0]
             draw.text((cx, cy), label, font=small, fill=BLACK)
-            draw.text((cx, cy + cell_h // 3), _fit(draw, _fmt_value(name, value), big, cell_w - 2 * pad), font=big, fill=BLACK)
+            draw.text(
+                (cx, cy + cell_h // 3), _fit(draw, _fmt_value(name, value), big, cell_w - 2 * pad), font=big, fill=BLACK
+            )
     f = _font(max(8, height // 10))
     status = f"Ultimo invio {_time(info.get('last_sent_ts'))}"
     if info.get("pending"):
@@ -169,7 +171,9 @@ def _pairing(draw, info, width, height) -> None:
     draw.text(((width - w) / 2, y + 4), spaced, font=f, fill=BLACK)
     small = _font(max(8, height // 11))
     hint = info.get("hint") or "Conferma il codice sul display o nella console"
-    draw.text((pad, height - max(8, height // 11) - 4), _fit(draw, hint, small, width - 2 * pad), font=small, fill=BLACK)
+    draw.text(
+        (pad, height - max(8, height // 11) - 4), _fit(draw, hint, small, width - 2 * pad), font=small, fill=BLACK
+    )
 
 
 def _error(draw, info, width, height) -> None:

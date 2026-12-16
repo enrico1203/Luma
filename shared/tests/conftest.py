@@ -54,11 +54,15 @@ def random_config(rng: random.Random, rev: int = 1) -> dict:
             env["temperature_offset_c"] = rng.choice([-1.5, 0, 0.25, 2, -9.999])
         modules["env_hat"] = env
     if rng.random() < 0.8:
-        modules["eink"] = {k: v for k, v in {
-            "enabled": rng.random() < 0.5,
-            "page": rng.choice(["normal", "debug", "pairing", "error"]),
-            "refresh_s": rng.randint(60, 86400),
-        }.items() if rng.random() < 0.7}
+        modules["eink"] = {
+            k: v
+            for k, v in {
+                "enabled": rng.random() < 0.5,
+                "page": rng.choice(["normal", "debug", "pairing", "error"]),
+                "refresh_s": rng.randint(60, 86400),
+            }.items()
+            if rng.random() < 0.7
+        }
     if rng.random() < 0.5:
         cam = {"enabled": rng.random() < 0.5}
         if rng.random() < 0.5:

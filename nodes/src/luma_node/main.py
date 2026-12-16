@@ -48,8 +48,12 @@ async def enroll_flow(settings: Settings, data: DataDir, drivers: Drivers, syste
         if hub is None:
             log.warning("hub non trovato: riprovo tra %.0f s", delay)
             if display:
-                img = render_page("error", {"name": "Abbinamento", "last_error": "Hub non trovato nella rete locale"},
-                                  display.width, display.height)
+                img = render_page(
+                    "error",
+                    {"name": "Abbinamento", "last_error": "Hub non trovato nella rete locale"},
+                    display.width,
+                    display.height,
+                )
                 display.show(img)
             await asyncio.sleep(delay)
             delay = min(delay * 2, 120)
@@ -69,8 +73,13 @@ async def enroll_flow(settings: Settings, data: DataDir, drivers: Drivers, syste
     return identity
 
 
-async def run_node(settings: Settings, stop: asyncio.Event | None = None, drivers: Drivers | None = None,
-                   system: System | None = None, mqtt_factory=None) -> None:
+async def run_node(
+    settings: Settings,
+    stop: asyncio.Event | None = None,
+    drivers: Drivers | None = None,
+    system: System | None = None,
+    mqtt_factory=None,
+) -> None:
     data = DataDir(settings.data_dir)
     system = system or (SimSystem() if settings.simulated else RealSystem())
     drivers = drivers or Drivers(settings)
@@ -118,8 +127,17 @@ def _cmd_status(settings: Settings) -> int:
 
 def _cmd_render(settings: Settings, page: str, path: str) -> int:
     info = {
-        "name": "Giardino", "node_id": "n2", "now": None, "uplink": "lora", "version": __version__, "rev": 12,
-        "uptime_s": 7380, "rssi": -97, "snr": 6.5, "code": "482913", "last_error": "nessun errore",
+        "name": "Giardino",
+        "node_id": "n2",
+        "now": None,
+        "uplink": "lora",
+        "version": __version__,
+        "rev": 12,
+        "uptime_s": 7380,
+        "rssi": -97,
+        "snr": 6.5,
+        "code": "482913",
+        "last_error": "nessun errore",
         "values": {"temperature": 7.4, "humidity": 81.2, "pressure": 1016.3, "illuminance": 5400, "voc_index": 104},
     }
     import time
@@ -156,8 +174,10 @@ def main(argv: list[str] | None = None) -> None:
     f.add_argument("--yes", action="store_true")
     args = ap.parse_args(argv)
     settings = Settings.load(args.config)
-    logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO),
-                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=getattr(logging, settings.log_level.upper(), logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     if args.cmd == "status":
         sys.exit(_cmd_status(settings))
     if args.cmd == "render":

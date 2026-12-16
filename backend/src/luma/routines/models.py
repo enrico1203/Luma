@@ -9,7 +9,13 @@ from pydantic import BaseModel, ConfigDict, Field
 # Tipi previsti dal piano (sezione 8). I connettori possono aggiungerne altri
 # nella forma "<tipo connettore>.<id trigger o azione>".
 TRIGGER_TYPES = (
-    "sensor_value", "motion", "time", "sun", "calendar_event", "telegram_message", "device_unreachable",
+    "sensor_value",
+    "motion",
+    "time",
+    "sun",
+    "calendar_event",
+    "telegram_message",
+    "device_unreachable",
     "device_state",
 )
 CONDITION_TYPES = ("time_range", "device_state", "presence", "sensor_value")

@@ -7,7 +7,8 @@ import logging
 import threading
 import time
 from collections import deque
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from luma_hostd import errors
 from luma_hostd.errors import HostdError
@@ -227,15 +228,17 @@ class SimHostd:
                 if n.get("hidden"):
                     continue
                 sec = n.get("security") or "open"
-                nets.append({
-                    "ssid": n["ssid"],
-                    "signal": int(n.get("signal", 50)),
-                    "security": sec,
-                    "secure": sec != "open",
-                    "frequency_mhz": n.get("frequency_mhz"),
-                    "in_use": n["ssid"] == current,
-                    "saved": n["ssid"] in saved,
-                })
+                nets.append(
+                    {
+                        "ssid": n["ssid"],
+                        "signal": int(n.get("signal", 50)),
+                        "security": sec,
+                        "secure": sec != "open",
+                        "frequency_mhz": n.get("frequency_mhz"),
+                        "in_use": n["ssid"] == current,
+                        "saved": n["ssid"] in saved,
+                    }
+                )
         nets.sort(key=lambda n: (not n["in_use"], -n["signal"], n["ssid"]))
         return {"networks": nets}
 
@@ -287,7 +290,9 @@ class SimHostd:
         with self._lock:
             d = self.state["display"]
             if not d["brightness_supported"]:
-                raise HostdError(errors.UNSUPPORTED, "La luminosità di questo display non è regolabile dall'hub", {"hint": "H-03"})
+                raise HostdError(
+                    errors.UNSUPPORTED, "La luminosità di questo display non è regolabile dall'hub", {"hint": "H-03"}
+                )
             if percent is not None:
                 d["brightness"] = percent
             return {"percent": d["brightness"], "method": "simulator"}
@@ -325,13 +330,19 @@ class SimHostd:
                 "cpu_temp_c": h["cpu_temp_c"],
                 "throttled": {"raw": "0x0", "flags": []},
                 "load": [0.2, 0.15, 0.1],
-                "memory": {"total_mb": total, "available_mb": avail, "used_percent": round((total - avail) * 100 / total, 1)},
-                "disks": [{
-                    "path": "/",
-                    "total_gb": h["disk_total_gb"],
-                    "free_gb": h["disk_free_gb"],
-                    "used_percent": round((h["disk_total_gb"] - h["disk_free_gb"]) * 100 / h["disk_total_gb"], 1),
-                }],
+                "memory": {
+                    "total_mb": total,
+                    "available_mb": avail,
+                    "used_percent": round((total - avail) * 100 / total, 1),
+                },
+                "disks": [
+                    {
+                        "path": "/",
+                        "total_gb": h["disk_total_gb"],
+                        "free_gb": h["disk_free_gb"],
+                        "used_percent": round((h["disk_total_gb"] - h["disk_free_gb"]) * 100 / h["disk_total_gb"], 1),
+                    }
+                ],
                 "hostd_version": f"sim-{__version__}",
                 "network_backend": "simulator",
                 "brightness_method": "simulator" if self.state["display"]["brightness_supported"] else "none",
@@ -345,13 +356,15 @@ class SimHostd:
             for s in UPDATE_SERVICES:
                 cur = "sha256:" + "a" * 64
                 rem = ("sha256:" + "b" * 64) if avail and s in ("backend", "web") else cur
-                services.append({
-                    "service": s,
-                    "image": f"ghcr.io/esempio/luma-{s}:latest",
-                    "current_digest": cur,
-                    "remote_digest": rem,
-                    "update_available": rem != cur,
-                })
+                services.append(
+                    {
+                        "service": s,
+                        "image": f"ghcr.io/esempio/luma-{s}:latest",
+                        "current_digest": cur,
+                        "remote_digest": rem,
+                        "update_available": rem != cur,
+                    }
+                )
             return {
                 "checked_at": iso(time.time()),
                 "update_available": any(x["update_available"] for x in services),
@@ -383,13 +396,21 @@ class SimHostd:
                 self.job.update(state="up_to_date", step="done", finished_at=now, changed=[])
             elif u["fail_health"]:
                 self.job.update(
-                    state="rolled_back", step="done", finished_at=now, changed=["backend", "web"],
+                    state="rolled_back",
+                    step="done",
+                    finished_at=now,
+                    changed=["backend", "web"],
                     health={"backend": "unhealthy", "web": "healthy"},
                     health_after_rollback={"backend": "healthy", "web": "healthy"},
                 )
             else:
-                self.job.update(state="succeeded", step="done", finished_at=now, changed=["backend", "web"],
-                                health={"backend": "healthy", "web": "healthy"})
+                self.job.update(
+                    state="succeeded",
+                    step="done",
+                    finished_at=now,
+                    changed=["backend", "web"],
+                    health={"backend": "healthy", "web": "healthy"},
+                )
                 self.state["update"]["available"] = False
 
     def cmd_reboot(self) -> dict[str, Any]:

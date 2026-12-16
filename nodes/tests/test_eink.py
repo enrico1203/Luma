@@ -1,16 +1,25 @@
 import time
 
 import pytest
-from PIL import Image
-
 from luma_node.drivers.eink import EinkError, NullEink, PngEink, make_display
 from luma_node.eink_render import format_uptime, render_page
+from PIL import Image
 
 INFO = {
-    "name": "Giardino", "node_id": "n2", "now": time.time(), "uplink": "lora", "version": "0.1.0", "rev": 12,
-    "uptime_s": 7380, "rssi": -97, "snr": 6.5, "code": "482913", "last_error": "sensore umidità non risponde da un'ora",
+    "name": "Giardino",
+    "node_id": "n2",
+    "now": time.time(),
+    "uplink": "lora",
+    "version": "0.1.0",
+    "rev": 12,
+    "uptime_s": 7380,
+    "rssi": -97,
+    "snr": 6.5,
+    "code": "482913",
+    "last_error": "sensore umidità non risponde da un'ora",
     "values": {"temperature": 7.4, "humidity": 81.2, "pressure": 1016.3, "illuminance": 5400, "voc_index": 104},
-    "last_sent_ts": time.time(), "pending": 3,
+    "last_sent_ts": time.time(),
+    "pending": 3,
 }
 
 

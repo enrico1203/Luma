@@ -123,8 +123,12 @@ class EinkOut(CommandAccepted):
     rev: int | None = None
 
 
-@router.post("/nodes/enroll", response_model=EnrollOut, status_code=201,
-             summary="Il nodo chiede di essere abbinato (senza accesso)")
+@router.post(
+    "/nodes/enroll",
+    response_model=EnrollOut,
+    status_code=201,
+    summary="Il nodo chiede di essere abbinato (senza accesso)",
+)
 async def enroll(body: EnrollIn, request: Request, ctx: AppContext = Depends(get_ctx)) -> EnrollOut:
     ip = client_ip(request)
     ctx.ratelimit.hit("enroll-ip", ip, 10, 600)
@@ -132,30 +136,54 @@ async def enroll(body: EnrollIn, request: Request, ctx: AppContext = Depends(get
     return EnrollOut(claim_id=claim.id, poll_after_s=3)
 
 
-@router.get("/nodes/enroll/{claim_id}", response_model=EnrollStatus, response_model_exclude_unset=True,
-            summary="Il nodo controlla l'esito dell'abbinamento (senza accesso)")
-async def enroll_status(claim_id: str, request: Request, response: Response,
-                        ctx: AppContext = Depends(get_ctx)) -> dict:
+@router.get(
+    "/nodes/enroll/{claim_id}",
+    response_model=EnrollStatus,
+    response_model_exclude_unset=True,
+    summary="Il nodo controlla l'esito dell'abbinamento (senza accesso)",
+)
+async def enroll_status(
+    claim_id: str, request: Request, response: Response, ctx: AppContext = Depends(get_ctx)
+) -> dict:
     ctx.ratelimit.hit("enroll-poll-ip", client_ip(request), 120, 60)
     response.headers["Cache-Control"] = "no-store"
     return await ctx.nodes.claim_status(claim_id)
 
 
 @router.get("/nodes/enrollments", response_model=Page[ClaimOut], summary="Richieste di abbinamento in attesa")
-async def list_enrollments(limit: int = Query(50, ge=1, le=500), cursor: str | None = None,
-                           _: Principal = Depends(require(P.nodes_manage)), ctx: AppContext = Depends(get_ctx)):
+async def list_enrollments(
+    limit: int = Query(50, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.nodes_manage)),
+    ctx: AppContext = Depends(get_ctx),
+):
     claims = [
-        ClaimOut(claim_id=c.id, hardware=c.hardware, version=c.version, mac_hint=c.mac_hint, source_ip=c.source_ip,
-                 created_at=c.created_at, expires_at=c.expires_at)
+        ClaimOut(
+            claim_id=c.id,
+            hardware=c.hardware,
+            version=c.version,
+            mac_hint=c.mac_hint,
+            source_ip=c.source_ip,
+            created_at=c.created_at,
+            expires_at=c.expires_at,
+        )
         for c in await ctx.nodes.list_claims()
     ]
     return paginate(claims, limit, cursor)
 
 
-@router.post("/nodes/enrollments/{claim_id}/approve", response_model=NodeDetail, status_code=201,
-             summary="Conferma il codice e sceglie nome, uplink e moduli")
-async def approve(claim_id: str, body: ApproveIn, principal: Principal = Depends(require(P.nodes_manage)),
-                  ctx: AppContext = Depends(get_ctx)) -> NodeDetail:
+@router.post(
+    "/nodes/enrollments/{claim_id}/approve",
+    response_model=NodeDetail,
+    status_code=201,
+    summary="Conferma il codice e sceglie nome, uplink e moduli",
+)
+async def approve(
+    claim_id: str,
+    body: ApproveIn,
+    principal: Principal = Depends(require(P.nodes_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> NodeDetail:
     cfg = NodeConfigBody(**body.model_dump(exclude={"code"}, exclude_none=True))
     node = await ctx.nodes.approve(claim_id, body.code, cfg, principal)
     await ctx.audit.record(principal, "node.enroll", node.id, {"uplink": cfg.uplink.type})
@@ -163,8 +191,9 @@ async def approve(claim_id: str, body: ApproveIn, principal: Principal = Depends
 
 
 @router.post("/nodes/enrollments/{claim_id}/reject", status_code=204, summary="Rifiuta una richiesta")
-async def reject(claim_id: str, principal: Principal = Depends(require(P.nodes_manage)),
-                 ctx: AppContext = Depends(get_ctx)) -> Response:
+async def reject(
+    claim_id: str, principal: Principal = Depends(require(P.nodes_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.nodes.reject(claim_id)
     await ctx.audit.record(principal, "node.enroll_reject", claim_id)
     return Response(status_code=204)
@@ -174,44 +203,72 @@ async def reject(claim_id: str, principal: Principal = Depends(require(P.nodes_m
 
 
 def _detail(ctx: AppContext, node_id: str) -> NodeDetail:
-    return NodeDetail(**ctx.nodes.summary(node_id), desired_config=ctx.nodes.desired(node_id),
-                      peers=ctx.nodes.peers_of(node_id))
+    return NodeDetail(
+        **ctx.nodes.summary(node_id), desired_config=ctx.nodes.desired(node_id), peers=ctx.nodes.peers_of(node_id)
+    )
 
 
 @router.get("/nodes", response_model=Page[NodeOut], summary="Nodi abbinati")
-async def list_nodes(limit: int = Query(100, ge=1, le=500), cursor: str | None = None,
-                     _: Principal = Depends(require(P.nodes_read)), ctx: AppContext = Depends(get_ctx)):
+async def list_nodes(
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.nodes_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
     return paginate([NodeOut(**ctx.nodes.summary(n.id)) for n in ctx.nodes.all()], limit, cursor)
 
 
 @router.get("/nodes/{node_id}", response_model=NodeDetail, summary="Un nodo con la configurazione desiderata")
-async def get_node(node_id: str, _: Principal = Depends(require(P.nodes_read)),
-                   ctx: AppContext = Depends(get_ctx)) -> NodeDetail:
+async def get_node(
+    node_id: str, _: Principal = Depends(require(P.nodes_read)), ctx: AppContext = Depends(get_ctx)
+) -> NodeDetail:
     ctx.nodes.get(node_id)
     return _detail(ctx, node_id)
 
 
-@router.put("/nodes/{node_id}/config", response_model=NodeDetail,
-            summary="Nuova configurazione desiderata (nuova revisione, in attesa finché il nodo non la applica)")
-async def put_config(node_id: str, body: NodeConfigBody, principal: Principal = Depends(require(P.nodes_manage)),
-                     ctx: AppContext = Depends(get_ctx)) -> NodeDetail:
+@router.put(
+    "/nodes/{node_id}/config",
+    response_model=NodeDetail,
+    summary="Nuova configurazione desiderata (nuova revisione, in attesa finché il nodo non la applica)",
+)
+async def put_config(
+    node_id: str,
+    body: NodeConfigBody,
+    principal: Principal = Depends(require(P.nodes_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> NodeDetail:
     cfg = await ctx.nodes.set_config(node_id, body, principal)
     await ctx.audit.record(principal, "node.config", node_id, {"rev": cfg["rev"]})
     return _detail(ctx, node_id)
 
 
-@router.get("/nodes/{node_id}/config/revisions", response_model=Page[RevisionOut], summary="Revisioni della configurazione")
-async def revisions(node_id: str, limit: int = Query(50, ge=1, le=500), cursor: str | None = None,
-                    _: Principal = Depends(require(P.nodes_read)), ctx: AppContext = Depends(get_ctx)):
+@router.get(
+    "/nodes/{node_id}/config/revisions", response_model=Page[RevisionOut], summary="Revisioni della configurazione"
+)
+async def revisions(
+    node_id: str,
+    limit: int = Query(50, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.nodes_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
     return paginate(await ctx.nodes.revisions(node_id, 500), limit, cursor)
 
 
-@router.post("/nodes/{node_id}/commands", response_model=CommandAccepted, status_code=202,
-             summary="Comando al nodo: e-ink, riavvio, finestra WiFi, lettura, fotogramma")
-async def node_command(node_id: str, body: NodeCommandIn, response: Response,
-                       idempotency_key: IdempotencyKey = None,
-                       principal: Principal = Depends(require(P.nodes_manage)),
-                       ctx: AppContext = Depends(get_ctx)) -> CommandAccepted:
+@router.post(
+    "/nodes/{node_id}/commands",
+    response_model=CommandAccepted,
+    status_code=202,
+    summary="Comando al nodo: e-ink, riavvio, finestra WiFi, lettura, fotogramma",
+)
+async def node_command(
+    node_id: str,
+    body: NodeCommandIn,
+    response: Response,
+    idempotency_key: IdempotencyKey = None,
+    principal: Principal = Depends(require(P.nodes_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> CommandAccepted:
     view = await ctx.nodes.command(principal, node_id, body.name, body.args, idempotency_key)
     response.headers["Location"] = f"/api/v1/commands/{view.command_id}"
     await ctx.audit.record(principal, "node.command", node_id, {"name": body.name, "command_id": view.command_id})
@@ -219,9 +276,13 @@ async def node_command(node_id: str, body: NodeCommandIn, response: Response,
 
 
 @router.post("/nodes/{node_id}/eink", response_model=EinkOut, status_code=202, summary="Cambia la pagina dell'e-ink")
-async def set_eink(node_id: str, body: EinkIn, idempotency_key: IdempotencyKey = None,
-                   principal: Principal = Depends(require(P.nodes_manage)),
-                   ctx: AppContext = Depends(get_ctx)) -> EinkOut:
+async def set_eink(
+    node_id: str,
+    body: EinkIn,
+    idempotency_key: IdempotencyKey = None,
+    principal: Principal = Depends(require(P.nodes_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> EinkOut:
     rev = None
     if body.persist:
         desired = ctx.nodes.desired(node_id)
@@ -239,8 +300,9 @@ async def set_eink(node_id: str, body: EinkIn, idempotency_key: IdempotencyKey =
 
 
 @router.delete("/nodes/{node_id}", status_code=204, summary="Rimuove il nodo e le sue credenziali")
-async def delete_node(node_id: str, principal: Principal = Depends(require(P.nodes_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> Response:
+async def delete_node(
+    node_id: str, principal: Principal = Depends(require(P.nodes_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.nodes.delete(node_id)
     await ctx.audit.record(principal, "node.delete", node_id)
     return Response(status_code=204)

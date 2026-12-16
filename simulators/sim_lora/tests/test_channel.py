@@ -1,7 +1,6 @@
 import asyncio
 
 import pytest
-
 from sim_lora import Channel, ChannelConfig, RadioParams
 from sim_lora.client import connect
 from sim_lora.server import _handle

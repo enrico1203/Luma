@@ -6,6 +6,9 @@ Regole e requisiti stanno in `AGENTS.md` e `piano.md`. I contratti condivisi sta
 
 ## Come si lavora
 
+- Test Python: una cartella alla volta, perché ognuna ha il suo `conftest` (vedi il job `python313` in `.github/workflows/ci.yml`). Il backend solo con `sh backend/scripts/test-docker.sh`.
+- Stile: `ruff check .` e `ruff format --check .` (configurazione in `ruff.toml`).
+
 - Sul Mac non c'è Docker e il Python di sistema è il 3.9: build Docker e test Python si fanno sul Raspberry Pi 5 di sviluppo (`ssh luma-hub`, utente root; l'indirizzo non va mai scritto nella repository).
 - Si sincronizza la repository sul Pi con rsync, senza `node_modules`, `.venv`, `dist` e `.git`:
   `rsync -a --delete --exclude node_modules --exclude .venv --exclude __pycache__ --exclude dist --exclude .git ./ luma-hub:/root/luma-dev/main/`
@@ -66,7 +69,7 @@ Da fare:
 - `apps/kiosk`: si compila, `svelte-check` senza errori (restano 5 avvertenze), JavaScript iniziale 78,6 KB compressi su 150. Il 16/12 sera ho aggiunto `main.ts` e le schermate `Dettaglio`, `PrimaAccensione`, `Sveglia` e `Riposo`. In demo (`?demo=1`, scenari con `&scenario=firstboot`, `alarm` o `nolink`) Home, Luci e Prima accensione corrispondono al design. Le altre schermate non sono ancora state confrontate una per una.
 - Prova sul display: `sh host/kiosk/avvia-demo.sh` sul Pi apre Chromium su `http://127.0.0.1:8081/?demo=1`, servito da Caddy. Chromium deve girare come `dietpi`, l'utente della sessione X, e non come root; lo script del kiosk viene copiato in `/opt/luma-dev`. Quando il client sarà allineato all'API, l'URL diventa quello senza `?demo=1` e l'avvio passa all'unità systemd.
 - `apps/console`: da scrivere (fase 4).
-- I test Playwright di fluidità non sono ancora stati eseguiti.
+- I test Playwright di interfaccia e fluidità non esistono ancora. Il job della CI che li chiamava passava senza provare niente ed è stato tolto: va rimesso quando i test ci sono.
 
 ### Infrastruttura
 
@@ -85,7 +88,7 @@ Da fare subito:
 0. **Urgenti, trovati il 16/12 sera:**
    - Il client dell'API del frontend (`frontend/packages/api-client/src/endpoints.ts`) è stato scritto senza guardare il backend e molti percorsi non coincidono con `contracts/openapi.json`: per esempio `/system/setup/*` contro `/setup/*`, `/nodes/pending` contro `/nodes/enrollments` e `/alarms/{id}/snooze` contro `/alarms/ringing/snooze`. Con il backend vero il kiosk non funziona finché non vengono allineati. Va controllata anche la forma dello stato del WebSocket.
 1. Kiosk: confrontare le altre schermate con il design e far girare i test Playwright di fluidità.
-2. Revisione della semplicità: applicare `docs/revisione-semplicita.md`, prima gli interventi piccoli (codice morto e incoerenze), poi il client generato da OpenAPI.
+2. Revisione della semplicità (`docs/revisione-semplicita.md`). Fatti il 16/12 notte: 5 (bootstrap dynsec e client `n1` del seed), 7 (CI con due job Python chiari, senza `hashFiles`, Node 26), 8 (nodi sconosciuti), 10 (una sola `LUMA_PUBLIC_URL`, valori predefiniti allineati a compose), 11 (PostgreSQL). Aggiunto `ruff.toml` con poche regole: `ruff check` e `ruff format --check` sono puliti. Restano 1 (client generato da OpenAPI), 2, 3, 4, 6, 9 e da 12 a 16.
 3. Fase 2: prova completa con due nodi simulati e perdita del 20%.
 4. Fase 4: console web con il file di copertura dell'API.
 5. Fase 5: kiosk sul display del Pi, prova del tunnel da rete mobile, scansione delle porte.

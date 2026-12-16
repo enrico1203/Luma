@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import itertools
 import json
 import os
 import sys
@@ -125,10 +126,13 @@ def run_trace(port: int, fn: Any) -> tuple[Any, dict[str, Any]]:
 
     b.listeners.append(on)
     try:
-        b.call("Tracing.start", {
-            "traceConfig": {"includedCategories": TRACE_CATEGORIES, "recordMode": "recordContinuously"},
-            "transferMode": "ReportEvents",
-        })
+        b.call(
+            "Tracing.start",
+            {
+                "traceConfig": {"includedCategories": TRACE_CATEGORIES, "recordMode": "recordContinuously"},
+                "transferMode": "ReportEvents",
+            },
+        )
         result = fn()
         b.call("Tracing.end")
         b.wait_event("Tracing.tracingComplete", timeout=60)
@@ -142,7 +146,7 @@ def run_trace(port: int, fn: Any) -> tuple[Any, dict[str, Any]]:
             st = (e.get("args", {}).get("chrome_frame_reporter", {}) or {}).get("state")
             if st:
                 states[st] = states.get(st, 0) + 1
-    intervals = [(b2 - a) / 1000 for a, b2 in zip(draws, draws[1:])]
+    intervals = [(b2 - a) / 1000 for a, b2 in itertools.pairwise(draws)]
     return result, {
         "eventi": len(events),
         "draw_frame": stats(intervals),
@@ -151,7 +155,9 @@ def run_trace(port: int, fn: Any) -> tuple[Any, dict[str, Any]]:
     }
 
 
-def measure_scenario(port: int, page: CDP, url: str, scenario: str, seconds: float, trace: bool, settle: float) -> dict[str, Any]:
+def measure_scenario(
+    port: int, page: CDP, url: str, scenario: str, seconds: float, trace: bool, settle: float
+) -> dict[str, Any]:
     sep = "&" if "?" in url else "?"
     page.call("Page.navigate", {"url": f"{url}{sep}scenario={scenario}"})
     time.sleep(settle)

@@ -205,7 +205,19 @@ class WledState:
 
     def snapshot(self) -> tuple[Any, ...]:
         s = self.seg[0]
-        return (self.on, self.bri, self.transition, self.ps, tuple(map(tuple, s.col)), s.fx, s.sx, s.ix, s.pal, s.on, s.bri)
+        return (
+            self.on,
+            self.bri,
+            self.transition,
+            self.ps,
+            tuple(map(tuple, s.col)),
+            s.fx,
+            s.sx,
+            s.ix,
+            s.pal,
+            s.on,
+            s.bri,
+        )
 
     @property
     def effective_bri(self) -> int:

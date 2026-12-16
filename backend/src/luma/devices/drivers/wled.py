@@ -105,7 +105,9 @@ class WledDriver:
                 return {"on": True, "seg": [{"fx": self._effects[value]}]}
         raise ValueError(capability)
 
-    async def execute(self, device: DeviceRecord, capability: str, value: Any, command_id: str, expires_at: datetime) -> str:
+    async def execute(
+        self, device: DeviceRecord, capability: str, value: Any, command_id: str, expires_at: datetime
+    ) -> str:
         payload = self.build_payload(capability, value)
         self._expect.append(Expectation(command_id, capability, value))
         try:
@@ -198,4 +200,3 @@ class WledDriver:
 
 def effect_list(effects: dict[str, int]) -> list[dict[str, Any]]:
     return [{"name": k, "fx": v} for k, v in effects.items()]
-

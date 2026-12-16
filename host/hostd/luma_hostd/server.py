@@ -34,7 +34,7 @@ def peer_credentials(sock: socket.socket) -> tuple[int, int, int] | None:
 
 
 class _Handler(socketserver.StreamRequestHandler):
-    server: "HostdServer"
+    server: HostdServer
 
     def setup(self) -> None:
         super().setup()
@@ -179,7 +179,7 @@ class Client:
         finally:
             self.sock.close()
 
-    def __enter__(self) -> "Client":
+    def __enter__(self) -> Client:
         return self
 
     def __exit__(self, *exc: Any) -> None:

@@ -51,7 +51,7 @@ class ReplayWindow:
         return {"size": self.size, "highest": self.highest, "bitmap": self.bitmap}
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "ReplayWindow":
+    def from_dict(cls, d: dict[str, Any]) -> ReplayWindow:
         return cls(int(d.get("size", 1)), int(d.get("highest", -1)), int(d.get("bitmap", 0)))
 
 

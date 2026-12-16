@@ -75,7 +75,9 @@ class EinkModule(Module):
                 self.set_error(str(exc))
             self._wake.clear()
             try:
-                await asyncio.wait_for(self._wake.wait(), max(0.05, self.cfg.refresh_s * self.rt.settings.interval_scale))
+                await asyncio.wait_for(
+                    self._wake.wait(), max(0.05, self.cfg.refresh_s * self.rt.settings.interval_scale)
+                )
             except TimeoutError:
                 pass
 

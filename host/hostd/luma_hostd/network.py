@@ -56,9 +56,7 @@ def list_interfaces(cfg: Config) -> list[dict[str, Any]]:
         d = os.path.join(base, name)
         if name == "lo" or not os.path.exists(os.path.join(d, "device")):
             continue
-        wireless = os.path.isdir(os.path.join(d, "wireless")) or os.path.exists(
-            os.path.join(d, "phy80211")
-        )
+        wireless = os.path.isdir(os.path.join(d, "wireless")) or os.path.exists(os.path.join(d, "phy80211"))
         carrier = _read(os.path.join(d, "carrier")) == "1"
         operstate = _read(os.path.join(d, "operstate")) or "unknown"
         speed = None
@@ -327,8 +325,16 @@ class NetworkManagerBackend:
     def wifi_scan(self) -> dict[str, Any]:
         self._require_device()
         out = self._nmcli(
-            "-t", "-e", "yes", "-f", "IN-USE,SSID,SIGNAL,SECURITY,FREQ",
-            "device", "wifi", "list", "--rescan", "yes",
+            "-t",
+            "-e",
+            "yes",
+            "-f",
+            "IN-USE,SSID,SIGNAL,SECURITY,FREQ",
+            "device",
+            "wifi",
+            "list",
+            "--rescan",
+            "yes",
             timeout=30,
         )
         try:

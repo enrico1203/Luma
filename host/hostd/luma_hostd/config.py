@@ -61,7 +61,7 @@ class Config:
         return os.path.join(self.root, p.lstrip("/"))
 
     @classmethod
-    def from_env(cls) -> "Config":
+    def from_env(cls) -> Config:
         c = cls()
         c.socket_path = _env("LUMA_HOSTD_SOCKET", c.socket_path)
         c.socket_group = _env("LUMA_HOSTD_SOCKET_GROUP", c.socket_group)

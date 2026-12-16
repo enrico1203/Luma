@@ -17,13 +17,21 @@ from luma.storage.models import Routine
 
 
 def routine_dict(r: Routine) -> dict[str, Any]:
-    return {"id": r.id, "name": r.name, "enabled": r.enabled, "definition": r.definition,
-            "created_by": r.created_by, "created_at": r.created_at, "updated_at": r.updated_at}
+    return {
+        "id": r.id,
+        "name": r.name,
+        "enabled": r.enabled,
+        "definition": r.definition,
+        "created_by": r.created_by,
+        "created_at": r.created_at,
+        "updated_at": r.updated_at,
+    }
 
 
 class RoutineService:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], state: StateStore,
-                 engine: RoutineEngine | None = None) -> None:
+    def __init__(
+        self, sessions: async_sessionmaker[AsyncSession], state: StateStore, engine: RoutineEngine | None = None
+    ) -> None:
         self._sessions = sessions
         self._state = state
         self.engine: RoutineEngine = engine or NullEngine()
@@ -38,8 +46,10 @@ class RoutineService:
         await self.engine.stop()
 
     def _publish(self, r: dict[str, Any]) -> None:
-        self._state.set(f"routines/{r['id']}", {"id": r["id"], "name": r["name"], "enabled": r["enabled"],
-                                                "updated_at": iso(r["updated_at"])})
+        self._state.set(
+            f"routines/{r['id']}",
+            {"id": r["id"], "name": r["name"], "enabled": r["enabled"], "updated_at": iso(r["updated_at"])},
+        )
 
     async def list(self) -> list[dict[str, Any]]:
         async with self._sessions() as s:
@@ -53,7 +63,9 @@ class RoutineService:
             raise LumaError("routine_not_found")
         return routine_dict(row)
 
-    async def create(self, name: str, definition: RoutineDefinition, enabled: bool, user_id: str | None) -> dict[str, Any]:
+    async def create(
+        self, name: str, definition: RoutineDefinition, enabled: bool, user_id: str | None
+    ) -> dict[str, Any]:
         data = definition.model_dump(mode="json")
         self.engine.validate(data)
         async with self._sessions() as s:

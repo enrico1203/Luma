@@ -14,7 +14,8 @@ import struct
 import time
 import urllib.parse
 import urllib.request
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 
 class CDPError(Exception):
@@ -134,14 +135,14 @@ class CDP:
         self.listeners: list[Callable[[dict[str, Any]], None]] = []
 
     @classmethod
-    def page(cls, port: int) -> "CDP":
+    def page(cls, port: int) -> CDP:
         pages = [t for t in targets(port) if t.get("type") == "page"]
         if not pages:
             raise CDPError("nessuna pagina aperta")
         return cls(pages[0]["webSocketDebuggerUrl"])
 
     @classmethod
-    def browser(cls, port: int) -> "CDP":
+    def browser(cls, port: int) -> CDP:
         return cls(version(port)["webSocketDebuggerUrl"])
 
     def call(self, method: str, params: dict[str, Any] | None = None, timeout: float = 60) -> dict[str, Any]:
@@ -175,7 +176,7 @@ class CDP:
             self.ws.sock.settimeout(max(0.1, deadline - time.monotonic()))
             try:
                 msg = json.loads(self.ws.recv())
-            except (TimeoutError, socket.timeout):
+            except TimeoutError:
                 break
             if msg.get("method") == method:
                 for fn in self.listeners:

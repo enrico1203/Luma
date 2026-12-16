@@ -1,10 +1,9 @@
 """WebSocket: fotografia, patch numerate, ripresa, filtri per ruolo."""
 
 import pytest
+from conftest import create_user, ctx_of, make_settings, setup_admin
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
-
-from conftest import create_user, ctx_of, make_settings, setup_admin
 
 
 def token_of(headers: dict[str, str]) -> str:
@@ -35,7 +34,16 @@ def test_snapshot_patch_and_resume(client: TestClient) -> None:
     with client.websocket_connect(f"/api/v1/ws?token={t}") as ws:
         snap = ws.receive_json()
         assert snap["type"] == "snapshot"
-        assert set(snap["state"]) >= {"devices", "rooms", "nodes", "connectors", "routines", "system", "media", "alarms"}
+        assert set(snap["state"]) >= {
+            "devices",
+            "rooms",
+            "nodes",
+            "connectors",
+            "routines",
+            "system",
+            "media",
+            "alarms",
+        }
         assert "led" in snap["state"]["devices"]
         client.post("/api/v1/rooms", headers=admin, json={"name": "Cucina"})
         msg = receive_until(ws, lambda m: m["type"] == "patch" and m["path"] == "rooms/cucina")
@@ -115,13 +123,19 @@ def test_guest_snapshot_is_filtered(client: TestClient) -> None:
 
 def test_cookie_websocket_checks_origin(client: TestClient) -> None:
     setup_admin(client)
-    r = client.post("/api/v1/auth/login", json={"username": "anna", "password": "password-lunga-1", "use_cookies": True})
+    r = client.post(
+        "/api/v1/auth/login", json={"username": "anna", "password": "password-lunga-1", "use_cookies": True}
+    )
     # Il client di test non passa i cookie al WebSocket: li mandiamo come farebbe il browser.
     cookie = f"luma_access={r.cookies['luma_access']}"
-    with client.websocket_connect("ws://hub.test/api/v1/ws", headers={"Origin": "http://hub.test", "Cookie": cookie}) as ws:
+    with client.websocket_connect(
+        "ws://hub.test/api/v1/ws", headers={"Origin": "http://hub.test", "Cookie": cookie}
+    ) as ws:
         assert ws.receive_json()["type"] == "snapshot"
     # Il rifiuto può arrivare all'apertura o alla prima lettura, secondo la versione di Starlette.
     with pytest.raises(WebSocketDisconnect) as rifiuto:
-        with client.websocket_connect("ws://hub.test/api/v1/ws", headers={"Origin": "https://malevolo.example", "Cookie": cookie}) as ws:
+        with client.websocket_connect(
+            "ws://hub.test/api/v1/ws", headers={"Origin": "https://malevolo.example", "Cookie": cookie}
+        ) as ws:
             ws.receive_json()
     assert rifiuto.value.code == 4403

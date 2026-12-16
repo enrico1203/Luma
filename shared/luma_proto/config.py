@@ -38,7 +38,7 @@ class RadioConfig:
     network: int = 1
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any] | None) -> "RadioConfig":
+    def from_dict(cls, d: dict[str, Any] | None) -> RadioConfig:
         d = d or {}
         return cls(
             channel=int(d.get("channel", 18)),
@@ -56,7 +56,7 @@ class EnvHatConfig:
     temperature_offset_c: float = 0.0
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any] | None) -> "EnvHatConfig":
+    def from_dict(cls, d: dict[str, Any] | None) -> EnvHatConfig:
         d = d or {}
         return cls(
             enabled=bool(d.get("enabled", False)),
@@ -73,7 +73,7 @@ class EinkConfig:
     refresh_s: int = 300
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any] | None) -> "EinkConfig":
+    def from_dict(cls, d: dict[str, Any] | None) -> EinkConfig:
         d = d or {}
         return cls(
             enabled=bool(d.get("enabled", False)),
@@ -92,7 +92,7 @@ class CameraConfig:
     pre_roll_s: int = 3
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any] | None) -> "CameraConfig":
+    def from_dict(cls, d: dict[str, Any] | None) -> CameraConfig:
         d = d or {}
         return cls(
             enabled=bool(d.get("enabled", False)),
@@ -109,7 +109,7 @@ class LoraGatewayConfig:
     enabled: bool = False
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any] | None) -> "LoraGatewayConfig":
+    def from_dict(cls, d: dict[str, Any] | None) -> LoraGatewayConfig:
         return cls(enabled=bool((d or {}).get("enabled", False)))
 
 
@@ -127,7 +127,7 @@ class NodeConfig:
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any], *, validate: bool = True) -> "NodeConfig":
+    def from_dict(cls, d: dict[str, Any], *, validate: bool = True) -> NodeConfig:
         if validate:
             validate_config(d)
         modules = d.get("modules", {})

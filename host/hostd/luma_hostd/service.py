@@ -69,8 +69,16 @@ class Hostd:
                 wifi = backend.wifi_status(ifaces)
             except Exception:  # noqa: BLE001 - lo stato della rete non deve mai fallire
                 log.exception("lettura dello stato WiFi non riuscita")
-                wifi = {"available": False, "managed": backend.managed, "reason": "error",
-                        "interface": None, "connected": False, "ssid": None, "signal": None, "saved": []}
+                wifi = {
+                    "available": False,
+                    "managed": backend.managed,
+                    "reason": "error",
+                    "interface": None,
+                    "connected": False,
+                    "ssid": None,
+                    "signal": None,
+                    "saved": [],
+                }
             if wifi.get("connected") and wifi.get("interface"):
                 wifi["addresses"] = addresses(self.runner, wifi["interface"])
             link = eth_up or bool(wifi.get("connected"))

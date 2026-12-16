@@ -68,8 +68,13 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-        code = {404: "not_found", 405: "method_not_allowed", 413: "payload_too_large", 401: "auth_required",
-                403: "forbidden"}.get(exc.status_code, "bad_request")
+        code = {
+            404: "not_found",
+            405: "method_not_allowed",
+            413: "payload_too_large",
+            401: "auth_required",
+            403: "forbidden",
+        }.get(exc.status_code, "bad_request")
         return _json_error(exc.status_code, error_body(code), getattr(exc, "headers", None))
 
     @app.exception_handler(Exception)
@@ -78,8 +83,9 @@ def install_error_handlers(app: FastAPI) -> None:
         return _json_error(500, error_body("internal_error"))
 
 
-def create_app(settings: Settings | None = None, *, routine_engine: RoutineEngine | None = None,
-               configure_logs: bool = True) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, routine_engine: RoutineEngine | None = None, configure_logs: bool = True
+) -> FastAPI:
     settings = settings or Settings()
     if configure_logs:
         configure_logging(settings.log_level, settings.log_json)
@@ -112,25 +118,47 @@ def create_app(settings: Settings | None = None, *, routine_engine: RoutineEngin
             allow_origins=settings.allowed_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key",
-                           "X-Luma-Backup-Passphrase"],
+            allow_headers=[
+                "Authorization",
+                "Content-Type",
+                "X-CSRF-Token",
+                "Idempotency-Key",
+                "X-Luma-Backup-Passphrase",
+            ],
             max_age=600,
         )
-    for module in (health, auth, users, devices, home, nodes, history, personal, automation, settings_routes, setup,
-                   system):
+    for module in (
+        health,
+        auth,
+        users,
+        devices,
+        home,
+        nodes,
+        history,
+        personal,
+        automation,
+        settings_routes,
+        setup,
+        system,
+    ):
         app.include_router(module.router, prefix=API_PREFIX)
     app.include_router(ws.router, prefix=API_PREFIX)
 
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema:
             return app.openapi_schema
-        schema = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes,
-                             tags=TAGS)
+        schema = get_openapi(
+            title=app.title, version=app.version, description=app.description, routes=app.routes, tags=TAGS
+        )
         comps = schema.setdefault("components", {})
         comps["securitySchemes"] = {
             "bearer": {"type": "http", "scheme": "bearer", "description": "Token di accesso JWT o chiave API lk_..."},
-            "cookie": {"type": "apiKey", "in": "cookie", "name": "luma_access",
-                       "description": "Browser: con X-CSRF-Token nelle richieste che modificano"},
+            "cookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "luma_access",
+                "description": "Browser: con X-CSRF-Token nelle richieste che modificano",
+            },
         }
         schema["security"] = [{"bearer": []}, {"cookie": []}]
         schema["info"]["x-websocket"] = f"{API_PREFIX}/ws"

@@ -41,7 +41,7 @@ class CompactError(ValueError):
 
 
 class _Delete:
-    _inst: "_Delete | None" = None
+    _inst: _Delete | None = None
 
     def __new__(cls):
         if cls._inst is None:

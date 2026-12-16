@@ -58,13 +58,16 @@ def _out(ctx: AppContext) -> SettingsOut:
 
 
 @router.get("", response_model=SettingsOut, summary="Impostazioni dell'hub")
-async def get_settings(_: Principal = Depends(require(P.system_read)), ctx: AppContext = Depends(get_ctx)) -> SettingsOut:
+async def get_settings(
+    _: Principal = Depends(require(P.system_read)), ctx: AppContext = Depends(get_ctx)
+) -> SettingsOut:
     return _out(ctx)
 
 
 @router.patch("", response_model=SettingsOut, summary="Modifica le impostazioni (amministratore)")
-async def patch_settings(body: SettingsPatch, principal: Principal = Depends(require(P.settings_manage)),
-                         ctx: AppContext = Depends(get_ctx)) -> SettingsOut:
+async def patch_settings(
+    body: SettingsPatch, principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)
+) -> SettingsOut:
     fields = body.model_dump(exclude_unset=True)
     if "home_name" in fields:
         await ctx.store.set("home_name", fields["home_name"])
@@ -85,15 +88,18 @@ async def patch_settings(body: SettingsPatch, principal: Principal = Depends(req
 
 
 @router.put("/display-pin", status_code=204, summary="Imposta il PIN delle impostazioni sul display")
-async def set_pin(body: PinSet, principal: Principal = Depends(require(P.settings_manage)),
-                  ctx: AppContext = Depends(get_ctx)) -> Response:
+async def set_pin(
+    body: PinSet, principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.auth.set_pin(body.pin)
     await ctx.audit.record(principal, "settings.display_pin", "display")
     return Response(status_code=204)
 
 
 @router.delete("/display-pin", status_code=204, summary="Toglie il PIN del display")
-async def clear_pin(principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)) -> Response:
+async def clear_pin(
+    principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.auth.clear_pin()
     ctx.auth.lock_kiosk()
     await ctx.audit.record(principal, "settings.display_pin_removed", "display")

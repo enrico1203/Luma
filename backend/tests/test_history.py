@@ -1,8 +1,7 @@
 import time
 
-from fastapi.testclient import TestClient
-
 from conftest import ctx_of, run, setup_admin
+from fastapi.testclient import TestClient
 
 
 def test_aggregation_levels(client: TestClient) -> None:
@@ -53,12 +52,15 @@ def test_auto_resolution_and_prune(client: TestClient) -> None:
     run(client, ctx.history.flush)
     removed = run(client, ctx.history.prune)
     assert removed["raw"] == 1
-    r = client.get("/api/v1/history", headers=admin,
-                   params={"device_id": "x", "metric": "humidity", "from": now - 50 * 86400, "to": now,
-                           "resolution": "1d"})
+    r = client.get(
+        "/api/v1/history",
+        headers=admin,
+        params={"device_id": "x", "metric": "humidity", "from": now - 50 * 86400, "to": now, "resolution": "1d"},
+    )
     assert sum(p["count"] for p in r.json()["points"]) == 2, "le medie giornaliere restano"
-    r = client.get("/api/v1/history", headers=admin,
-                   params={"device_id": "x", "metric": "humidity", "from": now, "to": now - 10})
+    r = client.get(
+        "/api/v1/history", headers=admin, params={"device_id": "x", "metric": "humidity", "from": now, "to": now - 10}
+    )
     assert r.status_code == 422 and r.json()["error"]["code"] == "history_range_invalid"
 
 

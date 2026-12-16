@@ -1,7 +1,6 @@
 import time
 
 import pytest
-
 from luma_node.drivers.env_sensors import (
     BME280,
     LTR390,
@@ -65,8 +64,16 @@ def bme_bus(bus: FakeBus):
     for i, b in enumerate(e):
         regs[0xE1 + i] = b
     adc_p, adc_t, adc_h = 415148, 519888, 30000
-    data = [adc_p >> 12, (adc_p >> 4) & 0xFF, (adc_p & 0xF) << 4, adc_t >> 12, (adc_t >> 4) & 0xFF, (adc_t & 0xF) << 4,
-            adc_h >> 8, adc_h & 0xFF]
+    data = [
+        adc_p >> 12,
+        (adc_p >> 4) & 0xFF,
+        (adc_p & 0xF) << 4,
+        adc_t >> 12,
+        (adc_t >> 4) & 0xFF,
+        (adc_t & 0xF) << 4,
+        adc_h >> 8,
+        adc_h & 0xFF,
+    ]
     for i, b in enumerate(data):
         regs[0xF7 + i] = b
     bus.regs[0x76] = regs

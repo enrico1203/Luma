@@ -182,8 +182,13 @@ class DeviceRegistry:
             rec = self._devices.get(device_id)
             if rec is None:
                 rec = DeviceRecord(
-                    id=device_id, name=row.name, kind=kind, source=source, capabilities=capabilities,
-                    room_id=row.room_id, state=dict(row.state or {}),
+                    id=device_id,
+                    name=row.name,
+                    kind=kind,
+                    source=source,
+                    capabilities=capabilities,
+                    room_id=row.room_id,
+                    state=dict(row.state or {}),
                 )
                 self._devices[device_id] = rec
             rec.name = row.name

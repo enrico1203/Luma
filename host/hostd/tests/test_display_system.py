@@ -1,7 +1,6 @@
 import os
 
 import pytest
-
 from conftest import FakeRunner
 from luma_hostd.display import Display
 from luma_hostd.errors import HostdError
@@ -67,7 +66,7 @@ def test_display_power_uses_xset_with_display_env(cfg):
 
 def test_display_power_without_x(cfg):
     r = FakeRunner()
-    r.on("xset", rc=1, err="xset:  unable to open display \":0\"")
+    r.on("xset", rc=1, err='xset:  unable to open display ":0"')
     with pytest.raises(HostdError) as e:
         Display(cfg, r).power(True)
     assert e.value.code == "display_unavailable"

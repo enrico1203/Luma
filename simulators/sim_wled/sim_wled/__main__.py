@@ -173,6 +173,7 @@ class SimWled:
         log.info("API HTTP su :%d", http_port)
 
         if flap_s > 0:
+
             def flapper() -> None:
                 while True:
                     time.sleep(flap_s)

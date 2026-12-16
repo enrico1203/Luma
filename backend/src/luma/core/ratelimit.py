@@ -21,9 +21,7 @@ class RateLimiter:
             q.popleft()
         if len(q) >= limit:
             retry = max(1, math.ceil(q[0] + window_s - now))
-            raise LumaError(
-                "rate_limited", details={"retry_after_s": retry}, headers={"Retry-After": str(retry)}
-            )
+            raise LumaError("rate_limited", details={"retry_after_s": retry}, headers={"Retry-After": str(retry)})
         q.append(now)
 
     def reset(self, scope: str, key: str) -> None:

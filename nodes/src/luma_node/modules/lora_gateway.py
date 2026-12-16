@@ -124,7 +124,7 @@ class Peer:
 class LoraGatewayModule(Module):
     name = "lora_gateway"
 
-    def __init__(self, runtime: "NodeRuntime"):
+    def __init__(self, runtime: NodeRuntime):
         super().__init__(runtime)
         self.link: LoraLink | None = None
         self.peers: dict[str, Peer] = {}
@@ -297,7 +297,12 @@ class LoraGatewayModule(Module):
             rev = raw.get("rev") if isinstance(raw, dict) else None
             await self._publish(
                 topics.config_applied(peer.id),
-                {"rev": peer.confirmed_rev, "ok": False, "failed_rev": rev, "error": "configurazione non valida: " + "; ".join(errors)[:200]},
+                {
+                    "rev": peer.confirmed_rev,
+                    "ok": False,
+                    "failed_rev": rev,
+                    "error": "configurazione non valida: " + "; ".join(errors)[:200],
+                },
                 retain=True,
             )
             return
@@ -324,7 +329,9 @@ class LoraGatewayModule(Module):
         self._short_id = (self._short_id + 1) & 0xFFFF
         expires = body.get("expires_ts")
         peer.commands.append(
-            PendingCommand(cmd_id, code, body.get("args") or {}, float(expires) if expires is not None else None, self._short_id)
+            PendingCommand(
+                cmd_id, code, body.get("args") or {}, float(expires) if expires is not None else None, self._short_id
+            )
         )
         peer.wake.set()
 
@@ -371,10 +378,14 @@ class LoraGatewayModule(Module):
             if len(payload) > MAX_PAYLOAD and base is not None:
                 payload = encode_config_payload(desired["rev"], 0, diff(None, desired))
         except CompactError as exc:
-            await self._config_failed(peer, desired["rev"], peer.confirmed_rev, f"configurazione non codificabile: {exc}")
+            await self._config_failed(
+                peer, desired["rev"], peer.confirmed_rev, f"configurazione non codificabile: {exc}"
+            )
             return
         if len(payload) > MAX_PAYLOAD:
-            await self._config_failed(peer, desired["rev"], peer.confirmed_rev, "configurazione troppo grande per la radio")
+            await self._config_failed(
+                peer, desired["rev"], peer.confirmed_rev, "configurazione troppo grande per la radio"
+            )
             return
         peer.config_attempts += 1
         res = await self.link.request(PacketType.CONFIG, peer.addr, payload, peer.key, self._timeout())
@@ -407,7 +418,9 @@ class LoraGatewayModule(Module):
         peer.failed_rev = rev
         self._save()
         await self._publish(
-            topics.config_applied(peer.id), {"rev": active, "ok": False, "failed_rev": rev, "error": error[:200]}, retain=True
+            topics.config_applied(peer.id),
+            {"rev": active, "ok": False, "failed_rev": rev, "error": error[:200]},
+            retain=True,
         )
 
     async def _push_commands(self, peer: Peer) -> None:
@@ -544,7 +557,10 @@ class LoraGatewayModule(Module):
                 failed = peer.confirmed_rev
                 peer.confirmed, peer.prev_confirmed = peer.prev_confirmed, None
                 await self._config_failed(
-                    peer, failed, rev, f"il nodo non ha confermato la revisione {failed} via radio ed è tornato alla {rev}"
+                    peer,
+                    failed,
+                    rev,
+                    f"il nodo non ha confermato la revisione {failed} via radio ed è tornato alla {rev}",
                 )
             else:
                 peer.confirmed = None  # stato del nodo sconosciuto: la prossima volta configurazione completa
@@ -587,5 +603,7 @@ class LoraGatewayModule(Module):
             now = time.monotonic()
             for peer in list(self.peers.values()):
                 if peer.last_heard is not None and not peer.offline_sent and now - peer.last_heard > limit:
-                    if await self._publish(topics.state(peer.id), {"online": False, "ts": round(self.rt.clock(), 3)}, retain=True):
+                    if await self._publish(
+                        topics.state(peer.id), {"online": False, "ts": round(self.rt.clock(), 3)}, retain=True
+                    ):
                         peer.offline_sent = True

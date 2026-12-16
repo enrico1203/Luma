@@ -27,7 +27,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from . import errors
 from .config import Config
@@ -249,7 +250,11 @@ class UpdateManager:
             self._set(state="failed", finished_at=iso(time.time()), error=e.to_dict())
         except Exception as e:  # noqa: BLE001
             log.exception("aggiornamento fallito")
-            self._set(state="failed", finished_at=iso(time.time()), error={"code": errors.INTERNAL_ERROR, "message": str(e)[:200]})
+            self._set(
+                state="failed",
+                finished_at=iso(time.time()),
+                error={"code": errors.INTERNAL_ERROR, "message": str(e)[:200]},
+            )
 
     def _do_update(self) -> None:
         images = self.service_images()
@@ -275,7 +280,9 @@ class UpdateManager:
             if old:
                 r = self.runner.run(["docker", "tag", old, images[svc]], timeout=30)
                 if not r.ok:
-                    raise HostdError(errors.COMMAND_FAILED, "Ripristino dell'immagine precedente non riuscito", {"service": svc})
+                    raise HostdError(
+                        errors.COMMAND_FAILED, "Ripristino dell'immagine precedente non riuscito", {"service": svc}
+                    )
         self._compose("up", "-d", timeout=900)
         ok2, detail2 = self.wait_healthy()
         self._set(

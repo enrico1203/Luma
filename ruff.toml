@@ -1,0 +1,9 @@
+# Controllo dello stile del Python di LUMA. Poche regole, quelle che trovano
+# errori veri o tengono il codice uniforme.
+line-length = 120
+target-version = "py313"  # il codice dei nodi gira anche sul 3.13 (D-02)
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+# B008: Depends() nei parametri è il modo normale di scrivere FastAPI.
+ignore = ["B008"]

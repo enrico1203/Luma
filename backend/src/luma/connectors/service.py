@@ -135,13 +135,16 @@ class ConnectorService:
     async def get(self, instance_id: str) -> dict[str, Any]:
         return self._view(await self._row(instance_id))
 
-    async def create(self, type_id: str, name: str | None, config: dict[str, Any], enabled: bool,
-                     secrets: dict[str, str] | None) -> dict[str, Any]:
+    async def create(
+        self, type_id: str, name: str | None, config: dict[str, Any], enabled: bool, secrets: dict[str, str] | None
+    ) -> dict[str, Any]:
         cls = self._type(type_id)
         config = self._validate(cls, config)
         async with self._sessions() as s:
             if not cls.manifest.multiple:
-                exists = (await s.execute(select(ConnectorInstance.id).where(ConnectorInstance.type == type_id))).first()
+                exists = (
+                    await s.execute(select(ConnectorInstance.id).where(ConnectorInstance.type == type_id))
+                ).first()
                 if exists:
                     raise LumaError("conflict", "Questo connettore è già configurato", details={"type": type_id})
             row = ConnectorInstance(type=type_id, name=name or cls.manifest.name, enabled=enabled, config=config)
@@ -281,8 +284,9 @@ class ConnectorService:
             self._state.set(f"connectors/{row.id}/data", data)
 
         def emit(trigger: str, data: dict[str, Any]) -> None:
-            self._bus.publish("connector_trigger", {"connector_id": row.id, "type": row.type, "trigger": trigger,
-                                                    "data": data})
+            self._bus.publish(
+                "connector_trigger", {"connector_id": row.id, "type": row.type, "trigger": trigger, "data": data}
+            )
 
         return ConnectorContext(instance_id=row.id, publish=publish, emit=emit, location=self._store.get("location"))
 
@@ -322,8 +326,9 @@ class ConnectorService:
                 rt.status = "error"
                 rt.last_error = (str(exc) or type(exc).__name__)[:500]
                 rt.last_error_at = utcnow()
-                log.warning("connector_failed", connector_id=row.id, type=row.type, error=rt.last_error,
-                            retry_in_s=backoff)
+                log.warning(
+                    "connector_failed", connector_id=row.id, type=row.type, error=rt.last_error, retry_in_s=backoff
+                )
                 if connector is not None:
                     with contextlib.suppress(Exception):
                         await asyncio.wait_for(connector.stop(), 10)

@@ -3,9 +3,8 @@
 from datetime import datetime
 from typing import Any
 
-from fastapi.testclient import TestClient
-
 from conftest import ctx_of, run, setup_admin, wait_for
+from fastapi.testclient import TestClient
 from luma.core.commands import CONFIRMED, FAILED, SENT
 
 
@@ -24,8 +23,12 @@ def add_fake_device(client: TestClient, timeout_s: float = 10.0) -> FakeDriver:
     ctx = ctx_of(client)
     driver = FakeDriver()
     ctx.registry.register_driver("fake", driver)
-    run(client, lambda: ctx.registry.upsert("lampada", name="Lampada", kind="light", source={"type": "fake"},
-                                            capabilities=["switch", "brightness"]))
+    run(
+        client,
+        lambda: ctx.registry.upsert(
+            "lampada", name="Lampada", kind="light", source={"type": "fake"}, capabilities=["switch", "brightness"]
+        ),
+    )
     ctx.devices._timeout_s = timeout_s
     return driver
 
@@ -50,10 +53,13 @@ def test_command_confirmed(client: TestClient) -> None:
 def test_command_expires(client: TestClient) -> None:
     admin = setup_admin(client)
     add_fake_device(client, timeout_s=0.3)
-    cmd = client.post("/api/v1/devices/lampada/commands", headers=admin,
-                      json={"capability": "switch", "value": True}).json()
-    wait_for(lambda: client.get(f"/api/v1/commands/{cmd['command_id']}", headers=admin).json()["status"] == "expired",
-             timeout=5)
+    cmd = client.post(
+        "/api/v1/devices/lampada/commands", headers=admin, json={"capability": "switch", "value": True}
+    ).json()
+    wait_for(
+        lambda: client.get(f"/api/v1/commands/{cmd['command_id']}", headers=admin).json()["status"] == "expired",
+        timeout=5,
+    )
 
 
 def test_command_validation(client: TestClient) -> None:
@@ -78,7 +84,9 @@ def test_idempotency_key(client: TestClient) -> None:
     assert len(driver.calls) == 1
     r = client.post("/api/v1/devices/lampada/commands", headers=h, json={"capability": "switch", "value": False})
     assert r.status_code == 409 and r.json()["error"]["code"] == "idempotency_conflict"
-    c = client.post("/api/v1/devices/lampada/commands", headers={**admin, "Idempotency-Key": "tocco-2"}, json=body).json()
+    c = client.post(
+        "/api/v1/devices/lampada/commands", headers={**admin, "Idempotency-Key": "tocco-2"}, json=body
+    ).json()
     assert c["command_id"] != a["command_id"]
     assert len(driver.calls) == 2
 
@@ -100,8 +108,9 @@ def test_command_result_reaches_websocket(client: TestClient) -> None:
     with client.websocket_connect(f"/api/v1/ws?token={token}") as ws:
         snap = ws.receive_json()
         assert snap["type"] == "snapshot"
-        cmd = client.post("/api/v1/devices/lampada/commands", headers=admin,
-                          json={"capability": "switch", "value": True}).json()
+        cmd = client.post(
+            "/api/v1/devices/lampada/commands", headers=admin, json={"capability": "switch", "value": True}
+        ).json()
         run(client, ctx_of(client).commands.resolve, cmd["command_id"], CONFIRMED)
         while True:
             msg = ws.receive_json()

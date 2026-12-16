@@ -1,7 +1,6 @@
 import json
 
 import pytest
-
 from sim_wled.state import WledState, load_effects
 
 

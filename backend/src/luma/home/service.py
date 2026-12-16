@@ -57,8 +57,11 @@ class RoomService:
     async def create(self, name: str, room_id: str | None, icon: str | None, position: int | None) -> dict[str, Any]:
         rid = room_id or slugify(name)
         if not SLUG_RE.match(rid):
-            raise LumaError("validation_error", "Identificativo non valido: lettere minuscole, cifre e trattini",
-                            details={"field": "id"})
+            raise LumaError(
+                "validation_error",
+                "Identificativo non valido: lettere minuscole, cifre e trattini",
+                details={"field": "id"},
+            )
         async with self._sessions() as s:
             if await s.get(Room, rid) is not None:
                 if room_id:
@@ -124,21 +127,23 @@ class LayoutService:
             raise LumaError("layout_not_found")
         return layout_dict(row)
 
-    async def put(self, layout_id: str, name: str | None, data: dict[str, Any], expected_version: int | None) -> dict[str, Any]:
+    async def put(
+        self, layout_id: str, name: str | None, data: dict[str, Any], expected_version: int | None
+    ) -> dict[str, Any]:
         if not SLUG_RE.match(layout_id):
             raise LumaError("validation_error", "Identificativo non valido", details={"field": "id"})
         async with self._sessions() as s:
             row = await s.get(Layout, layout_id)
             if row is None:
                 if expected_version not in (None, 0):
-                    raise LumaError("conflict", "La disposizione è cambiata nel frattempo",
-                                    details={"version": 0})
+                    raise LumaError("conflict", "La disposizione è cambiata nel frattempo", details={"version": 0})
                 row = Layout(id=layout_id, name=name or layout_id, data=data, version=1, updated_at=utcnow())
                 s.add(row)
             else:
                 if expected_version is not None and expected_version != row.version:
-                    raise LumaError("conflict", "La disposizione è cambiata nel frattempo",
-                                    details={"version": row.version})
+                    raise LumaError(
+                        "conflict", "La disposizione è cambiata nel frattempo", details={"version": row.version}
+                    )
                 row.data = data
                 if name:
                     row.name = name
@@ -146,8 +151,9 @@ class LayoutService:
                 row.updated_at = utcnow()
             await s.commit()
         out = layout_dict(row)
-        self._state.event("layout_changed", {"layout_id": layout_id, "version": row.version,
-                                             "updated_at": iso(row.updated_at)})
+        self._state.event(
+            "layout_changed", {"layout_id": layout_id, "version": row.version, "updated_at": iso(row.updated_at)}
+        )
         return out
 
     async def delete(self, layout_id: str) -> None:

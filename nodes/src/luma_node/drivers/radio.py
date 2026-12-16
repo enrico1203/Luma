@@ -22,7 +22,7 @@ class RadioParams:
     power_dbm: int = 13
 
     @classmethod
-    def from_config(cls, cfg: RadioConfig) -> "RadioParams":
+    def from_config(cls, cfg: RadioConfig) -> RadioParams:
         return cls(cfg.channel, cfg.air_rate_kbps, cfg.network, cfg.power_dbm)
 
 

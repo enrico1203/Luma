@@ -1,6 +1,5 @@
-from fastapi.testclient import TestClient
-
 from conftest import ADMIN, bearer, create_user, ctx_of, setup_admin
+from fastapi.testclient import TestClient
 
 
 def test_health_and_error_format(client: TestClient) -> None:
@@ -166,15 +165,18 @@ def test_pin_attempts_are_limited(client: TestClient) -> None:
     client.post("/api/v1/setup/complete", headers=admin)
     client.put("/api/v1/settings/display-pin", headers=admin, json={"pin": "2468"})
     kiosk = {"X-Luma-Listener": "kiosk"}
-    codes = [client.post("/api/v1/auth/kiosk/unlock", headers=kiosk, json={"pin": "0000"}).status_code
-             for _ in range(6)]
+    codes = [
+        client.post("/api/v1/auth/kiosk/unlock", headers=kiosk, json={"pin": "0000"}).status_code for _ in range(6)
+    ]
     assert codes[:5] == [401] * 5 and codes[5] == 429
 
 
 def test_login_rate_limit(client: TestClient) -> None:
     setup_admin(client)
-    codes = [client.post("/api/v1/auth/login", json={"username": "anna", "password": "sbagliata"}).status_code
-             for _ in range(9)]
+    codes = [
+        client.post("/api/v1/auth/login", json={"username": "anna", "password": "sbagliata"}).status_code
+        for _ in range(9)
+    ]
     assert codes[:8] == [401] * 8
     assert codes[8] == 429
     r = client.post("/api/v1/auth/login", json=ADMIN)
@@ -200,8 +202,8 @@ def test_iphone_pairing_code_is_single_use(client: TestClient) -> None:
     r = client.post("/api/v1/auth/pairing", headers=admin, json={})
     assert r.status_code == 201
     data = r.json()
-    assert data["api_url"] == "https://api.example.test"
-    assert data["qr_payload"].startswith("luma://pair?api=https%3A%2F%2Fapi.example.test&code=")
+    assert data["api_url"] == "https://luma.example.test"
+    assert data["qr_payload"].startswith("luma://pair?api=https%3A%2F%2Fluma.example.test&code=")
     r = client.post("/api/v1/auth/pairing/redeem", json={"code": data["code"], "device_name": "iPhone di Anna"})
     assert r.status_code == 200
     assert client.get("/api/v1/auth/me", headers=bearer(r.json()["access_token"])).json()["kind"] == "app"
@@ -223,8 +225,13 @@ def test_last_admin_cannot_be_removed(client: TestClient) -> None:
 def test_password_change_revokes_sessions(client: TestClient) -> None:
     admin = setup_admin(client)
     other = client.post("/api/v1/auth/login", json=ADMIN).json()
-    r = client.post("/api/v1/users/me/password", headers=admin,
-                    json={"current_password": ADMIN["password"], "new_password": "nuova-password-1"})
+    r = client.post(
+        "/api/v1/users/me/password",
+        headers=admin,
+        json={"current_password": ADMIN["password"], "new_password": "nuova-password-1"},
+    )
     assert r.status_code == 204
     assert client.get("/api/v1/auth/me", headers=bearer(other["access_token"])).status_code == 401
-    assert client.post("/api/v1/auth/login", json={"username": "anna", "password": "nuova-password-1"}).status_code == 200
+    assert (
+        client.post("/api/v1/auth/login", json={"username": "anna", "password": "nuova-password-1"}).status_code == 200
+    )

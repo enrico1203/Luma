@@ -1,10 +1,19 @@
 import os
 
 import pytest
-
 from luma_proto.packet import (
-    HEADER_LEN, MAX_PAYLOAD, TAG_LEN, AuthError, Header, Packet, PacketError, PacketType,
-    decode_header, decode_packet, encode_packet, make_nonce,
+    HEADER_LEN,
+    MAX_PAYLOAD,
+    TAG_LEN,
+    AuthError,
+    Header,
+    Packet,
+    PacketError,
+    PacketType,
+    decode_header,
+    decode_packet,
+    encode_packet,
+    make_nonce,
 )
 from luma_proto.payloads import Reading, Telemetry, encode_telemetry
 
@@ -75,7 +84,20 @@ def test_limits():
 
 def test_full_reading_size():
     """Una lettura completa (6 sensori dell'HAT) sta in 34 byte: 8 + 4 seq + 2 mappa + 12 + 8."""
-    t = Telemetry(seq=1, readings=[Reading({"temperature": 21.4, "humidity": 55.1, "pressure": 1013.2,
-                                           "illuminance": 1200, "uv_index": 2.3, "voc_index": 101})])
+    t = Telemetry(
+        seq=1,
+        readings=[
+            Reading(
+                {
+                    "temperature": 21.4,
+                    "humidity": 55.1,
+                    "pressure": 1013.2,
+                    "illuminance": 1200,
+                    "uv_index": 2.3,
+                    "voc_index": 101,
+                }
+            )
+        ],
+    )
     data = encode_packet(make(encode_telemetry(t)), KEY)
     assert len(data) == 34

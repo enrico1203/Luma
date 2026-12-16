@@ -1,6 +1,5 @@
-from fastapi.testclient import TestClient
-
 from conftest import create_user, ctx_of, run, setup_admin
+from fastapi.testclient import TestClient
 
 
 def test_lists_crud(client: TestClient) -> None:
@@ -22,7 +21,9 @@ def test_lists_crud(client: TestClient) -> None:
 
 def test_alarm_rings_and_dismiss(client: TestClient) -> None:
     admin = setup_admin(client)
-    r = client.post("/api/v1/alarms", headers=admin, json={"label": "Sveglia", "time": "07:30", "days": [0, 1, 2, 3, 4]})
+    r = client.post(
+        "/api/v1/alarms", headers=admin, json={"label": "Sveglia", "time": "07:30", "days": [0, 1, 2, 3, 4]}
+    )
     assert r.status_code == 201
     alarm = r.json()
     assert alarm["next_at"] is not None
@@ -59,8 +60,9 @@ def test_one_shot_alarm_disables_itself(client: TestClient) -> None:
 
 def test_reminders(client: TestClient) -> None:
     admin = setup_admin(client)
-    r = client.post("/api/v1/reminders", headers=admin, json={"text": "Portare fuori la carta",
-                                                              "due_at": "2020-01-01T18:00:00Z"})
+    r = client.post(
+        "/api/v1/reminders", headers=admin, json={"text": "Portare fuori la carta", "due_at": "2020-01-01T18:00:00Z"}
+    )
     rid = r.json()["id"]
     import time
 
@@ -80,7 +82,10 @@ def test_rooms_and_layouts(client: TestClient) -> None:
     room = client.post("/api/v1/rooms", headers=admin, json={"name": "Soggiorno"}).json()
     assert room["id"] == "soggiorno"
     assert client.post("/api/v1/rooms", headers=admin, json={"name": "Soggiorno"}).json()["id"] == "soggiorno-2"
-    assert client.patch("/api/v1/devices/led", headers=admin, json={"room_id": "soggiorno"}).json()["room_id"] == "soggiorno"
+    assert (
+        client.patch("/api/v1/devices/led", headers=admin, json={"room_id": "soggiorno"}).json()["room_id"]
+        == "soggiorno"
+    )
     assert client.patch("/api/v1/devices/led", headers=admin, json={"room_id": "nessuna"}).status_code == 404
     client.delete("/api/v1/rooms/soggiorno", headers=admin)
     assert client.get("/api/v1/devices/led", headers=admin).json()["room_id"] is None

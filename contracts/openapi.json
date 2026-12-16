@@ -1744,12 +1744,8 @@
             "title": "Network",
             "type": "object"
           },
-          "public_api_url": {
-            "title": "Public Api Url",
-            "type": "string"
-          },
-          "public_console_url": {
-            "title": "Public Console Url",
+          "public_url": {
+            "title": "Public Url",
             "type": "string"
           },
           "setup_completed": {
@@ -1773,8 +1769,7 @@
           "hostd_available",
           "network",
           "tunnel",
-          "public_api_url",
-          "public_console_url",
+          "public_url",
           "setup_completed",
           "websocket_clients",
           "history_pending"

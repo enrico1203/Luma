@@ -68,7 +68,7 @@ class EnrollClaim:
     poll_after_s: float = 3.0
 
     @classmethod
-    def from_json(cls, d: dict[str, Any]) -> "EnrollClaim":
+    def from_json(cls, d: dict[str, Any]) -> EnrollClaim:
         try:
             return cls(str(d["claim_id"]), float(d.get("poll_after_s", 3)))
         except (KeyError, TypeError, ValueError) as exc:
@@ -94,7 +94,7 @@ class LoraCredentials:
         return base64.b64encode(self.key).decode("ascii")
 
     @classmethod
-    def from_json(cls, d: dict[str, Any]) -> "LoraCredentials":
+    def from_json(cls, d: dict[str, Any]) -> LoraCredentials:
         raw = d.get("key_b64", d.get("key"))
         try:
             key = base64.b64decode(str(raw), validate=True)
@@ -119,11 +119,15 @@ class Credentials:
     config: dict[str, Any] | None
 
     @classmethod
-    def from_json(cls, d: dict[str, Any]) -> "Credentials":
+    def from_json(cls, d: dict[str, Any]) -> Credentials:
         try:
             node_id = str(d["node_id"])
             m = d.get("mqtt")
-            mqtt = MqttCredentials(str(m["host"]), int(m.get("port", 1883)), str(m["username"]), str(m["password"])) if m else None
+            mqtt = (
+                MqttCredentials(str(m["host"]), int(m.get("port", 1883)), str(m["username"]), str(m["password"]))
+                if m
+                else None
+            )
             lora = LoraCredentials.from_json(d["lora"]) if d.get("lora") else None
         except (KeyError, TypeError, ValueError) as exc:
             raise EnrollFormatError(f"credenziali non valide: {exc}") from exc
@@ -151,7 +155,7 @@ class EnrollStatus:
     credentials: Credentials | None = None
 
     @classmethod
-    def from_json(cls, d: dict[str, Any]) -> "EnrollStatus":
+    def from_json(cls, d: dict[str, Any]) -> EnrollStatus:
         status = d.get("status")
         if status not in ("pending", "approved", "rejected"):
             raise EnrollFormatError(f"stato di abbinamento sconosciuto: {status!r}")

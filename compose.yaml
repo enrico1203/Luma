@@ -41,8 +41,7 @@ services:
       LUMA_SECRET_KEY_FILE: /run/secrets/luma_secret_key
       LUMA_DATABASE_URL: postgresql+asyncpg://luma@db:5432/luma
       LUMA_DATABASE_PASSWORD_FILE: /run/secrets/db_password
-      LUMA_PUBLIC_CONSOLE_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
-      LUMA_PUBLIC_API_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
+      LUMA_PUBLIC_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
       LUMA_MQTT_HOST: mqtt
       LUMA_MQTT_PORT: "1883"
       LUMA_MQTT_USERNAME: backend
@@ -50,11 +49,6 @@ services:
       LUMA_MQTT_PUBLIC_HOST: ${LUMA_HUB_HOSTNAME:-luma.local}
       LUMA_MQTT_PUBLIC_PORT: ${LUMA_MQTT_PORT:-1883}
       LUMA_HOSTD_SOCKET: /run/luma/hostd.sock
-      LUMA_TUNNEL_TOKEN_FILE: /run/luma-tunnel/token
-      # Le metriche di cloudflared arrivano tramite Caddy: il backend non sta
-      # sulla rete edge e cloudflared non può raggiungere il backend.
-      LUMA_CLOUDFLARED_METRICS_URL: http://web:8083
-      LUMA_MEDIA_URL: http://media:1984
       LUMA_LOG_LEVEL: ${LUMA_LOG_LEVEL:-INFO}
     secrets:
       - luma_secret_key
@@ -83,16 +77,7 @@ services:
         condition: service_healthy
       mqtt:
         condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"
-      interval: 30s
-      timeout: 5s
-      start_period: 60s
-      retries: 3
+    # healthcheck: quello dell'immagine (backend/Dockerfile)
 
   # PostgreSQL (D-04): solo sulla rete interna, nessuna porta pubblicata.
   db:
@@ -121,7 +106,6 @@ services:
       context: .
       dockerfile: web/Dockerfile
       args:
-        NODE_VERSION: ${NODE_VERSION:-22}
         FRONTEND_REQUIRED: ${LUMA_FRONTEND_REQUIRED:-1}
     environment:
       LUMA_BACKEND_UPSTREAM: backend:8000

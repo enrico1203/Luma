@@ -37,12 +37,22 @@ class AuditLog:
 
 
 def audit_dict(e: AuditEntry) -> dict[str, Any]:
-    return {"id": e.id, "ts": e.ts, "user_id": e.user_id, "actor": e.actor, "action": e.action, "target": e.target,
-            "details": e.details}
+    return {
+        "id": e.id,
+        "ts": e.ts,
+        "user_id": e.user_id,
+        "actor": e.actor,
+        "action": e.action,
+        "target": e.target,
+        "details": e.details,
+    }
 
 
 async def list_audit(
-    sessions: async_sessionmaker[AsyncSession], offset: int, limit: int, user_id: str | None = None,
+    sessions: async_sessionmaker[AsyncSession],
+    offset: int,
+    limit: int,
+    user_id: str | None = None,
     action: str | None = None,
 ) -> list[AuditEntry]:
     from sqlalchemy import select

@@ -22,12 +22,11 @@ from collections import Counter
 
 import pytest
 from conftest import KEY_N2, make_settings, peers_msg, run
-
 from luma_node.drivers.env_sim import SimEnvSensors
 from luma_node.drivers.factory import Drivers
 from luma_node.identity import Identity
 from luma_node.runtime import NodeRuntime
-from luma_node.storage import DataDir, write_json
+from luma_node.storage import DataDir
 from luma_node.system import SimSystem
 from luma_proto.enroll import LoraCredentials, MqttCredentials
 from sim_lora import Channel, ChannelConfig
@@ -80,19 +79,31 @@ def test_phase2_two_nodes_20_percent_loss(tmp_path):
     suffix = uuid.uuid4().hex[:4]
     n1_id, n2_id = f"n1t{suffix}", f"n2t{suffix}"
     n1_cfg = {
-        "rev": 1, "name": "Ponte di prova", "uplink": {"type": "mqtt"},
+        "rev": 1,
+        "name": "Ponte di prova",
+        "uplink": {"type": "mqtt"},
         "radio": {"channel": 18, "air_rate_kbps": 9.6, "network": 1},
         "modules": {"lora_gateway": {"enabled": True}},
     }
     n2_cfg = {
-        "rev": 1, "name": "Giardino di prova", "uplink": {"type": "lora", "gateway": n1_id},
+        "rev": 1,
+        "name": "Giardino di prova",
+        "uplink": {"type": "lora", "gateway": n1_id},
         "radio": {"channel": 18, "air_rate_kbps": 9.6, "network": 1},
-        "modules": {"env_hat": {"enabled": True, "sensors": ["temperature", "humidity"], "interval_s": 60},
-                    "eink": {"enabled": True, "page": "debug"}},
+        "modules": {
+            "env_hat": {"enabled": True, "sensors": ["temperature", "humidity"], "interval_s": 60},
+            "eink": {"enabled": True, "page": "debug"},
+        },
     }
-    retained = [f"luma/gateways/{n1_id}/peers", f"luma/nodes/{n1_id}/config/set", f"luma/nodes/{n2_id}/config/set",
-                f"luma/nodes/{n1_id}/state", f"luma/nodes/{n2_id}/state",
-                f"luma/nodes/{n1_id}/config/applied", f"luma/nodes/{n2_id}/config/applied"]
+    retained = [
+        f"luma/gateways/{n1_id}/peers",
+        f"luma/nodes/{n1_id}/config/set",
+        f"luma/nodes/{n2_id}/config/set",
+        f"luma/nodes/{n1_id}/state",
+        f"luma/nodes/{n2_id}/state",
+        f"luma/nodes/{n1_id}/config/applied",
+        f"luma/nodes/{n2_id}/config/applied",
+    ]
 
     async def main():
         hub = FakeHub(host, port)
@@ -139,7 +150,10 @@ def test_phase2_two_nodes_20_percent_loss(tmp_path):
             hub.publish(f"luma/nodes/{n2_id}/config/set", cfg2, retain=True)
             await until(lambda: {"rev": 2, "ok": True} in hub.get(applied_topic), 60)
             await until(
-                lambda: sum(set(m["values"]) == {"temperature", "pressure", "voc_index"} for m in hub.get(tel_topic)) >= 5, 60
+                lambda: (
+                    sum(set(m["values"]) == {"temperature", "pressure", "voc_index"} for m in hub.get(tel_topic)) >= 5
+                ),
+                60,
             )
             # comando via radio
             hub.publish(f"luma/nodes/{n2_id}/cmd", {"id": "cmd-1", "name": "read_now", "args": {}})

@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import Field, field_validator
-from sqlalchemy.engine import make_url
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 # Nomi delle animazioni usati dall'interfaccia -> id dell'effetto WLED (fx).
 # Valori provvisori presi dall'elenco degli effetti di WLED 0.15: vanno
@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     timezone: str = "Europe/Rome"
 
     # Indirizzi pubblici (tramite cloudflared)
-    public_api_url: str = "https://luma.nuvola.zip"
-    public_console_url: str = "https://luma.nuvola.zip"
+    # Indirizzo pubblico, tramite cloudflared: console su /, API su /api/v1 (D-11).
+    public_url: str = "https://luma.nuvola.zip"
     allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     # Accesso
@@ -76,7 +76,6 @@ class Settings(BaseSettings):
     node_lora_command_timeout_s: int = 180
     node_stale_s: int = 900
     lora_network: int = 1
-    accept_unknown_nodes: bool = False
     enroll_ttl_s: int = 900
     motion_clear_s: int = 60
 
@@ -98,9 +97,9 @@ class Settings(BaseSettings):
     hostd_socket: Path = Path("/run/luma/hostd.sock")
     hostd_timeout_s: float = 10.0
     hostd_poll_s: float = 15.0
-    cloudflared_metrics_url: str | None = "http://cloudflared:20241"
-    tunnel_token_file: Path = Path("/run/luma/tunnel/token")
-    tunnel_token_file_mode: str = "640"
+    # Le metriche arrivano tramite Caddy: il backend non sta sulla rete del tunnel.
+    cloudflared_metrics_url: str | None = "http://web:8083"
+    tunnel_token_file: Path = Path("/run/luma-tunnel/token")
 
     # WebSocket
     ws_batch_ms: int = 50

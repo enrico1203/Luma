@@ -3,7 +3,6 @@ import copy
 import json
 
 from conftest import NodeHarness, run, wait_for
-
 from luma_node.drivers.env_sim import SimEnvSensors
 
 CFG = {
@@ -45,7 +44,7 @@ def test_state_telemetry_and_seq(tmp_path, broker):
         await h.restart()
         await wait_for(lambda: len(payloads(broker, "luma/nodes/n1/telemetry")) > len(tel) + 1)
         later = [m["seq"] for m in payloads(broker, "luma/nodes/n1/#") if "seq" in m]
-        assert all(s > last for s in later[len(seqs):])
+        assert all(s > last for s in later[len(seqs) :])
         assert (tmp_path / "n1" / "eink" / "current.png").exists()
         await h.stop()
         # arresto pulito: stato offline retained
@@ -84,7 +83,9 @@ def test_config_change_and_rollback(tmp_path, broker):
         # il modulo è stato riavviato con la configurazione vecchia... che ora non parte: errore visibile
         env.fail_open = False
         # configurazione non valida
-        await hub.publish("luma/nodes/n1/config/set", {"rev": 4, "name": "", "uplink": {"type": "mqtt"}, "modules": {}}, retain=True)
+        await hub.publish(
+            "luma/nodes/n1/config/set", {"rev": 4, "name": "", "uplink": {"type": "mqtt"}, "modules": {}}, retain=True
+        )
         await wait_for(lambda: json.loads(broker.retained["luma/nodes/n1/config/applied"]).get("failed_rev") == 4)
         assert "non valida" in json.loads(broker.retained["luma/nodes/n1/config/applied"])["error"]
         # revisione vecchia
@@ -105,14 +106,21 @@ def test_commands(tmp_path, broker):
         rt = await h.start()
         hub = h.factory(type("R", (), {"node_id": "hub"})(), None)
         await hub.start()
-        results = lambda: {r["id"]: r for r in payloads(broker, "luma/nodes/n1/cmd/result")}
+
+        def results():
+            return {r["id"]: r for r in payloads(broker, "luma/nodes/n1/cmd/result")}
+
         n_before = len(payloads(broker, "luma/nodes/n1/telemetry"))
-        await hub.publish("luma/nodes/n1/cmd", {"id": "a", "name": "read_now", "args": {}, "expires_ts": rt.clock() + 60})
+        await hub.publish(
+            "luma/nodes/n1/cmd", {"id": "a", "name": "read_now", "args": {}, "expires_ts": rt.clock() + 60}
+        )
         await hub.publish("luma/nodes/n1/cmd", {"id": "b", "name": "eink_page", "args": {"page": "debug"}})
         await hub.publish("luma/nodes/n1/cmd", {"id": "c", "name": "camera_snapshot", "args": {}})
         await hub.publish("luma/nodes/n1/cmd", {"id": "d", "name": "wifi_window", "args": {"minutes": 15}})
         await hub.publish("luma/nodes/n1/cmd", {"id": "e", "name": "boh", "args": {}})
-        await hub.publish("luma/nodes/n1/cmd", {"id": "f", "name": "read_now", "args": {}, "expires_ts": rt.clock() - 1})
+        await hub.publish(
+            "luma/nodes/n1/cmd", {"id": "f", "name": "read_now", "args": {}, "expires_ts": rt.clock() - 1}
+        )
         await hub.publish("luma/nodes/n1/cmd", {"id": "g", "name": "eink_page", "args": {"page": "nuova"}})
         await wait_for(lambda: len(results()) == 7)
         r = results()

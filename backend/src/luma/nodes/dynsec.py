@@ -10,11 +10,6 @@ con l'utente `backend` (python -m luma dynsec-init).
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import json
-import os
-from pathlib import Path
 from typing import Any
 
 import structlog
@@ -57,25 +52,6 @@ def gateway_acls(node_id: str) -> list[dict[str, Any]]:
         {"acltype": "subscribeLiteral", "topic": f"{base}/peers", "priority": 0, "allow": True},
         {"acltype": "publishClientReceive", "topic": f"{base}/peers", "priority": 0, "allow": True},
         {"acltype": "unsubscribePattern", "topic": f"{base}/#", "priority": 0, "allow": True},
-    ]
-
-
-def backend_acls() -> list[dict[str, Any]]:
-    return [
-        {"acltype": "publishClientSend", "topic": "luma/#", "priority": 0, "allow": True},
-        {"acltype": "publishClientReceive", "topic": "luma/#", "priority": 0, "allow": True},
-        {"acltype": "subscribePattern", "topic": "luma/#", "priority": 0, "allow": True},
-        {"acltype": "publishClientSend", "topic": "$CONTROL/dynamic-security/#", "priority": 0, "allow": True},
-        {"acltype": "publishClientReceive", "topic": "$CONTROL/dynamic-security/#", "priority": 0, "allow": True},
-        {"acltype": "subscribePattern", "topic": "$CONTROL/dynamic-security/#", "priority": 0, "allow": True},
-    ]
-
-
-def wled_acls() -> list[dict[str, Any]]:
-    return [
-        {"acltype": "publishClientSend", "topic": "luma/led/#", "priority": 0, "allow": True},
-        {"acltype": "publishClientReceive", "topic": "luma/led/#", "priority": 0, "allow": True},
-        {"acltype": "subscribePattern", "topic": "luma/led/#", "priority": 0, "allow": True},
     ]
 
 
@@ -125,9 +101,7 @@ class DynSec:
             )
             # un'assegnazione doppia restituisce "Internal error": si controlla prima
             if gateway_role(node_id) not in await self.client_roles(username):
-                await self._run(
-                    [{"command": "addClientRole", "username": username, "rolename": gateway_role(node_id)}]
-                )
+                await self._run([{"command": "addClientRole", "username": username, "rolename": gateway_role(node_id)}])
         else:
             await self._run(
                 [{"command": "removeClientRole", "username": username, "rolename": gateway_role(node_id)}],
@@ -162,49 +136,3 @@ class DynSec:
         resp = await self._run([{"command": "getClient", "username": username}])
         client = (resp[0].get("data") or {}).get("client") or {}
         return [r.get("rolename") for r in client.get("roles", [])]
-
-
-# --- file iniziale del plugin ---------------------------------------------
-
-
-def _hash_password(password: str, iterations: int = 101) -> dict[str, Any]:
-    salt = os.urandom(12)
-    digest = hashlib.pbkdf2_hmac("sha512", password.encode(), salt, iterations, dklen=64)
-    return {
-        "password": base64.b64encode(digest).decode(),
-        "salt": base64.b64encode(salt).decode(),
-        "iterations": iterations,
-    }
-
-
-def bootstrap_config(backend_password: str, wled_password: str | None = None) -> dict[str, Any]:
-    """Configurazione iniziale di Dynamic Security: utenti `backend` ed eventualmente `wled`.
-
-    Gli utenti dei nodi li crea poi il backend all'abbinamento.
-    """
-    clients = [
-        {"username": "backend", "textname": "Backend LUMA", "roles": [{"rolename": "luma-backend"}],
-         **_hash_password(backend_password)},
-    ]
-    roles = [{"rolename": "luma-backend", "acls": backend_acls()}]
-    if wled_password:
-        clients.append({"username": "wled", "textname": "Striscia LED", "roles": [{"rolename": "wled"}],
-                        **_hash_password(wled_password)})
-        roles.append({"rolename": "wled", "acls": wled_acls()})
-    return {
-        "defaultACLAccess": {
-            "publishClientSend": False,
-            "publishClientReceive": True,
-            "subscribe": False,
-            "unsubscribe": True,
-        },
-        "clients": clients,
-        "groups": [],
-        "roles": roles,
-    }
-
-
-def write_bootstrap(path: Path, backend_password: str, wled_password: str | None = None) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(bootstrap_config(backend_password, wled_password), indent=2) + "\n")
-    os.chmod(path, 0o600)

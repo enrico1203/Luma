@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -30,7 +29,7 @@ class Identity:
         }
 
     @classmethod
-    def from_json(cls, d: dict[str, Any]) -> "Identity":
+    def from_json(cls, d: dict[str, Any]) -> Identity:
         creds = Credentials.from_json({**d, "config": None})
         return cls(creds.node_id, creds.mqtt, creds.lora, d.get("hub_url"))
 
@@ -48,7 +47,9 @@ def identity_from_preset(p: dict[str, str]) -> tuple[Identity, dict | None]:
     """Identità dalle variabili ``LUMA_*`` (nodi simulati senza abbinamento)."""
     mqtt = None
     if p.get("mqtt_host"):
-        mqtt = MqttCredentials(p["mqtt_host"], int(p.get("mqtt_port") or 1883), p.get("mqtt_username", ""), p.get("mqtt_password", ""))
+        mqtt = MqttCredentials(
+            p["mqtt_host"], int(p.get("mqtt_port") or 1883), p.get("mqtt_username", ""), p.get("mqtt_password", "")
+        )
     lora = None
     if p.get("lora_addr") and p.get("lora_key_b64"):
         lora = LoraCredentials.from_json(
@@ -56,5 +57,3 @@ def identity_from_preset(p: dict[str, str]) -> tuple[Identity, dict | None]:
         )
     config = json.loads(p["config_json"]) if p.get("config_json") else None
     return Identity(p["node_id"], mqtt, lora), config
-
-

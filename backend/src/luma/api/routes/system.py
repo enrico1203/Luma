@@ -38,8 +38,7 @@ class InfoOut(BaseModel):
     hostd_available: bool
     network: dict[str, Any]
     tunnel: TunnelOut
-    public_api_url: str
-    public_console_url: str
+    public_url: str
     setup_completed: bool
     websocket_clients: int
     history_pending: int
@@ -105,8 +104,7 @@ async def info(_: Principal = Depends(require(P.system_read)), ctx: AppContext =
         hostd_available=ctx.hostd.available,
         network=ctx.system.network,
         tunnel=TunnelOut(**(ctx.system.tunnel_status or await ctx.tunnel.status())),
-        public_api_url=ctx.settings.public_api_url,
-        public_console_url=ctx.settings.public_console_url,
+        public_url=ctx.settings.public_url,
         setup_completed=ctx.setup.completed,
         websocket_clients=ctx.state.subscriber_count,
         history_pending=ctx.history.pending,
@@ -128,8 +126,9 @@ async def wifi_scan(_: Principal = Depends(require(P.system_manage)), ctx: AppCo
 
 
 @router.post("/network/wifi/connect", response_model=HostResult, summary="Collega l'hub a una rete WiFi")
-async def wifi_connect(body: WifiConnectIn, principal: Principal = Depends(require(P.system_manage)),
-                       ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def wifi_connect(
+    body: WifiConnectIn, principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     result = await ctx.hostd.call("wifi_connect", {"ssid": body.ssid, "password": body.password, "hidden": body.hidden})
     await ctx.audit.record(principal, "system.wifi_connect", body.ssid, {"hidden": body.hidden})
     asyncio.create_task(ctx.system.refresh())
@@ -137,8 +136,9 @@ async def wifi_connect(body: WifiConnectIn, principal: Principal = Depends(requi
 
 
 @router.post("/network/wifi/forget", response_model=HostResult, summary="Dimentica una rete WiFi")
-async def wifi_forget(body: WifiForgetIn, principal: Principal = Depends(require(P.system_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def wifi_forget(
+    body: WifiForgetIn, principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     result = await ctx.hostd.call("wifi_forget", {"ssid": body.ssid})
     await ctx.audit.record(principal, "system.wifi_forget", body.ssid)
     return HostResult(result=result)
@@ -148,13 +148,16 @@ async def wifi_forget(body: WifiForgetIn, principal: Principal = Depends(require
 
 
 @router.get("/display/brightness", response_model=HostResult, summary="Luminosità del display")
-async def get_brightness(_: Principal = Depends(require(P.system_read)), ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def get_brightness(
+    _: Principal = Depends(require(P.system_read)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     return HostResult(result=await ctx.hostd.call("display_brightness", {}))
 
 
 @router.put("/display/brightness", response_model=HostResult, summary="Imposta la luminosità del display")
-async def set_brightness(body: BrightnessIn, principal: Principal = Depends(require(P.settings_manage)),
-                         ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def set_brightness(
+    body: BrightnessIn, principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     result = await ctx.hostd.call("display_brightness", {"percent": body.percent})
     await ctx.audit.record(principal, "system.display_brightness", "display", {"percent": body.percent})
     return HostResult(result=result)
@@ -166,16 +169,18 @@ async def get_power(_: Principal = Depends(require(P.system_read)), ctx: AppCont
 
 
 @router.put("/display/power", response_model=HostResult, summary="Accende o spegne il display")
-async def set_power(body: PowerIn, principal: Principal = Depends(require(P.settings_manage)),
-                    ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def set_power(
+    body: PowerIn, principal: Principal = Depends(require(P.settings_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     result = await ctx.hostd.call("display_power", {"on": body.on})
     await ctx.audit.record(principal, "system.display_power", "display", {"on": body.on})
     return HostResult(result=result)
 
 
 @router.post("/display/kiosk/restart", response_model=HostResult, summary="Riavvia Chromium sul display")
-async def kiosk_restart(principal: Principal = Depends(require(P.system_manage)),
-                        ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def kiosk_restart(
+    principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     result = await ctx.hostd.call("kiosk_restart")
     await ctx.audit.record(principal, "system.kiosk_restart", "display")
     return HostResult(result=result)
@@ -190,9 +195,11 @@ async def host_info(_: Principal = Depends(require(P.system_read)), ctx: AppCont
 
 
 @router.post("/services/{name}/restart", response_model=HostResult, summary="Riavvia un servizio dell'hub")
-async def service_restart(name: Literal["backend", "web", "mqtt", "media", "cloudflared"],
-                          principal: Principal = Depends(require(P.system_manage)),
-                          ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def service_restart(
+    name: Literal["backend", "web", "mqtt", "media", "cloudflared"],
+    principal: Principal = Depends(require(P.system_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> HostResult:
     if name not in SERVICES:
         raise LumaError("service_unknown")
     await ctx.audit.record(principal, "system.service_restart", name)
@@ -200,26 +207,32 @@ async def service_restart(name: Literal["backend", "web", "mqtt", "media", "clou
 
 
 @router.get("/updates", response_model=HostResult, summary="Controlla se ci sono aggiornamenti")
-async def update_check(_: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def update_check(
+    _: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     return HostResult(result=await ctx.hostd.call("update_check"))
 
 
 @router.post("/updates/apply", response_model=HostResult, summary="Installa gli aggiornamenti")
-async def update_apply(principal: Principal = Depends(require(P.system_manage)),
-                       ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def update_apply(
+    principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     await ctx.audit.record(principal, "system.update_apply", "hub")
     return HostResult(result=await ctx.hostd.call("update_apply"))
 
 
 @router.post("/reboot", response_model=HostResult, summary="Riavvia l'hub")
-async def reboot(principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def reboot(
+    principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     await ctx.audit.record(principal, "system.reboot", "hub")
     return HostResult(result=await ctx.hostd.call("reboot"))
 
 
 @router.post("/shutdown", response_model=HostResult, summary="Spegne l'hub")
-async def shutdown(principal: Principal = Depends(require(P.system_manage)),
-                   ctx: AppContext = Depends(get_ctx)) -> HostResult:
+async def shutdown(
+    principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> HostResult:
     await ctx.audit.record(principal, "system.shutdown", "hub")
     return HostResult(result=await ctx.hostd.call("shutdown"))
 
@@ -233,8 +246,9 @@ async def tunnel(_: Principal = Depends(require(P.system_read)), ctx: AppContext
 
 
 @router.put("/tunnel", response_model=TunnelOut, summary="Salva il token del tunnel e riavvia cloudflared")
-async def set_tunnel(body: TunnelTokenIn, principal: Principal = Depends(require(P.system_manage)),
-                     ctx: AppContext = Depends(get_ctx)) -> dict:
+async def set_tunnel(
+    body: TunnelTokenIn, principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     info = ctx.tunnel.write_token(body.token)
     await ctx.audit.record(principal, "system.tunnel_token", info["tunnel_id"])
     try:
@@ -245,7 +259,9 @@ async def set_tunnel(body: TunnelTokenIn, principal: Principal = Depends(require
 
 
 @router.delete("/tunnel", response_model=TunnelOut, summary="Rimuove il token del tunnel")
-async def clear_tunnel(principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)) -> dict:
+async def clear_tunnel(
+    principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> dict:
     ctx.tunnel.clear_token()
     await ctx.audit.record(principal, "system.tunnel_token_removed", "tunnel")
     try:
@@ -258,11 +274,15 @@ async def clear_tunnel(principal: Principal = Depends(require(P.system_manage)),
 # --- backup ----------------------------------------------------------------
 
 
-@router.post("/backup", summary="Scarica un backup cifrato con la frase scelta",
-             response_class=Response,
-             responses={200: {"content": {"application/octet-stream": {}}, "description": "File di backup"}})
-async def make_backup(body: BackupIn, principal: Principal = Depends(require(P.system_manage)),
-                      ctx: AppContext = Depends(get_ctx)) -> Response:
+@router.post(
+    "/backup",
+    summary="Scarica un backup cifrato con la frase scelta",
+    response_class=Response,
+    responses={200: {"content": {"application/octet-stream": {}}, "description": "File di backup"}},
+)
+async def make_backup(
+    body: BackupIn, principal: Principal = Depends(require(P.system_manage)), ctx: AppContext = Depends(get_ctx)
+) -> Response:
     await ctx.history.flush()
     await ctx.nodes.flush()
     await ctx.registry.flush()
@@ -271,21 +291,30 @@ async def make_backup(body: BackupIn, principal: Principal = Depends(require(P.s
     await ctx.audit.record(principal, "system.backup", "hub", {"bytes": len(blob)})
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     return Response(
-        content=blob, media_type="application/octet-stream",
+        content=blob,
+        media_type="application/octet-stream",
         headers={"Content-Disposition": f'attachment; filename="luma-{stamp}.lumabackup"', "Cache-Control": "no-store"},
     )
 
 
-@router.post("/restore", response_model=RestoreOut,
-             summary="Ripristina un backup: corpo = file, frase nell'intestazione X-Luma-Backup-Passphrase",
-             openapi_extra={"requestBody": {"required": True,
-                                            "content": {"application/octet-stream": {"schema": {"type": "string",
-                                                                                                "format": "binary"}}}}})
-async def restore(request: Request,
-                  passphrase: str = Header(alias="X-Luma-Backup-Passphrase", min_length=8, max_length=256),
-                  restart: bool = Query(True, description="Riavvia il backend tramite luma-hostd per applicarlo"),
-                  principal: Principal = Depends(require(P.system_manage)),
-                  ctx: AppContext = Depends(get_ctx)) -> RestoreOut:
+@router.post(
+    "/restore",
+    response_model=RestoreOut,
+    summary="Ripristina un backup: corpo = file, frase nell'intestazione X-Luma-Backup-Passphrase",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
+)
+async def restore(
+    request: Request,
+    passphrase: str = Header(alias="X-Luma-Backup-Passphrase", min_length=8, max_length=256),
+    restart: bool = Query(True, description="Riavvia il backend tramite luma-hostd per applicarlo"),
+    principal: Principal = Depends(require(P.system_manage)),
+    ctx: AppContext = Depends(get_ctx),
+) -> RestoreOut:
     blob = await request.body()
     if len(blob) > backup.MAX_BACKUP_BYTES:
         raise LumaError("payload_too_large")
@@ -298,17 +327,23 @@ async def restore(request: Request,
             requested = True
         except LumaError:
             requested = False
-    return RestoreOut(staged=True, created_at=info.get("created_at"), version=info.get("version"),
-                      restart_requested=requested)
+    return RestoreOut(
+        staged=True, created_at=info.get("created_at"), version=info.get("version"), restart_requested=requested
+    )
 
 
 # --- registro --------------------------------------------------------------
 
 
 @router.get("/audit", response_model=Page[AuditOut], summary="Registro di chi ha cambiato cosa")
-async def audit(user_id: str | None = None, action: str | None = None, limit: int = Query(100, ge=1, le=500),
-                cursor: str | None = None, _: Principal = Depends(require(P.audit_read)),
-                ctx: AppContext = Depends(get_ctx)):
+async def audit(
+    user_id: str | None = None,
+    action: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    cursor: str | None = None,
+    _: Principal = Depends(require(P.audit_read)),
+    ctx: AppContext = Depends(get_ctx),
+):
     offset, limit = page_window(limit, cursor)
     rows = await list_audit(ctx.sessions, offset, limit, user_id, action)
     return page_result([audit_dict(r) for r in rows], offset, limit)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Coroutine
 from typing import TYPE_CHECKING, Annotated, Any
 
-from fastapi import Depends, Header, Request, Response
+from fastapi import Header, Request, Response
 
 from luma.auth import tokens
 from luma.core.permissions import P, Principal
@@ -58,7 +58,9 @@ async def resolve_principal(request: Request, *, check_csrf: bool = True) -> Pri
     if cookie:
         principal = await ctx.auth.principal_from_access(cookie, via_cookie=True)
         if check_csrf and request.method not in SAFE_METHODS:
-            ctx.auth.check_csrf(principal.session_id, request.headers.get(CSRF_HEADER), request.cookies.get(CSRF_COOKIE))
+            ctx.auth.check_csrf(
+                principal.session_id, request.headers.get(CSRF_HEADER), request.cookies.get(CSRF_COOKIE)
+            )
         return principal
     return None
 
@@ -90,7 +92,11 @@ def require(*perms: P) -> Callable[..., Coroutine[Any, Any, Principal]]:
 
 IdempotencyKey = Annotated[
     str | None,
-    Header(alias="Idempotency-Key", max_length=128, description="Chiave scelta dal client: lo stesso comando ripetuto non viene eseguito due volte"),
+    Header(
+        alias="Idempotency-Key",
+        max_length=128,
+        description="Chiave scelta dal client: lo stesso comando ripetuto non viene eseguito due volte",
+    ),
 ]
 
 
@@ -113,16 +119,31 @@ def set_auth_cookies(request: Request, response: Response, issued: IssuedTokens)
     secure = cookies_secure(request)
     csrf = ctx.auth.csrf_token(issued.session.id)
     response.set_cookie(
-        ACCESS_COOKIE, issued.access_token, max_age=ctx.settings.access_ttl_s, path="/api",
-        httponly=True, secure=secure, samesite="strict",
+        ACCESS_COOKIE,
+        issued.access_token,
+        max_age=ctx.settings.access_ttl_s,
+        path="/api",
+        httponly=True,
+        secure=secure,
+        samesite="strict",
     )
     response.set_cookie(
-        REFRESH_COOKIE, issued.refresh_token, max_age=ctx.settings.refresh_ttl_days * 86400, path="/api/v1/auth",
-        httponly=True, secure=secure, samesite="strict",
+        REFRESH_COOKIE,
+        issued.refresh_token,
+        max_age=ctx.settings.refresh_ttl_days * 86400,
+        path="/api/v1/auth",
+        httponly=True,
+        secure=secure,
+        samesite="strict",
     )
     response.set_cookie(
-        CSRF_COOKIE, csrf, max_age=ctx.settings.refresh_ttl_days * 86400, path="/",
-        httponly=False, secure=secure, samesite="strict",
+        CSRF_COOKIE,
+        csrf,
+        max_age=ctx.settings.refresh_ttl_days * 86400,
+        path="/",
+        httponly=False,
+        secure=secure,
+        samesite="strict",
     )
     return csrf
 

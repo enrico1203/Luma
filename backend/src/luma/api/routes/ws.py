@@ -126,8 +126,12 @@ def _origin_allowed(ws: WebSocket, ctx: AppContext) -> bool:
     if not origin:
         return True
     host = ws.headers.get("x-forwarded-host") or ws.headers.get("host", "")
-    allowed = {f"https://{host}", f"http://{host}", *ctx.settings.allowed_origins,
-               ctx.settings.public_console_url.rstrip("/"), ctx.settings.public_api_url.rstrip("/")}
+    allowed = {
+        f"https://{host}",
+        f"http://{host}",
+        *ctx.settings.allowed_origins,
+        ctx.settings.public_url.rstrip("/"),
+    }
     return origin.rstrip("/") in allowed
 
 
@@ -230,8 +234,11 @@ async def websocket_endpoint(ws: WebSocket) -> None:
             await conn.resume(int(resume))
         else:
             await conn.snapshot()
-        tasks = [asyncio.create_task(conn.writer()), asyncio.create_task(conn.reader()),
-                 asyncio.create_task(conn.expiry())]
+        tasks = [
+            asyncio.create_task(conn.writer()),
+            asyncio.create_task(conn.reader()),
+            asyncio.create_task(conn.expiry()),
+        ]
         done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for t in pending:
             t.cancel()

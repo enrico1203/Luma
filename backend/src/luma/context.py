@@ -74,7 +74,6 @@ class AppContext:
     connectors: ConnectorService
     routines: RoutineService
     wled: WledDriver | None = None
-    extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     async def build(cls, settings: Settings, *, routine_engine: RoutineEngine | None = None) -> AppContext:
@@ -90,39 +89,69 @@ class AppContext:
         bus = EventBus()
         commands = CommandService(sessions, state, bus)
         mqtt = MqttManager(
-            settings.mqtt_host, settings.mqtt_port, settings.mqtt_username, settings.mqtt_secret(),
-            settings.mqtt_client_id, dynsec=settings.mqtt_dynsec,
+            settings.mqtt_host,
+            settings.mqtt_port,
+            settings.mqtt_username,
+            settings.mqtt_secret(),
+            settings.mqtt_client_id,
+            dynsec=settings.mqtt_dynsec,
         )
         dynsec = DynSec(mqtt, settings.mqtt_dynsec)
         registry = DeviceRegistry(sessions, state)
         devices = DeviceService(registry, commands, settings.device_command_timeout_s)
         history = HistoryService(
-            sessions, flush_s=settings.history_flush_s, flush_max=settings.history_flush_max,
-            raw_days=settings.history_raw_days, m15_days=settings.history_15m_days,
+            sessions,
+            flush_s=settings.history_flush_s,
+            flush_max=settings.history_flush_max,
+            raw_days=settings.history_raw_days,
+            m15_days=settings.history_15m_days,
         )
         nodes = NodeService(sessions, settings, keys, mqtt, dynsec, registry, commands, state, bus, history)
         auth = AuthService(sessions, keys, settings, store)
-        tunnel = TunnelService(settings.tunnel_token_file, settings.cloudflared_metrics_url,
-                               int(settings.tunnel_token_file_mode, 8))
+        tunnel = TunnelService(settings.tunnel_token_file, settings.cloudflared_metrics_url)
         setup = SetupService(store, auth, tunnel, state)
         scheduler = AsyncIOScheduler(timezone=settings.timezone)
         hostd = HostdClient(settings.hostd_socket, settings.hostd_timeout_s)
         ctx = cls(
-            settings=settings, keys=keys, engine=engine, sessions=sessions, store=store, state=state, bus=bus,
-            ratelimit=RateLimiter(), audit=AuditLog(sessions), commands=commands, mqtt=mqtt, dynsec=dynsec,
-            registry=registry, devices=devices, history=history, nodes=nodes, auth=auth, setup=setup,
-            rooms=RoomService(sessions, state, registry), layouts=LayoutService(sessions, state),
-            scheduler=scheduler, lists=ListService(sessions, bus),
+            settings=settings,
+            keys=keys,
+            engine=engine,
+            sessions=sessions,
+            store=store,
+            state=state,
+            bus=bus,
+            ratelimit=RateLimiter(),
+            audit=AuditLog(sessions),
+            commands=commands,
+            mqtt=mqtt,
+            dynsec=dynsec,
+            registry=registry,
+            devices=devices,
+            history=history,
+            nodes=nodes,
+            auth=auth,
+            setup=setup,
+            rooms=RoomService(sessions, state, registry),
+            layouts=LayoutService(sessions, state),
+            scheduler=scheduler,
+            lists=ListService(sessions, bus),
             alarms=AlarmService(sessions, scheduler, state, bus, settings.timezone),
-            hostd=hostd, tunnel=tunnel, system=SystemService(hostd, tunnel, state, mqtt, settings.hostd_poll_s),
+            hostd=hostd,
+            tunnel=tunnel,
+            system=SystemService(hostd, tunnel, state, mqtt, settings.hostd_poll_s),
             connectors=ConnectorService(sessions, keys.box, state, bus, store),
             routines=RoutineService(sessions, state, routine_engine),
         )
         if settings.wled_enabled:
             effects = store.get(WLED_EFFECTS_SETTING) or settings.wled_effects
             ctx.wled = WledDriver(
-                mqtt, registry, commands, topic=settings.wled_topic, device_id=settings.wled_device_id,
-                device_name=settings.wled_device_name, effects=effects,
+                mqtt,
+                registry,
+                commands,
+                topic=settings.wled_topic,
+                device_id=settings.wled_device_id,
+                device_name=settings.wled_device_name,
+                effects=effects,
             )
         return ctx
 
@@ -137,8 +166,16 @@ class AppContext:
         await self.rooms.load()
         self.scheduler.start()
         await self.alarms.load()
-        self.scheduler.add_job(self._daily_maintenance, "cron", hour=3, minute=17, id="maintenance",
-                               replace_existing=True, misfire_grace_time=3600, coalesce=True)
+        self.scheduler.add_job(
+            self._daily_maintenance,
+            "cron",
+            hour=3,
+            minute=17,
+            id="maintenance",
+            replace_existing=True,
+            misfire_grace_time=3600,
+            coalesce=True,
+        )
         self.commands.start()
         self.registry.start()
         self.history.start()
@@ -166,8 +203,14 @@ class AppContext:
 
     async def stop(self) -> None:
         for step in (
-            self.routines.stop, self.connectors.stop, self.system.stop, self.mqtt.stop, self.nodes.stop,
-            self.history.stop, self.registry.stop, self.commands.stop,
+            self.routines.stop,
+            self.connectors.stop,
+            self.system.stop,
+            self.mqtt.stop,
+            self.nodes.stop,
+            self.history.stop,
+            self.registry.stop,
+            self.commands.stop,
         ):
             try:
                 await step()

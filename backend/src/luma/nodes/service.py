@@ -17,7 +17,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
-from pydantic import ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -135,8 +134,14 @@ class NodeService:
         async with self._sessions() as s:
             nodes = (await s.execute(select(Node))).scalars().all()
             revs = (
-                await s.execute(select(NodeConfigRevision).order_by(NodeConfigRevision.node_id, NodeConfigRevision.rev))
-            ).scalars().all()
+                (
+                    await s.execute(
+                        select(NodeConfigRevision).order_by(NodeConfigRevision.node_id, NodeConfigRevision.rev)
+                    )
+                )
+                .scalars()
+                .all()
+            )
             cutoff = utcnow() - timedelta(days=SEEN_KEEP_DAYS)
             seen = (
                 await s.execute(select(SeenSeq.node_id, SeenSeq.seq).where(SeenSeq.ts >= cutoff).order_by(SeenSeq.ts))
@@ -203,9 +208,11 @@ class NodeService:
                 row.applied_rev = node.applied_rev
                 row.gateway_stats = dict(node.gateway_stats or {})
             if seen:
-                stmt = pg_insert(SeenSeq).values(
-                    [{"node_id": n, "seq": q, "ts": t} for n, q, t in seen]
-                ).on_conflict_do_nothing()
+                stmt = (
+                    pg_insert(SeenSeq)
+                    .values([{"node_id": n, "seq": q, "ts": t} for n, q, t in seen])
+                    .on_conflict_do_nothing()
+                )
                 await s.execute(stmt)
             await s.commit()
 
@@ -286,13 +293,17 @@ class NodeService:
         self.get(node_id)
         async with self._sessions() as s:
             rows = (
-                await s.execute(
-                    select(NodeConfigRevision)
-                    .where(NodeConfigRevision.node_id == node_id)
-                    .order_by(NodeConfigRevision.rev.desc())
-                    .limit(limit)
+                (
+                    await s.execute(
+                        select(NodeConfigRevision)
+                        .where(NodeConfigRevision.node_id == node_id)
+                        .order_by(NodeConfigRevision.rev.desc())
+                        .limit(limit)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
         return [
             {
                 "rev": r.rev,
@@ -314,19 +325,31 @@ class NodeService:
     def _code_hash(self, claim_id: str, code: str) -> str:
         return self._keys.hash_token(f"enroll:{claim_id}:{code}")
 
-    async def enroll(self, code: str, hardware: str, version: str, mac_hint: str | None, source_ip: str) -> EnrollmentClaim:
+    async def enroll(
+        self, code: str, hardware: str, version: str, mac_hint: str | None, source_ip: str
+    ) -> EnrollmentClaim:
         if not (len(code) == 6 and code.isdigit()):
             raise LumaError("validation_error", "Il codice deve avere 6 cifre", details={"field": "code"})
         now = utcnow()
         async with self._sessions() as s:
             pending = (
-                await s.execute(
-                    select(EnrollmentClaim).where(EnrollmentClaim.status == "pending", EnrollmentClaim.expires_at > now)
+                (
+                    await s.execute(
+                        select(EnrollmentClaim).where(
+                            EnrollmentClaim.status == "pending", EnrollmentClaim.expires_at > now
+                        )
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             if len(pending) >= MAX_PENDING_CLAIMS:
-                raise LumaError("rate_limited", "Troppe richieste di abbinamento in attesa",
-                                details={"retry_after_s": 60}, headers={"Retry-After": "60"})
+                raise LumaError(
+                    "rate_limited",
+                    "Troppe richieste di abbinamento in attesa",
+                    details={"retry_after_s": 60},
+                    headers={"Retry-After": "60"},
+                )
             claim = EnrollmentClaim(
                 id=secrets.token_urlsafe(18),
                 code_hash="",
@@ -371,7 +394,9 @@ class NodeService:
                         .where(EnrollmentClaim.status == "pending", EnrollmentClaim.expires_at > utcnow())
                         .order_by(EnrollmentClaim.created_at)
                     )
-                ).scalars().all()
+                )
+                .scalars()
+                .all()
             )
 
     async def _publish_claims(self) -> None:
@@ -379,8 +404,14 @@ class NodeService:
         self._state.set(
             "system/enrollments",
             [
-                {"claim_id": c.id, "hardware": c.hardware, "version": c.version, "mac_hint": c.mac_hint,
-                 "created_at": iso(c.created_at), "expires_at": iso(c.expires_at)}
+                {
+                    "claim_id": c.id,
+                    "hardware": c.hardware,
+                    "version": c.version,
+                    "mac_hint": c.mac_hint,
+                    "created_at": iso(c.created_at),
+                    "expires_at": iso(c.expires_at),
+                }
                 for c in claims
             ],
         )
@@ -389,12 +420,17 @@ class NodeService:
         now = utcnow()
         async with self._sessions() as s:
             rows = (
-                await s.execute(
-                    select(EnrollmentClaim).where(
-                        EnrollmentClaim.expires_at <= now, EnrollmentClaim.status.in_(("pending", "approved", "rejected"))
+                (
+                    await s.execute(
+                        select(EnrollmentClaim).where(
+                            EnrollmentClaim.expires_at <= now,
+                            EnrollmentClaim.status.in_(("pending", "approved", "rejected")),
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             if not rows:
                 return
             for row in rows:
@@ -477,18 +513,27 @@ class NodeService:
                 "password": password,
             },
             "lora": (
-                {"network": self._lora_network(config_json), "addr": lora_addr,
-                 "key_b64": base64.b64encode(lora_key).decode()}
-                if lora_key else None
+                {
+                    "network": self._lora_network(config_json),
+                    "addr": lora_addr,
+                    "key_b64": base64.b64encode(lora_key).decode(),
+                }
+                if lora_key
+                else None
             ),
             "config": config_json,
         }
         async with self._sessions() as s:
             s.add(node)
-            s.add(NodeConfigRevision(
-                node_id=node_id, rev=1, config={k: v for k, v in config_json.items() if k != "rev"},
-                status="pending", created_by=principal.user_id if principal else None,
-            ))
+            s.add(
+                NodeConfigRevision(
+                    node_id=node_id,
+                    rev=1,
+                    config={k: v for k, v in config_json.items() if k != "rev"},
+                    status="pending",
+                    created_by=principal.user_id if principal else None,
+                )
+            )
             claim = await s.get(EnrollmentClaim, claim_id)
             assert claim is not None
             claim.status = "approved"
@@ -545,12 +590,17 @@ class NodeService:
             node = self.get(node_id)
             old = self._desired.get(node_id) or {}
             self._validate_uplink(body, node_id)
-            if is_gateway(old) and not body.modules.lora_gateway or (
-                is_gateway(old) and body.modules.lora_gateway and not body.modules.lora_gateway.enabled
+            if (
+                is_gateway(old)
+                and not body.modules.lora_gateway
+                or (is_gateway(old) and body.modules.lora_gateway and not body.modules.lora_gateway.enabled)
             ):
                 if self.peers_of(node_id):
-                    raise LumaError("node_config_invalid", "Il nodo fa da ponte per altri nodi: spostali prima",
-                                    details={"peers": self.peers_of(node_id)})
+                    raise LumaError(
+                        "node_config_invalid",
+                        "Il nodo fa da ponte per altri nodi: spostali prima",
+                        details={"peers": self.peers_of(node_id)},
+                    )
             rev = node.desired_rev + 1
             config_json = dump_config(NodeConfig(rev=rev, **body.model_dump(exclude_none=True)))
             if body.uplink.type == "lora" and node.lora_addr is None:
@@ -558,18 +608,27 @@ class NodeService:
                 node.lora_key_enc = self._keys.box.encrypt(secrets.token_bytes(16), aad=node_id.encode())
             async with self._sessions() as s:
                 prev = (
-                    await s.execute(
-                        select(NodeConfigRevision).where(
-                            NodeConfigRevision.node_id == node_id, NodeConfigRevision.status == "pending"
+                    (
+                        await s.execute(
+                            select(NodeConfigRevision).where(
+                                NodeConfigRevision.node_id == node_id, NodeConfigRevision.status == "pending"
+                            )
                         )
                     )
-                ).scalars().all()
+                    .scalars()
+                    .all()
+                )
                 for p in prev:
                     p.status = "superseded"
-                s.add(NodeConfigRevision(
-                    node_id=node_id, rev=rev, config={k: v for k, v in config_json.items() if k != "rev"},
-                    status="pending", created_by=principal.user_id if principal else None,
-                ))
+                s.add(
+                    NodeConfigRevision(
+                        node_id=node_id,
+                        rev=rev,
+                        config={k: v for k, v in config_json.items() if k != "rev"},
+                        status="pending",
+                        created_by=principal.user_id if principal else None,
+                    )
+                )
                 row = await s.get(Node, node_id)
                 assert row is not None
                 row.desired_rev = rev
@@ -630,7 +689,7 @@ class NodeService:
         try:
             if self._dynsec.enabled and self._mqtt.connected:
                 roles = await self._dynsec.client_roles(gw.mqtt_username)
-                current = {r[len("node-"):] for r in roles if r.startswith("node-") and r != f"node-{gateway_id}"}
+                current = {r[len("node-") :] for r in roles if r.startswith("node-") and r != f"node-{gateway_id}"}
                 await self._dynsec.set_peers(gw.mqtt_username, current, wanted)
             await self._mqtt.publish(f"luma/gateways/{gateway_id}/peers", self.peers_payload(gateway_id), retain=True)
         except LumaError as exc:
@@ -651,18 +710,17 @@ class NodeService:
         if camera_enabled(cfg):
             caps += ["motion", "camera"]
         existing = self._registry.find(node_id)
-        if existing is not None:
-            # capacità viste nella telemetria (nodi simulati senza configurazione)
-            for c in existing.capabilities:
-                if c not in caps and c in SENSOR_METRICS and not cfg:
-                    caps.append(c)
         if not caps:
             if existing is not None:
                 await self._registry.remove(node_id)
             return
         kind = "sensor" if any(c in SENSOR_METRICS for c in caps) else "camera"
         await self._registry.upsert(
-            node_id, name=node.name, kind=kind, source={"type": "node", "node_id": node_id}, capabilities=caps,
+            node_id,
+            name=node.name,
+            kind=kind,
+            source={"type": "node", "node_id": node_id},
+            capabilities=caps,
         )
         self._registry.set_online(node_id, node.online)
 
@@ -670,8 +728,11 @@ class NodeService:
         async with self._lock:
             node = self.get(node_id)
             if self.peers_of(node_id):
-                raise LumaError("conflict", "Il nodo fa da ponte per altri nodi: spostali prima",
-                                details={"peers": self.peers_of(node_id)})
+                raise LumaError(
+                    "conflict",
+                    "Il nodo fa da ponte per altri nodi: spostali prima",
+                    details={"peers": self.peers_of(node_id)},
+                )
             gw = self.uplink(node_id).get("gateway")
             try:
                 await self._dynsec.delete_node(node_id, node.mqtt_username)
@@ -740,7 +801,9 @@ class NodeService:
         self.get(node_id)
         uplink = self.uplink(node_id).get("type", "mqtt")
         args = self.validate_command(name, args or {}, uplink)
-        timeout = self._settings.node_lora_command_timeout_s if uplink == "lora" else self._settings.node_command_timeout_s
+        timeout = (
+            self._settings.node_lora_command_timeout_s if uplink == "lora" else self._settings.node_command_timeout_s
+        )
 
         async def dispatch(command_id: str, expires_at: datetime) -> str:
             await self._mqtt.publish(
@@ -751,8 +814,14 @@ class NodeService:
             return SENT
 
         return await self._commands.submit(
-            principal, target_type="node", target_id=node_id, name=name, value=args, timeout_s=timeout,
-            dispatch=dispatch, idempotency_key=idempotency_key,
+            principal,
+            target_type="node",
+            target_id=node_id,
+            name=name,
+            value=args,
+            timeout_s=timeout,
+            dispatch=dispatch,
+            idempotency_key=idempotency_key,
         )
 
     # --- messaggi dai nodi -------------------------------------------------
@@ -761,28 +830,9 @@ class NodeService:
         parts = topic.split("/")
         return parts[index] if len(parts) > index else None
 
-    async def _known(self, node_id: str | None) -> Node | None:
-        if not node_id:
-            return None
-        node = self._nodes.get(node_id)
-        if node is None and self._settings.accept_unknown_nodes:
-            node = await self._register_unknown(node_id)
-        return node
-
-    async def _register_unknown(self, node_id: str) -> Node:
-        """Solo sviluppo (LUMA_ACCEPT_UNKNOWN_NODES): i simulatori compaiono senza abbinamento."""
-        now = utcnow()
-        node = Node(
-            id=node_id[:16], name=node_id[:32], hardware="simulato", version="", mqtt_username=node_id[:16],
-            desired_rev=0, applied_rev=None, online=False, last_state={}, gateway_stats={}, created_at=now,
-        )
-        async with self._sessions() as s:
-            s.add(node)
-            await s.commit()
-        self._nodes[node.id] = node
-        log.info("node_auto_registered", node_id=node.id)
-        self._publish(node.id)
-        return node
+    def _known(self, topic: str) -> Node | None:
+        """Il nodo abbinato a cui si riferisce il topic. I messaggi degli altri si scartano."""
+        return self._nodes.get(self._node_from_topic(topic) or "")
 
     def _mark_seen(self, node: Node, ts: datetime | None = None) -> None:
         node.last_seen = utcnow()
@@ -810,7 +860,7 @@ class NodeService:
         return True
 
     async def _on_state(self, msg: Incoming) -> None:
-        node = await self._known(self._node_from_topic(msg.topic))
+        node = self._known(msg.topic)
         if node is None or not msg.payload:
             return
         try:
@@ -839,7 +889,7 @@ class NodeService:
         self._publish(node.id)
 
     async def _on_telemetry(self, msg: Incoming) -> None:
-        node = await self._known(self._node_from_topic(msg.topic))
+        node = self._known(msg.topic)
         if node is None:
             return
         try:
@@ -854,8 +904,7 @@ class NodeService:
         self._mark_seen(node)
         if isinstance(data.get("via"), dict):
             node.last_state = {**(node.last_state or {}), "via": data["via"]}
-        values = {k: v for k, v in data["values"].items()
-                  if isinstance(v, (int, float)) and not isinstance(v, bool)}
+        values = {k: v for k, v in data["values"].items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
         for metric, value in values.items():
             self._history.record(node.id, metric, ts, value)
         await self._apply_values(node, values, ts)
@@ -863,24 +912,8 @@ class NodeService:
         self._publish(node.id)
 
     async def _apply_values(self, node: Node, values: dict[str, Any], ts: float) -> None:
-        rec = self._registry.find(node.id)
-        sensor_values = {k: v for k, v in values.items() if k in SENSOR_METRICS}
-        if rec is None and sensor_values and self._settings.accept_unknown_nodes and not self._desired.get(node.id):
-            await self._registry.upsert(
-                node.id, name=node.name, kind="sensor", source={"type": "node", "node_id": node.id},
-                capabilities=sorted(sensor_values),
-            )
-            self._registry.set_online(node.id, True)
-            rec = self._registry.find(node.id)
-        if rec is None:
+        if self._registry.find(node.id) is None:
             return
-        if self._settings.accept_unknown_nodes and not self._desired.get(node.id):
-            missing = [k for k in sensor_values if k not in rec.capabilities]
-            if missing:
-                await self._registry.upsert(
-                    node.id, name=rec.name, kind=rec.kind, source=rec.source,
-                    capabilities=[*rec.capabilities, *missing],
-                )
         fresh = {}
         for key, value in values.items():
             last = self._metric_ts.get((node.id, key), 0.0)
@@ -892,7 +925,7 @@ class NodeService:
         self._registry.set_online(node.id, True)
 
     async def _on_event(self, msg: Incoming) -> None:
-        node = await self._known(self._node_from_topic(msg.topic))
+        node = self._known(msg.topic)
         if node is None:
             return
         try:
@@ -944,18 +977,29 @@ class NodeService:
         async with self._sessions() as s:
             if ok:
                 row = (
-                    await s.execute(select(NodeConfigRevision).where(
-                        NodeConfigRevision.node_id == node.id, NodeConfigRevision.rev == rev))
+                    await s.execute(
+                        select(NodeConfigRevision).where(
+                            NodeConfigRevision.node_id == node.id, NodeConfigRevision.rev == rev
+                        )
+                    )
                 ).scalar_one_or_none()
                 if row is not None and row.status != "applied":
                     row.status = "applied"
                     row.applied_at = now
                     row.error = None
                 older = (
-                    await s.execute(select(NodeConfigRevision).where(
-                        NodeConfigRevision.node_id == node.id, NodeConfigRevision.rev < rev,
-                        NodeConfigRevision.status == "pending"))
-                ).scalars().all()
+                    (
+                        await s.execute(
+                            select(NodeConfigRevision).where(
+                                NodeConfigRevision.node_id == node.id,
+                                NodeConfigRevision.rev < rev,
+                                NodeConfigRevision.status == "pending",
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
                 for o in older:
                     o.status = "superseded"
                 if rev == node.desired_rev:
@@ -965,8 +1009,11 @@ class NodeService:
                 error = str(data.get("error") or "errore sconosciuto")[:500]
                 if isinstance(failed, int):
                     row = (
-                        await s.execute(select(NodeConfigRevision).where(
-                            NodeConfigRevision.node_id == node.id, NodeConfigRevision.rev == failed))
+                        await s.execute(
+                            select(NodeConfigRevision).where(
+                                NodeConfigRevision.node_id == node.id, NodeConfigRevision.rev == failed
+                            )
+                        )
                     ).scalar_one_or_none()
                     if row is not None:
                         row.status = "failed"
@@ -1012,8 +1059,9 @@ class NodeService:
             return
         if not isinstance(data, dict):
             return
-        node.gateway_stats = {k: data[k] for k in ("ts", "airtime_s_last_hour", "rx", "tx", "crc_errors", "replays")
-                              if k in data}
+        node.gateway_stats = {
+            k: data[k] for k in ("ts", "airtime_s_last_hour", "rx", "tx", "crc_errors", "replays") if k in data
+        }
         self._mark_seen(node)
         self._publish(node.id)
 

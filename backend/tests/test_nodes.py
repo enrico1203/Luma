@@ -3,28 +3,34 @@
 import json
 import time
 
-from fastapi.testclient import TestClient
-
 from conftest import ctx_of, run, setup_admin
+from fastapi.testclient import TestClient
 from luma.mqtt import Incoming
 
 GATEWAY_CFG = {
     "name": "Ingresso",
     "uplink": {"type": "mqtt"},
-    "modules": {"lora_gateway": {"enabled": True}, "eink": {"enabled": True, "page": "normal"},
-                "camera": {"enabled": True}},
+    "modules": {
+        "lora_gateway": {"enabled": True},
+        "eink": {"enabled": True, "page": "normal"},
+        "camera": {"enabled": True},
+    },
 }
 GARDEN_CFG = {
     "name": "Giardino",
     "uplink": {"type": "lora", "gateway": "n1"},
-    "modules": {"env_hat": {"enabled": True, "sensors": ["temperature", "humidity"], "interval_s": 60},
-                "eink": {"enabled": True}},
+    "modules": {
+        "env_hat": {"enabled": True, "sensors": ["temperature", "humidity"], "interval_s": 60},
+        "eink": {"enabled": True},
+    },
 }
 
 
 def enroll(client: TestClient, code: str = "123456") -> str:
-    r = client.post("/api/v1/nodes/enroll", json={"code": code, "hardware": "Raspberry Pi Zero 2 W", "version": "0.1.0",
-                                                  "mac_hint": "aa:bb"})
+    r = client.post(
+        "/api/v1/nodes/enroll",
+        json={"code": code, "hardware": "Raspberry Pi Zero 2 W", "version": "0.1.0", "mac_hint": "aa:bb"},
+    )
     assert r.status_code == 201, r.text
     assert r.json()["poll_after_s"] > 0
     return r.json()["claim_id"]
@@ -95,8 +101,10 @@ def test_lora_uplink_needs_a_gateway(client: TestClient) -> None:
 
 
 def test_enroll_is_rate_limited(client: TestClient) -> None:
-    codes = [client.post("/api/v1/nodes/enroll", json={"code": "111111", "hardware": "x", "version": "1"}).status_code
-             for _ in range(11)]
+    codes = [
+        client.post("/api/v1/nodes/enroll", json={"code": "111111", "hardware": "x", "version": "1"}).status_code
+        for _ in range(11)
+    ]
     assert codes[:10] == [201] * 10 and codes[10] == 429
     assert client.get("/api/v1/nodes/enroll/sconosciuto").status_code == 404
 
@@ -133,8 +141,12 @@ def test_telemetry_dedup_and_state(client: TestClient) -> None:
     approve(client, admin, enroll(client), GATEWAY_CFG)
     approve(client, admin, enroll(client, "222222"), GARDEN_CFG, "222222")
     now = time.time()
-    msg = {"ts": now, "seq": 41, "values": {"temperature": 7.5, "humidity": 80.2},
-           "via": {"gateway": "n1", "rssi": -92, "snr": 6.5}}
+    msg = {
+        "ts": now,
+        "seq": 41,
+        "values": {"temperature": 7.5, "humidity": 80.2},
+        "via": {"gateway": "n1", "rssi": -92, "snr": 6.5},
+    }
     feed(client, "luma/nodes/n2/telemetry", msg)
     feed(client, "luma/nodes/n2/telemetry", msg)  # ritrasmissione del ponte
     feed(client, "luma/nodes/n2/telemetry", {**msg, "seq": 40, "ts": now - 60, "values": {"temperature": 7.1}})
@@ -145,8 +157,9 @@ def test_telemetry_dedup_and_state(client: TestClient) -> None:
     assert dev["online"] is True
     node = client.get("/api/v1/nodes/n2", headers=admin).json()
     assert node["online"] is True and node["via"]["gateway"] == "n1"
-    hist = client.get("/api/v1/history", headers=admin,
-                      params={"device_id": "n2", "metric": "temperature", "resolution": "raw"}).json()
+    hist = client.get(
+        "/api/v1/history", headers=admin, params={"device_id": "n2", "metric": "temperature", "resolution": "raw"}
+    ).json()
     assert [p["value"] for p in hist["points"]] == [7.1, 7.5]
     # dopo un riavvio la deduplica continua dal database
     run(client, ctx.nodes.flush)
@@ -159,9 +172,20 @@ def test_telemetry_dedup_and_state(client: TestClient) -> None:
 def test_state_lwt_and_events(client: TestClient) -> None:
     admin = setup_admin(client)
     approve(client, admin, enroll(client), GATEWAY_CFG)
-    feed(client, "luma/nodes/n1/state", {"online": True, "ts": time.time(), "version": "0.2.0", "rev": 1,
-                                         "uplink": "mqtt", "ip": "192.0.2.10", "uptime_s": 12,
-                                         "modules": {"eink": "ok", "camera": "ok"}})
+    feed(
+        client,
+        "luma/nodes/n1/state",
+        {
+            "online": True,
+            "ts": time.time(),
+            "version": "0.2.0",
+            "rev": 1,
+            "uplink": "mqtt",
+            "ip": "192.0.2.10",
+            "uptime_s": 12,
+            "modules": {"eink": "ok", "camera": "ok"},
+        },
+    )
     node = client.get("/api/v1/nodes/n1", headers=admin).json()
     assert node["online"] and node["version"] == "0.2.0" and node["ip"] == "192.0.2.10"
     assert node["modules"]["camera"] == "ok"
@@ -170,18 +194,18 @@ def test_state_lwt_and_events(client: TestClient) -> None:
     feed(client, "luma/nodes/n1/state", {"online": False})
     assert client.get("/api/v1/nodes/n1", headers=admin).json()["online"] is False
     assert client.get("/api/v1/devices/n1", headers=admin).json()["online"] is False
-    feed(client, "luma/gateways/n1/stats", {"ts": time.time(), "airtime_s_last_hour": 4.2, "rx": 10, "tx": 3,
-                                            "crc_errors": 0, "replays": 1})
+    feed(
+        client,
+        "luma/gateways/n1/stats",
+        {"ts": time.time(), "airtime_s_last_hour": 4.2, "rx": 10, "tx": 3, "crc_errors": 0, "replays": 1},
+    )
     assert client.get("/api/v1/nodes/n1", headers=admin).json()["gateway_stats"]["airtime_s_last_hour"] == 4.2
 
 
-def test_unknown_node_ignored_unless_dev(client: TestClient) -> None:
+def test_unknown_node_ignored(client: TestClient) -> None:
     admin = setup_admin(client)
     feed(client, "luma/nodes/n7/telemetry", {"ts": time.time(), "seq": 1, "values": {"temperature": 20}})
     assert client.get("/api/v1/nodes", headers=admin).json()["items"] == []
-    ctx_of(client).settings.accept_unknown_nodes = True
-    feed(client, "luma/nodes/n7/telemetry", {"ts": time.time(), "seq": 1, "values": {"temperature": 20}})
-    assert client.get("/api/v1/devices/n7", headers=admin).json()["state"]["temperature"] == 20
 
 
 def test_node_command_validation(client: TestClient) -> None:

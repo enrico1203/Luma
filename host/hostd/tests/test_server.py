@@ -5,7 +5,6 @@ import threading
 import time
 
 import pytest
-
 from luma_hostd import protocol
 from luma_hostd.server import Client, HostdServer
 
@@ -20,10 +19,20 @@ class Slow:
 @pytest.fixture
 def server(tmp_path):
     path = str(tmp_path / "s" / "hostd.sock")
-    srv = HostdServer(path, protocol.FuncDispatcher(type("T", (), {
-        "cmd_host_info": lambda self: {"ok": 1},
-        "cmd_update_check": lambda self: (time.sleep(0.3), {"slow": 1})[1],
-    })()), mode=0o660)
+    srv = HostdServer(
+        path,
+        protocol.FuncDispatcher(
+            type(
+                "T",
+                (),
+                {
+                    "cmd_host_info": lambda self: {"ok": 1},
+                    "cmd_update_check": lambda self: (time.sleep(0.3), {"slow": 1})[1],
+                },
+            )()
+        ),
+        mode=0o660,
+    )
     t = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
     t.start()
     yield srv

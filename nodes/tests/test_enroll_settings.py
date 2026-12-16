@@ -3,9 +3,8 @@ import json
 
 import pytest
 from conftest import run
-
 from luma_node.enroll import EnrollClient, EnrollRejected, HttpError, discover_hub
-from luma_node.identity import Identity, load_identity, save_identity, identity_from_preset
+from luma_node.identity import Identity, identity_from_preset, load_identity, save_identity
 from luma_node.settings import Settings
 from luma_node.storage import DataDir
 from luma_proto.enroll import LoraCredentials, MqttCredentials
@@ -56,14 +55,16 @@ def test_enroll_happy_path():
 
 
 def test_enroll_expired_claim_new_code_and_errors():
-    hub = FakeHub([
-        OSError("rete assente"),
-        (201, {"claim_id": "a1", "poll_after_s": 1}),
-        HttpError(500),
-        HttpError(404),
-        (201, {"claim_id": "a2", "poll_after_s": 1}),
-        (200, APPROVED),
-    ])
+    hub = FakeHub(
+        [
+            OSError("rete assente"),
+            (201, {"claim_id": "a1", "poll_after_s": 1}),
+            HttpError(500),
+            HttpError(404),
+            (201, {"claim_id": "a2", "poll_after_s": 1}),
+            (200, APPROVED),
+        ]
+    )
     shown = []
 
     async def show(code):
@@ -106,10 +107,16 @@ def test_identity_file_is_private(tmp_path):
 
 
 def test_preset_identity():
-    ident, cfg = identity_from_preset({
-        "node_id": "n2", "mqtt_host": "", "lora_addr": "2", "lora_network": "1",
-        "lora_key_b64": "AAECAwQFBgcICQoLDA0ODw==", "config_json": json.dumps({"rev": 1}),
-    })
+    ident, cfg = identity_from_preset(
+        {
+            "node_id": "n2",
+            "mqtt_host": "",
+            "lora_addr": "2",
+            "lora_network": "1",
+            "lora_key_b64": "AAECAwQFBgcICQoLDA0ODw==",
+            "config_json": json.dumps({"rev": 1}),
+        }
+    )
     assert ident.mqtt is None and ident.lora.addr == 2 and cfg == {"rev": 1}
 
 
@@ -119,15 +126,30 @@ def test_settings_file_and_env(tmp_path):
         '[node]\ndata_dir = "/tmp/x"\ndrivers = "sim"\nhub_url = "http://hub"\n'
         '[radio]\nserial = "/dev/ttyAMA0"\nm0_pin = 5\n'
         '[eink]\ndriver = "none"\nwidth = 296\nheight = 128\n'
-        '[sim]\nerror_rate = 0.1\nseed = 4\n'
-        '[timing]\nack_timeout_s = 3\n'
+        "[sim]\nerror_rate = 0.1\nseed = 4\n"
+        "[timing]\nack_timeout_s = 3\n"
     )
     s = Settings.load(str(f), env={})
-    assert (s.data_dir, s.drivers, s.hub_url, s.serial, s.m0_pin, s.m1_pin) == ("/tmp/x", "sim", "http://hub", "/dev/ttyAMA0", 5, 27)
+    assert (s.data_dir, s.drivers, s.hub_url, s.serial, s.m0_pin, s.m1_pin) == (
+        "/tmp/x",
+        "sim",
+        "http://hub",
+        "/dev/ttyAMA0",
+        5,
+        27,
+    )
     assert (s.eink, s.eink_width, s.eink_height, s.sim_error_rate, s.sim_seed) == ("none", 296, 128, 0.1, 4)
     assert s.timing.ack_timeout_s == 3.0
-    s = Settings.load(str(f), env={"LUMA_DATA_DIR": "/data", "LUMA_EINK_SIZE": "212x104", "LUMA_INTERVAL_SCALE": "0.5",
-                                   "LUMA_NODE_ID": "n9", "LUMA_MQTT_HOST": "mqtt"})
+    s = Settings.load(
+        str(f),
+        env={
+            "LUMA_DATA_DIR": "/data",
+            "LUMA_EINK_SIZE": "212x104",
+            "LUMA_INTERVAL_SCALE": "0.5",
+            "LUMA_NODE_ID": "n9",
+            "LUMA_MQTT_HOST": "mqtt",
+        },
+    )
     assert s.data_dir == "/data" and (s.eink_width, s.eink_height) == (212, 104) and s.interval_scale == 0.5
     assert s.preset_identity["node_id"] == "n9"
     s = Settings.load(str(tmp_path / "manca.toml"), env={})

@@ -47,7 +47,11 @@ def issue_access(key: bytes, *, user_id: str, session_id: str, role: str, kind: 
 def decode_access(key: bytes, token: str) -> AccessClaims:
     try:
         data = jwt.decode(
-            token, key, algorithms=["HS256"], audience=AUDIENCE, issuer=ISSUER,
+            token,
+            key,
+            algorithms=["HS256"],
+            audience=AUDIENCE,
+            issuer=ISSUER,
             options={"require": ["exp", "sub", "sid"]},
         )
     except jwt.ExpiredSignatureError as exc:
@@ -67,7 +71,7 @@ def new_refresh_token(session_id: str) -> str:
 def parse_refresh_token(token: str) -> str:
     if not token.startswith(REFRESH_PREFIX) or "." not in token:
         raise LumaError("token_invalid")
-    sid = token[len(REFRESH_PREFIX):].split(".", 1)[0]
+    sid = token[len(REFRESH_PREFIX) :].split(".", 1)[0]
     if not sid:
         raise LumaError("token_invalid")
     return sid

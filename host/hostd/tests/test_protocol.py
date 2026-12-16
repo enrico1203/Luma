@@ -1,7 +1,6 @@
 import json
 
 import pytest
-
 from luma_hostd import errors, protocol
 from luma_hostd.errors import HostdError
 
@@ -106,7 +105,10 @@ def test_wifi_connect_validation(args, ok):
         assert e.value.code == "invalid_args"
 
 
-@pytest.mark.parametrize("value,ok", [(0, True), (100, True), (55, True), (101, False), (-1, False), (True, False), (50.0, False), ("50", False)])
+@pytest.mark.parametrize(
+    "value,ok",
+    [(0, True), (100, True), (55, True), (101, False), (-1, False), (True, False), (50.0, False), ("50", False)],
+)
 def test_brightness_validation(value, ok):
     if ok:
         assert protocol.validate_args("display_brightness", {"percent": value}) == {"percent": value}
@@ -135,9 +137,19 @@ def test_service_names_rejected(name):
 
 def test_command_list_is_closed():
     assert set(protocol.COMMANDS) == {
-        "network_status", "wifi_scan", "wifi_connect", "wifi_forget", "display_brightness",
-        "display_power", "kiosk_restart", "service_restart", "host_info", "update_check",
-        "update_apply", "reboot", "shutdown",
+        "network_status",
+        "wifi_scan",
+        "wifi_connect",
+        "wifi_forget",
+        "display_brightness",
+        "display_power",
+        "kiosk_restart",
+        "service_restart",
+        "host_info",
+        "update_check",
+        "update_apply",
+        "reboot",
+        "shutdown",
     }
 
 

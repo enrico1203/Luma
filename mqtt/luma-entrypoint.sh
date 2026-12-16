@@ -11,7 +11,7 @@
 # Il broker vero parte solo alla fine, con exec, come utente mosquitto.
 set -eu
 
-DYNSEC_FILE="${LUMA_DYNSEC_FILE:-/mosquitto/data/dynamic-security.json}"
+DYNSEC_FILE=/mosquitto/data/dynamic-security.json
 ADMIN_USER="${LUMA_MQTT_BACKEND_USERNAME:-backend}"
 ADMIN_PASSWORD_FILE="${LUMA_MQTT_BACKEND_PASSWORD_FILE:-/run/secrets/mqtt_backend_password}"
 SEED_FILE="${LUMA_MQTT_SEED_FILE:-}"
@@ -101,31 +101,6 @@ ensure_wled_role() {
         "unsubscribePattern luma/led/# allow"
 }
 
-ensure_node_role() {
-    id="$1"
-    base="luma/nodes/$id"
-    role_acls "node-$id" \
-        "publishClientSend $base/config/set deny 10" \
-        "publishClientSend $base/cmd deny 10" \
-        "publishClientSend $base/# allow" \
-        "subscribeLiteral $base/config/set allow" \
-        "subscribeLiteral $base/cmd allow" \
-        "publishClientReceive $base/config/set allow" \
-        "publishClientReceive $base/cmd allow" \
-        "unsubscribePattern $base/# allow"
-}
-
-ensure_gateway_role() {
-    id="$1"
-    base="luma/gateways/$id"
-    role_acls "gateway-$id" \
-        "publishClientSend $base/peers deny 10" \
-        "publishClientSend $base/# allow" \
-        "subscribeLiteral $base/peers allow" \
-        "publishClientReceive $base/peers allow" \
-        "unsubscribePattern $base/# allow"
-}
-
 boot_pid=""
 start_boot_broker() {
     conf="/tmp/luma-mqtt-boot.conf"
@@ -158,7 +133,7 @@ stop_boot_broker() {
 trap stop_boot_broker EXIT
 
 seed_clients() {
-    # Formato di ogni riga: <utente> <ruolo>...   ruoli: wled, node:<id>, gateway:<id>
+    # Formato di ogni riga: <utente> <ruolo>...   ruolo disponibile: wled
     # Righe vuote e commenti (#) ignorati.
     grep -v '^[[:space:]]*\(#\|$\)' "$SEED_FILE" | while read -r user roles; do
         pw="$(read_secret "$CLIENT_SECRETS_DIR/$user")" || {
@@ -173,8 +148,6 @@ seed_clients() {
         for spec in $roles; do
             case "$spec" in
                 wled) ensure_wled_role; role=wled ;;
-                node:*) ensure_node_role "${spec#node:}"; role="node-${spec#node:}" ;;
-                gateway:*) ensure_gateway_role "${spec#gateway:}"; role="gateway-${spec#gateway:}" ;;
                 *) log "ruolo sconosciuto per $user: $spec"; continue ;;
             esac
             add_client_role "$user" "$role" >/dev/null

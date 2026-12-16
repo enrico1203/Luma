@@ -1,14 +1,39 @@
 import pytest
-
-from luma_proto.payloads import (
-    Ack, AckStatus, Command, CommandCode, Event, EventType, PayloadError, Presence, Reading, RxWindow,
-    Telemetry, decode_ack, decode_command, decode_event, decode_presence, decode_telemetry, encode_ack,
-    encode_command, encode_event, encode_presence, encode_telemetry, max_readings_per_packet,
-)
 from luma_proto.packet import MAX_PAYLOAD
+from luma_proto.payloads import (
+    Ack,
+    AckStatus,
+    Command,
+    CommandCode,
+    Event,
+    EventType,
+    PayloadError,
+    Presence,
+    Reading,
+    RxWindow,
+    Telemetry,
+    decode_ack,
+    decode_command,
+    decode_event,
+    decode_presence,
+    decode_telemetry,
+    encode_ack,
+    encode_command,
+    encode_event,
+    encode_presence,
+    encode_telemetry,
+    max_readings_per_packet,
+)
 
-FULL = {"temperature": -3.25, "humidity": 87.5, "pressure": 1001.3, "illuminance": 54321, "uv_index": 0.4,
-        "voc_index": 250, "battery_mv": 3912}
+FULL = {
+    "temperature": -3.25,
+    "humidity": 87.5,
+    "pressure": 1001.3,
+    "illuminance": 54321,
+    "uv_index": 0.4,
+    "voc_index": 250,
+    "battery_mv": 3912,
+}
 
 
 def test_telemetry_single():
@@ -100,8 +125,16 @@ def test_command_round_trip():
 
 
 def test_presence_round_trip():
-    p = Presence(seq=5, rev=12, version="0.1.3", uptime_s=86400, last_error="sensore umidità assente da 3 ore e più",
-                 ack_request=True, radio_probe=True, modules={"env_hat": "ok", "eink": "error", "camera": "off", "lora_gateway": "off"})
+    p = Presence(
+        seq=5,
+        rev=12,
+        version="0.1.3",
+        uptime_s=86400,
+        last_error="sensore umidità assente da 3 ore e più",
+        ack_request=True,
+        radio_probe=True,
+        modules={"env_hat": "ok", "eink": "error", "camera": "off", "lora_gateway": "off"},
+    )
     out = decode_presence(encode_presence(p))
     assert out.seq == 5 and out.rev == 12 and out.version == "0.1.3" and out.uptime_s == 86400
     assert out.ack_request and out.radio_probe
