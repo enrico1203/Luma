@@ -1,0 +1,632 @@
+# LUMA: piano di sviluppo
+
+Stato: bozza 1, 16 dicembre 2026. Repository: `enrico1203/Luma` (pubblica, oggi contiene solo README, LICENSE e .gitignore).
+
+Questo documento copre backend, frontend e codice dei nodi. L'app iPhone in Swift vive in una repository separata e qui compare solo come client dell'API.
+
+Come leggerlo:
+
+- **R-xx** è un requisito, **D-xx** una decisione, **H-xx** un punto che si chiude solo con l'hardware in mano.
+- Dove un'informazione non è ancora provata sul dispositivo c'è scritto. Nessun punto H va dato per risolto prima della prova descritta nella sezione 13.
+
+## 1. Sintesi
+
+1. Il Pi 5 fa da hub: backend Python in container Alpine, interfaccia web servita in locale, Chromium a schermo intero sul display da 7".
+2. L'hub non ha LoRa. Il nodo 1 ha WiFi e LoRa e fa da ponte: riceve i pacchetti del nodo 2 e li manda all'hub via MQTT.
+3. Il nodo 2 sta fuori e ha solo LoRa. Si configura comunque dall'hub: la nuova configurazione scende via radio attraverso il nodo 1.
+4. Tutti i client usano la stessa API: display, console web e iPhone. La console web copre ogni funzione e ogni configurazione.
+5. Dall'esterno si entra solo tramite `cloudflared`. Il display parla con il backend in locale, quindi continua a funzionare senza internet.
+6. Senza hardware si può sviluppare quasi tutto: nodi, radio, camera, striscia LED e rete dell'hub hanno un simulatore.
+
+## 2. Requisiti
+
+Fonti: **C** chat del 16/12, **F** pagina Infrastruttura e note di Figma, **M** mail al professore, **S** schermate in Figma.
+
+### Hub
+
+| ID | Requisito | Fonte | Fase |
+|---|---|---|---|
+| R-01 | Raspberry Pi 5 con display touch da 7", 1024×600, orizzontale | F | 3, 9 |
+| R-02 | Backend in Python su immagine Alpine (`python:3.15-alpine`, riserva 3.14) | C | 0 |
+| R-03 | L'interfaccia parte sul display tramite X server, in Chromium a schermo intero | C | 9 |
+| R-04 | Fluidità in stile Apple Home: trascinamenti, molle, transizioni continue | C, F | 3, 9 |
+| R-05 | Hub collegato via Ethernet o WiFi. Senza rete, il display mostra la schermata per configurare il WiFi | C | 4 |
+| R-06 | Webcam con microfono | F | 8 |
+| R-07 | Stand stampato in 3D e alimentazione di riserva | F, M | 9 |
+| R-08 | Tema chiaro ("non colori troppo scuri"), con variante scura per la sera | F, S | 3 |
+
+### Piattaforma
+
+| ID | Requisito | Fonte | Fase |
+|---|---|---|---|
+| R-10 | Frontend separato dal backend, con API pubblica riusabile dall'app iPhone | C | 1 |
+| R-11 | Accesso esterno solo tramite `cloudflared`, nessuna porta aperta | C, F | 5 |
+| R-12 | Console web da cui si controlla e si configura tutto: nodi, connettori, Telegram, utenti, rete, routine, aggiornamenti | C | 4 |
+| R-13 | Più account con permessi diversi | F, M | 1 |
+| R-14 | App iPhone in Swift, in una repository separata | C | dopo |
+| R-15 | Nella repository Luma: backend, frontend, codice dei nodi | C | 0 |
+
+### Nodi e dispositivi
+
+| ID | Requisito | Fonte | Fase |
+|---|---|---|---|
+| R-20 | Nodo 1: Pi Zero 2 W con WiFi, LoRa, e-ink e telecamera. Manda i dati all'hub | C, F | 2, 7 |
+| R-21 | Nodo 2: Pi Zero 2 W all'esterno, solo LoRa, con e-ink ed Environment Sensor HAT | C, F | 2 |
+| R-22 | Configurazione semplice e dinamica dei nodi: si aggiungono dall'hub e si scelgono i sensori attivi | C, F, M | 2, 4 |
+| R-23 | E-ink sui due nodi, con modalità debug che mostra almeno l'indirizzo IP | C | 2 |
+| R-24 | Rilevamento del movimento e registrazione automatica sull'hub o su un server esterno | F, M | 7 |
+| R-25 | ESP32 con striscia LED via WiFi: accensione, colore, animazioni RGB, modalità suono con microfono sull'ESP32 | F | 6 |
+
+### Routine e servizi
+
+| ID | Requisito | Fonte | Fase |
+|---|---|---|---|
+| R-30 | Routine "SE sensore ALLORA azione" | F, S | 6 |
+| R-31 | Routine da obiettivo: scelgo cosa voglio ottenere e LUMA propone cosa collegare | F | 6 |
+| R-40 | Meteo, indice UV e pollini | F | 6 |
+| R-41 | Notizie del giorno | F | 6 |
+| R-42 | Tracking dei pacchi | F | 6 |
+| R-43 | To-do e lista della spesa | F | 6 |
+| R-44 | Sveglie e promemoria | F | 6 |
+| R-45 | Raccolta differenziata del proprio comune | F | 6 |
+| R-46 | Bot Telegram facoltativo, configurabile da app o web e usabile nelle routine | F | 6 |
+| R-47 | Google Calendar | F | 6 |
+| R-48 | Spotify, con l'hub come dispositivo di riproduzione | F, S | 8 |
+
+### Cose che i requisiti non coprono ancora
+
+- **Temperatura in casa.** L'unico Environment HAT è sul nodo 2, all'esterno. Per mostrare l'interno serve un altro sensore, per esempio sul nodo 1.
+- **Sensore di movimento.** Non c'è un PIR. Il piano ricava il movimento dalle immagini della telecamera del nodo 1.
+- **CO₂ e rumore.** L'Environment HAT misura i VOC, non la CO₂ né il rumore. La mail al professore li cita come esempi.
+- **Uscita audio.** Sveglie e Spotify hanno bisogno di un altoparlante e il Pi 5 non ha il jack da 3,5 mm (H-05).
+- **Alimentazione del nodo 2.** Il Pi Zero 2 W non ha uno sleep profondo da microcontrollore: con una batteria va fatto un calcolo serio (H-09).
+
+### Da correggere in Figma
+
+- Lo schema di rete è giusto: il nodo esterno parla con l'altro nodo.
+- La landing invece attribuisce la radio LoRa all'hub e dice che il nodo comunica con l'hub via LoRa. Va riscritta: il LoRa arriva al nodo 1.
+
+## 3. Architettura
+
+```mermaid
+flowchart LR
+  subgraph fuori[Esterno]
+    N2[Nodo 2<br/>solo LoRa<br/>Environment HAT, e-ink]
+  end
+  subgraph lan[Rete di casa]
+    N1[Nodo 1<br/>WiFi e LoRa<br/>telecamera, e-ink]
+    ESP[ESP32<br/>striscia LED]
+    subgraph hub[Raspberry Pi 5]
+      K[Chromium sul display]
+      W[Caddy<br/>frontend e proxy]
+      B[Backend Python]
+      M[Mosquitto]
+      H[luma-hostd]
+      CF[cloudflared]
+    end
+  end
+  NET((Cloudflare))
+  IP[iPhone e browser]
+
+  N2 <-->|LoRa 868 MHz| N1
+  N1 <-->|MQTT| M
+  N1 -->|video| B
+  ESP <-->|MQTT| M
+  M <--> B
+  K --> W
+  W --> B
+  B --> H
+  CF --> W
+  CF --> NET
+  NET --- IP
+```
+
+### Componenti sull'hub
+
+| Componente | Dove gira | Compito |
+|---|---|---|
+| `backend` | container `python:3.15-alpine` | API, WebSocket, routine, connettori, storico |
+| `web` | container Caddy su Alpine | serve i due frontend e inoltra `/api` al backend |
+| `mqtt` | container Mosquitto | messaggi con nodi ed ESP32, solo in rete locale |
+| `cloudflared` | container ufficiale | unica via d'accesso dall'esterno |
+| `media` | container go2rtc | video della telecamera verso display, web e iPhone |
+| `kiosk` | da decidere (H-01) | X server e Chromium |
+| `luma-hostd` | servizio systemd sull'host | le poche operazioni che richiedono l'host: WiFi, luminosità, riavvii, aggiornamenti |
+
+Sistema dell'host: Raspberry Pi OS Lite a 64 bit basato su Debian Trixie, con Docker e NetworkManager.
+
+### Perché `luma-hostd`
+
+Il backend è raggiungibile da internet, quindi non deve avere container privilegiati né accesso al socket di Docker. `luma-hostd` ascolta su un socket Unix montato nel solo container `backend` e accetta un elenco chiuso di comandi. Se qualcuno compromette il backend non ottiene una shell sull'hub.
+
+Comandi previsti: stato rete, scansione WiFi, connessione, rimozione rete, luminosità e spegnimento display, riavvio kiosk, riavvio di un servizio dell'elenco, temperatura e disco, aggiornamento, riavvio e spegnimento del Pi.
+
+### Regole di funzionamento
+
+- Il display carica tutto da `localhost`. Internet assente significa connettori fermi, non interfaccia ferma.
+- Il backend è l'unico a scrivere lo stato. Display, console e iPhone mandano comandi e ricevono aggiornamenti.
+- Ogni comando ha un esito: inviato, confermato, scaduto. Per il nodo 2 può passare un minuto, e l'interfaccia lo mostra come "in attesa".
+
+## 4. Decisioni
+
+### Prese
+
+| ID | Decisione | Motivo |
+|---|---|---|
+| D-01 | `python:3.15-alpine`, oggi Python 3.15.3 su Alpine 3.25. Versione in una sola variabile, CI su 3.15 e 3.14 | Verificato il 16/12: le librerie della sezione 6 e le loro dipendenze, 53 pacchetti, hanno wheel pronte per Alpine ARM64 sia con 3.15 sia con 3.14. Se una dipendenza futura non le ha per 3.15, si passa a 3.14 cambiando la variabile |
+| D-02 | Il codice condiviso con i nodi deve girare anche su Python 3.13 | È la versione di Raspberry Pi OS Trixie, dove girano i nodi |
+| D-03 | Nodo 1 come ponte LoRa, e il ponte è un modulo attivabile da configurazione | Il modulo LoRa funziona solo sul Pi Zero 2 W. Se un giorno funzionasse sul Pi 5, si sposta il ruolo senza riscrivere nulla |
+| D-04 | SQLite in modalità WAL | Un solo processo scrive, niente altro servizio da gestire |
+| D-05 | Sui nodi il codice gira come servizio systemd, senza Docker | Il Pi Zero 2 W ha 512 MB di RAM e il nodo 1 gestisce anche la telecamera |
+| D-06 | Alpine 3.15 come sistema operativo è escluso | È fuori supporto dal 1° novembre 2023 ed è precedente a Mesa 23.3, la prima versione con la GPU del Pi 5 |
+
+### Da confermare
+
+Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
+
+| ID | Domanda | Proposta | Serve entro |
+|---|---|---|---|
+| D-10 | Framework del frontend | Svelte 5 con Vite e TypeScript. Meno codice di React, niente virtual DOM, molle incluse. L'alternativa è React | fase 3 |
+| D-11 | Dominio e nomi host | `luma.<dominio>` per la console, `luma-api.<dominio>` per l'API. Un solo livello, perché il certificato gratuito di Cloudflare non copre `api.luma.<dominio>` | fase 5 |
+| D-12 | Video da fuori casa | Fotogrammi aggiornati ogni pochi secondi nel tunnel. Per il video continuo, WebRTC con Cloudflare Realtime TURN (sezione 9) | fase 7 |
+| D-13 | Firmware dell'ESP32 | WLED, controllato via MQTT. Da chiedere al professore, perché la mail dice "sviluppato da zero" | fase 6 |
+| D-14 | Google Calendar | Lettura con l'indirizzo iCal segreto, OAuth solo se serve scrivere eventi | fase 6 |
+| D-15 | Riproduzione Spotify | Spotify Soloist, il client ufficiale. Alternativa: librespot | fase 8 |
+| D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |
+| D-17 | Uso di webcam e microfono dell'hub | Da definire. Possibili: accendere il display quando qualcuno si avvicina, comandi vocali in locale | fase 8 |
+| D-18 | Servizio per i pacchi | Inserimento manuale del codice con un fornitore sostituibile | fase 6 |
+| D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, FTP esterno facoltativo | fase 7 |
+
+## 5. Struttura della repository
+
+```text
+Luma/
+├── piano.md
+├── AGENTS.md                  regole per chi scrive codice, persone e agenti
+├── .agents/skills/unslop/     revisione dei testi destinati a persone
+├── compose.yaml               stack dell'hub
+├── compose.dev.yaml           stack di sviluppo con i simulatori
+├── .env.example
+├── contracts/
+│   ├── openapi.json           generato dal backend, usato da frontend e iPhone
+│   └── schemas/               configurazione dei nodi, messaggi MQTT, manifest dei connettori
+├── backend/
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   ├── src/luma/
+│   │   ├── api/               rotte REST e WebSocket
+│   │   ├── core/              eventi, stato, comandi, permessi
+│   │   ├── devices/           registro dispositivi e capacità
+│   │   ├── nodes/             enrollment, configurazione, telemetria
+│   │   ├── routines/          motore, modelli a obiettivo
+│   │   ├── connectors/        uno per cartella
+│   │   ├── media/             camera, clip, conservazione
+│   │   ├── system/            client di luma-hostd, backup, aggiornamenti
+│   │   └── storage/           modelli, migrazioni, storico
+│   └── tests/
+├── frontend/
+│   ├── apps/kiosk/            display 1024×600
+│   ├── apps/console/          console web, anche da telefono
+│   └── packages/
+│       ├── api-client/        tipi generati da openapi.json
+│       ├── ui/                token e componenti da Figma
+│       └── motion/            molle, gesti, trascinamento
+├── nodes/
+│   ├── src/luma_node/
+│   │   ├── main.py
+│   │   ├── modules/           env_hat, eink, camera, lora_gateway
+│   │   ├── uplink/            mqtt, lora
+│   │   └── drivers/           sx126x_uart, bme280, sgp40, ...
+│   ├── install.sh
+│   └── tests/
+├── shared/luma_proto/         modelli e codec LoRa usati da backend e nodi
+├── host/
+│   ├── hostd/                 servizio sull'host
+│   ├── kiosk/                 X server e Chromium
+│   └── install.sh
+├── simulators/                nodi, canale LoRa, WLED, telecamera, hostd finto
+└── docs/
+```
+
+`shared`, `host` e `simulators` si aggiungono alle tre parti richieste perché senza non si può né avviare il display né lavorare senza hardware.
+
+La repository è pubblica. Token, password, chiavi dei nodi e indirizzi privati restano fuori da git: `.env` ignorato, `.env.example` senza valori reali, controllo automatico dei segreti in CI.
+
+## 6. Backend e API
+
+### Librerie
+
+FastAPI, uvicorn con uvloop, Pydantic, SQLAlchemy e Alembic, aiosqlite, aiomqtt, httpx, APScheduler, argon2-cffi, PyJWT, cryptography, aiogram, icalendar, feedparser, structlog.
+
+### Modello a capacità
+
+Display, routine e app non ragionano per modello di dispositivo ma per capacità: `switch`, `brightness`, `color`, `effect`, `temperature`, `humidity`, `pressure`, `illuminance`, `uv_index`, `voc_index`, `motion`, `camera`, `media_player`. Un dispositivo nuovo che espone capacità note compare nell'interfaccia e nelle routine senza toccare il frontend.
+
+### API pubblica
+
+Base `/api/v1`. Il contratto è `contracts/openapi.json`: la CI fallisce se il file non corrisponde al codice. L'app iPhone genera il proprio client da lì.
+
+| Gruppo | Contenuto |
+|---|---|
+| `/auth`, `/users`, `/sessions` | accesso, rinnovo, account, ruoli, dispositivi collegati |
+| `/rooms`, `/devices` | stanze, dispositivi, stato, comandi |
+| `/nodes` | enrollment, configurazione desiderata e applicata, diagnostica, pagina e-ink |
+| `/history` | serie storiche con aggregazione |
+| `/routines` | routine, modelli a obiettivo, prova, cronologia |
+| `/connectors` | catalogo, configurazione, collegamento OAuth, stato, ultimo errore |
+| `/lists`, `/alarms`, `/reminders`, `/calendar` | dati personali |
+| `/camera` | fotogramma, clip, avvio sessione video |
+| `/layouts` | disposizione delle schede sul display |
+| `/system` | rete, display, servizi, aggiornamenti, backup, registro |
+
+Regole:
+
+- I comandi accettano una chiave di idempotenza, così un doppio tocco o una rete instabile non esegue due volte.
+- Gli errori hanno un codice stabile oltre al testo, perché l'iPhone deve poterli tradurre.
+- Dentro `v1` si può solo aggiungere. Una modifica incompatibile apre `v2`.
+
+### Aggiornamenti in tempo reale
+
+Una sola connessione WebSocket, `/api/v1/ws`. Alla connessione arriva una fotografia dello stato, poi solo le differenze, ognuna con un numero progressivo. Chi si ricollega chiede da quale numero ripartire e non ricarica tutto.
+
+### Accesso e permessi
+
+- Password con argon2id. Token di accesso di 15 minuti e token di rinnovo a rotazione, revocabili per dispositivo.
+- Console web con cookie `HttpOnly` e protezione CSRF. iPhone con token nel Keychain.
+- Collegamento dell'iPhone con un QR sul display: contiene l'indirizzo dell'API e un codice monouso.
+- Ruoli: **amministratore** (tutto), **persona di casa** (dispositivi, routine, liste), **ospite** (dispositivi scelti), **display** (account del kiosk).
+- Sul display le impostazioni chiedono un PIN.
+- Registro di chi ha cambiato cosa, visibile in console.
+
+### Dati
+
+- Lettura grezza per 30 giorni, media di 15 minuti per un anno, media giornaliera senza scadenza.
+- Scritture raggruppate per consumare meno la memoria dell'hub.
+- Segreti dei connettori cifrati nel database, con la chiave in un file dell'host. La console può sovrascriverli ma non rileggerli.
+- Backup cifrato scaricabile e ripristinabile dalla console.
+
+## 7. Frontend
+
+Due applicazioni separate che condividono componenti, client dell'API e libreria dei movimenti.
+
+### Display (kiosk)
+
+Parte dalle schermate in Figma, pagina `mockup`, versione chiara:
+
+- **Già disegnate:** Home, Striscia LED, Clima, Telecamera, Routine, Musica, Aggiungi un nodo.
+- **Da disegnare:** configurazione WiFi, prima accensione, impostazioni, PIN, sveglia che suona, liste, calendario, notizie, notifiche, schermo a riposo.
+
+Token presi dalle variabili `LUMA` di Figma, con le modalità Chiaro e Dark. Font Plus Jakarta Sans e Aboreto e icone Lucide incluse nel pacchetto, senza richieste esterne.
+
+Chromium a schermo intero non offre una tastiera: serve una tastiera a schermo in italiano dentro l'interfaccia, usata per WiFi, PIN e ricerche.
+
+### Fluidità
+
+È il requisito più importante del display. Le regole valgono dal primo componente, perché recuperarla alla fine costa molto di più.
+
+Come si scrive:
+
+1. Durante un gesto o una transizione si animano solo `transform` e `opacity`. Niente ombre, sfocature, larghezze o posizioni animate. `backdrop-filter` è vietato nel kiosk.
+2. Il trascinamento scrive direttamente la trasformazione sull'elemento, fuori dalla reattività del framework. Lo stato si aggiorna al rilascio.
+3. Ogni movimento è una molla interrompibile che eredita la velocità del dito. Toccare un elemento in movimento lo ferma e lo riprende da lì.
+4. Le schermate principali restano montate e nascoste, quindi il cambio non costruisce nulla.
+5. Gli aggiornamenti dei sensori si accumulano e si applicano una volta per fotogramma. Durante un gesto aspettano.
+6. I comandi sono ottimistici: l'interruttore si muove subito e torna indietro solo se il comando fallisce.
+7. Le immagini arrivano già ridimensionate alla misura della scheda.
+8. L'effetto della striscia LED usa strati di luce trasparenti spostati con `transform`, come nel prototipo in Figma.
+
+Gesti previsti:
+
+- pressione lunga su una scheda per entrare in modifica;
+- trascinamento per riordinare, con le altre schede che si spostano;
+- tre dimensioni di scheda, cambiate trascinando l'angolo;
+- cursori per luminosità e volume grandi quanto la scheda;
+- scorrimento orizzontale tra le pagine della Home;
+- apertura di una scheda a pieno schermo e chiusura trascinandola in basso.
+
+Obiettivi, da confermare sul Pi 5 (H-02):
+
+| Misura | Obiettivo |
+|---|---|
+| Fotogrammi durante trascinamenti e transizioni | 95% entro 16,7 ms |
+| Blocchi oltre 50 ms durante un gesto | nessuno |
+| Dal tocco al primo movimento | entro 50 ms |
+| JavaScript per fotogramma durante un gesto | entro 4 ms |
+| JavaScript iniziale compresso | entro 150 KB |
+| Fluidità dopo 24 ore di accensione | uguale all'avvio, memoria stabile |
+
+Senza Pi si misura così: Playwright ripete gli stessi gesti a 1024×600 con la CPU rallentata di 6 volte e registra i tempi dei fotogrammi. La CI blocca un peggioramento. Questa prova scopre il JavaScript lento, non i limiti della GPU: per quelli serve il Pi.
+
+### Console web
+
+Copre tutto, senza eccezioni nascoste. Ogni operazione dell'API è associata a una pagina della console in un file di copertura, e un test fallisce se ne manca una.
+
+| Sezione | Contenuto |
+|---|---|
+| Casa | dispositivi, stanze, storico, telecamera |
+| Nodi | aggiunta, sensori attivi, intervalli, ruolo, pagina e-ink, segnale, diagnostica |
+| Routine | editor SE/ALLORA, obiettivi, prova, cronologia |
+| Connettori | Telegram, Google Calendar, Spotify, meteo, notizie, pacchi, raccolta, WLED |
+| Persone | account, ruoli, dispositivi collegati, chiavi API |
+| Display | disposizione delle schede, tema, luminosità, orari di riposo |
+| Sistema | rete, tunnel, aggiornamenti, backup, servizi, registri |
+
+I moduli di configurazione di nodi e connettori si generano dal loro schema. Aggiungere un connettore non richiede una pagina nuova.
+
+### Primo avvio e rete
+
+Il display si comporta in base allo stato della rete:
+
+| Stato | Cosa mostra |
+|---|---|
+| Nessun collegamento | Schermata WiFi: elenco reti, password, rete nascosta, suggerimento di collegare il cavo |
+| Collegato ma senza internet | Interfaccia normale con avviso, e accesso alla schermata WiFi |
+| Internet presente ma tunnel fermo | Interfaccia normale, avviso nelle impostazioni |
+| Tutto attivo | Nessun avviso |
+
+- Ethernet ha la precedenza. Se si stacca il cavo, l'hub passa al WiFi salvato.
+- Un'interruzione breve non fa comparire la schermata WiFi: serve un'assenza di collegamento di almeno 30 secondi, oppure la prima accensione.
+- La password va dal display a NetworkManager e non viene salvata nel database.
+- Prima accensione: lingua, rete, account amministratore, posizione, token del tunnel. Dopo la rete, un QR permette di continuare dal browser di un computer in casa.
+
+## 8. Connettori e routine
+
+### Come è fatto un connettore
+
+Una cartella con un manifest (nome, schema della configurazione, capacità, trigger e azioni offerti alle routine) e una classe con avvio, arresto, controllo di salute e aggiornamento. Un connettore che va in errore si ferma da solo, mostra l'ultimo errore in console e riprova con attese crescenti. Gli altri continuano.
+
+| Connettore | Accesso | Note |
+|---|---|---|
+| Meteo, UV, pollini | Open-Meteo, senza chiave | Posizione scelta nella prima accensione |
+| Notizie | feed RSS | ANSA come predefinito, elenco modificabile |
+| Pacchi | da scegliere (D-18) | Fornitore sostituibile |
+| To-do, spesa, sveglie, promemoria | interni | Nessun servizio esterno |
+| Raccolta differenziata | regole ricorrenti, eccezioni e file ICS | Non ho trovato un'API del gestore locale: i calendari sono PDF |
+| Telegram | token del bot | Interrogazione in uscita, quindi nessun indirizzo pubblico. Accetta solo chat abbinate con un codice |
+| Google Calendar | iCal segreto oppure OAuth | Con l'app Google in stato "Testing" l'autorizzazione scade dopo 7 giorni |
+| Spotify | OAuth, account Premium | Limiti da febbraio 2026: un Client ID e cinque utenti autorizzati. Gli endpoint del player vanno riprovati prima di iniziare la fase 8 |
+| Striscia LED | MQTT verso WLED | Le animazioni con il suono sono effetti separati, non un'opzione che si somma a ogni animazione |
+
+### Motore delle routine
+
+- **Trigger:** valore di un sensore, movimento, orario, alba e tramonto, evento del calendario, messaggio Telegram, dispositivo non raggiungibile.
+- **Condizioni:** fascia oraria, stato di un dispositivo, presenza.
+- **Azioni:** comando a un dispositivo, notifica, Telegram, musica, registrazione, attesa.
+- **Protezioni:** soglia con margine per non scattare a ripetizione, tempo minimo tra due esecuzioni, blocco dei cicli tra routine.
+- **Prova:** esegue le azioni subito e mostra quali condizioni sarebbero state vere.
+
+### Routine da obiettivo
+
+L'utente sceglie un obiettivo. LUMA controlla quali capacità servono, quali ci sono già e cosa va collegato, poi compila una routine normale e modificabile. Elenco iniziale proposto (D-16):
+
+- avvisami quando qualcuno è all'ingresso;
+- accendi la luce quando fa buio;
+- ricordami di portare fuori i rifiuti la sera prima;
+- svegliami con meteo e calendario;
+- avvisami se in giardino sta per gelare;
+- avvisami se un nodo smette di rispondere.
+
+## 9. Accesso dall'esterno
+
+- `cloudflared` inoltra solo a Caddy, su un ascoltatore diverso da quello del display. Il kiosk è riconosciuto perché usa l'ascoltatore locale, mai in base all'indirizzo dichiarato nella richiesta.
+- MQTT, video interno e `luma-hostd` non sono mai pubblicati.
+- WebSocket passa nel tunnel senza configurazioni particolari.
+- L'API non può stare dietro il login interattivo di Cloudflare Access, perché l'app iPhone deve autenticarsi da sola. La console invece può averlo come secondo livello.
+- Limite di tentativi su accesso e abbinamento, nel backend e nelle regole di Cloudflare.
+- Il token del tunnel si inserisce dal display o dalla console e finisce in un file leggibile solo da `cloudflared`.
+
+**Interpretazione da confermare:** "tutto deve passare da cloudflared" vale per ogni accesso da fuori dell'hub. Il display resta in locale, altrimenti si spegnerebbe con internet e la schermata per configurare il WiFi non potrebbe comparire.
+
+**Video.** Cloudflare, sui piani Free, Pro e Business, chiede un servizio a pagamento dedicato per distribuire video attraverso il proxy. Per questo nel tunnel passano fotogrammi singoli e non un flusso continuo. Il video continuo usa WebRTC: il tunnel trasporta solo la negoziazione e il media passa diretto o da Cloudflare Realtime TURN, che include 1.000 GB al mese.
+
+## 10. Nodi
+
+Un solo programma, `luma-node`, per tutti i nodi. Cosa fa dipende dalla configurazione, non dal nome del nodo.
+
+```json
+{
+  "rev": 12,
+  "name": "Giardino",
+  "uplink": { "type": "lora", "gateway": 1 },
+  "modules": {
+    "env_hat": {
+      "enabled": true,
+      "sensors": ["temperature", "humidity", "pressure", "illuminance", "voc_index"],
+      "interval_s": 60
+    },
+    "eink": { "enabled": true, "page": "debug", "refresh_s": 300 },
+    "camera": { "enabled": false },
+    "lora_gateway": { "enabled": false }
+  }
+}
+```
+
+| | Nodo 1 | Nodo 2 |
+|---|---|---|
+| Uplink | `mqtt` via WiFi | `lora` verso il nodo 1 |
+| Moduli | `lora_gateway`, `camera`, `eink` | `env_hat`, `eink` |
+
+### Configurazione dinamica
+
+1. La console salva la configurazione desiderata con un numero di revisione.
+2. L'hub la pubblica. Per un nodo LoRa il ponte la traduce in un messaggio compatto con le sole differenze.
+3. Il nodo la valida, la applica e risponde con la revisione attiva.
+4. Se un modulo non parte, il nodo torna alla revisione precedente e riferisce l'errore.
+5. La console mostra desiderata e applicata, e "in attesa" finché non coincidono.
+
+Una configurazione sbagliata non deve isolare il nodo 2: i parametri radio cambiano in due tempi e, se il ponte non risponde entro 10 minuti, il nodo ripristina quelli vecchi.
+
+### Aggiunta di un nodo
+
+Anche il nodo 2 ha il WiFi integrato nel Pi Zero 2 W, quindi l'abbinamento si fa sempre in casa e via WiFi. Il LoRa serve solo durante l'uso.
+
+1. Si prepara la scheda SD con Raspberry Pi Imager, inserendo il WiFi di casa, e si lancia `install.sh`.
+2. Il nodo cerca l'hub nella rete locale e mostra un codice sull'e-ink.
+3. Sul display o in console si conferma il codice e si scelgono i moduli.
+4. L'hub consegna identità, credenziali MQTT e chiave radio.
+5. Per un nodo esterno si seleziona "solo LoRa". Il WiFi si spegne dopo la prima conferma ricevuta via radio.
+
+### E-ink
+
+Pagine: **normale** (valori principali, ora dell'ultimo invio), **debug**, **abbinamento** (codice), **errore**. La pagina debug mostra nome, indirizzo IP o "solo LoRa", uplink, segnale, ultimo invio confermato, versione, revisione della configurazione, tempo di accensione, ultimo errore. Si attiva dalla console, anche via LoRa.
+
+### Telecamera sul nodo 1
+
+- Un flusso H.264 per il video e uno piccolo per cercare il movimento, dalla stessa telecamera.
+- Il movimento si ricava dalla differenza tra fotogrammi, con zone da ignorare disegnate in console.
+- La clip include qualche secondo prima dell'evento e si salva sull'hub. Se l'hub non risponde, il nodo la conserva e la invia dopo.
+
+### Aggiornamento del software
+
+- Nodo 1: dall'hub, via rete locale, con ritorno alla versione precedente se non riparte.
+- Nodo 2: il LoRa non ha banda per un aggiornamento. Un comando via radio riaccende il WiFi per 15 minuti: si porta il nodo vicino a casa e si aggiorna come l'altro.
+
+## 11. Collegamento LoRa
+
+Il modulo è il Waveshare SX1262 868M LoRa HAT: si comporta come una seriale senza fili, usa un protocollo proprietario e non LoRaWAN. Serve quindi un protocollo nostro sopra la seriale.
+
+### Parametri iniziali
+
+| Parametro | Valore | Motivo |
+|---|---|---|
+| Seriale | 9600 baud, `/dev/serial0` | Predefinito del modulo |
+| M0, M1 | GPIO 22 e 27 | Pin dell'HAT, controllati dal software togliendo i ponticelli |
+| Canale | 18, circa 868,1 MHz | Sottobanda 868,0–868,6 MHz. Il canale 19 cade dove il limite di trasmissione è dieci volte più stretto |
+| Potenza | 13 dBm | Il limite è 25 mW ERP (14 dBm). Il valore massimo del modulo, 22 dBm, lo supera |
+| Velocità radio | 2,4 kbps | Valore della demo, da rivedere dopo la prova di portata |
+| Tempo di trasmissione | massimo 1% | 36 secondi ogni ora per ciascun dispositivo, conteggiati dal software |
+
+### Formato del pacchetto
+
+| Campo | Byte |
+|---|---|
+| Versione e tipo | 1 |
+| Rete | 1 |
+| Destinatario | 1 |
+| Mittente | 1 |
+| Contatore | 4 |
+| Contenuto cifrato | variabile, fino a 224 |
+| Codice di autenticazione | 8 |
+
+Una lettura completa occupa 30 byte: 8 di intestazione, 14 di contenuto, 8 di autenticazione. Il contenuto inizia con una mappa di 2 byte che dice quali sensori sono presenti, così disattivarne uno accorcia il messaggio senza cambiare formato.
+
+| Dato | Codifica | Byte |
+|---|---|---|
+| Mappa dei sensori | bit | 2 |
+| Temperatura | centesimi di grado | 2 |
+| Umidità | centesimi di punto | 2 |
+| Pressione | decimi di hPa | 2 |
+| Luce | lux | 3 |
+| UV | decimi di indice | 1 |
+| VOC | indice | 2 |
+
+Stima prudente di 0,3 secondi a messaggio: una lettura al minuto usa 18 secondi l'ora, metà del limite. Il valore reale va misurato (H-07).
+
+### Regole
+
+- Tipi: telemetria, evento, conferma, configurazione, comando, presenza.
+- AES-CCM a 128 bit con una chiave per nodo. La chiave interna del modulo è di soli 2 byte e non basta.
+- Il contatore blocca la ripetizione dei pacchetti vecchi. Si salva a blocchi, così un riavvio non riusa numeri già spesi.
+- Conferma per configurazioni, comandi ed eventi. La telemetria ordinaria chiede conferma ogni dieci letture.
+- Se il ponte non risponde, il nodo 2 conserva le letture e le recupera quando torna, restando nel limite dell'1%.
+- Valori estremi ed eventi partono subito, senza aspettare l'intervallo.
+
+## 12. Fasi
+
+Le fasi da 0 a 8 si sviluppano senza hardware. Ogni fase finisce con qualcosa che si può avviare e mostrare.
+
+| Fase | Cosa si costruisce | È finita quando |
+|---|---|---|
+| **0. Base** | Struttura, immagini ARM64, CI, `AGENTS.md`, skill `unslop`, controllo dei segreti | `docker compose up` parte da zero su un Mac Apple Silicon e la CI è verde con Python 3.15 e 3.14 |
+| **1. Nucleo** | Dispositivi e capacità, eventi, comandi, account e ruoli, storico, WebSocket, OpenAPI | Un nodo simulato compare nell'API, un comando riceve l'esito, un ospite non può cambiare le impostazioni |
+| **2. Nodi e radio** | `luma-node`, configurazione a revisioni, codec LoRa, ponte, e-ink simulato | Due nodi simulati con il 20% di pacchetti persi: nessun dato duplicato, cambio dei sensori dalla console applicato via radio |
+| **3. Display** | Libreria dei movimenti, Home, schede, modifica della disposizione, Luci, Clima | I gesti rispettano i limiti con la CPU rallentata 6 volte |
+| **4. Console e rete** | Console con copertura completa, aggiunta nodi, prima accensione, schermata WiFi con `hostd` finto | Il test di copertura passa e si configura un hub nuovo senza toccare un file |
+| **5. Accesso esterno** | Tunnel, nomi host, limiti ai tentativi, abbinamento con QR | Da rete mobile si entra in console e un client di prova usa l'API. Una scansione dall'esterno non trova porte aperte |
+| **6. Routine e servizi** | Motore, obiettivi, WLED, meteo, notizie, liste, sveglie, raccolta, Telegram, calendario, pacchi | Ogni connettore si configura dalla console e le routine di esempio in Figma funzionano con i simulatori |
+| **7. Telecamera** | Movimento, clip, conservazione, video in casa e fuori | Un video di prova genera una clip visibile da display e browser |
+| **8. Audio e musica** | Spotify, uscita audio, eventuali comandi vocali | La schermata Musica controlla una riproduzione reale |
+| **9. Sul dispositivo** | Punti H della sezione 13, in ordine | Sette giorni accesi senza interventi, obiettivi di fluidità misurati |
+
+Per l'esame la linea minima è: fasi da 0 a 6, la 7 senza video da fuori casa, e i punti H-01, H-02, H-03, H-06, H-07 e H-08. La fase 8 è la prima da sacrificare.
+
+Appena arriva un pezzo di hardware conviene chiudere i suoi punti H senza aspettare la fase 9. Display e fluidità hanno la precedenza, perché possono cambiare il modo di scrivere il frontend.
+
+### Simulatori
+
+| Simulatore | Sostituisce | Cosa deve saper fare |
+|---|---|---|
+| `sim-node` | Nodi via MQTT | Valori realistici su 24 ore, scollegamenti, errori di un sensore |
+| `sim-lora` | Coppia di moduli LoRa | Ritardo, perdita, pacchetti corrotti o ripetuti, conteggio del tempo di trasmissione |
+| `sim-wled` | ESP32 | Comandi e stato come WLED |
+| `sim-camera` | Telecamera | Video da file con movimento noto |
+| `sim-hostd` | Host del Pi | Reti WiFi finte, password sbagliata, cavo staccato, assenza di internet |
+| `sim-eink` | Display e-ink | Salva la pagina come PNG |
+
+I driver stanno dietro un'interfaccia: il codice che li usa non sa se parla con un simulatore.
+
+## 13. Punti aperti che richiedono l'hardware
+
+| ID | Da capire | Come si prova | Fino ad allora |
+|---|---|---|---|
+| **H-01** | Come avviare X server e Chromium: tutto in un container Alpine, X sull'host e Chromium nel container, oppure entrambi sull'host | Le tre varianti con gli stessi gesti. Controllare in `chrome://gpu` che l'accelerazione sia attiva, poi confrontare i fotogrammi | Si apre il kiosk in un browser normale a 1024×600 |
+| **H-02** | Se Chromium regge gli obiettivi di fluidità e se X11 ha tearing | Prove della sezione 7 sul Pi 5, anche dopo 24 ore e a caldo. Confronto con Wayland, che oggi è il predefinito di Raspberry Pi OS | Limiti con CPU rallentata |
+| **H-03** | Modello del display, HDMI o DSI, come arriva il tocco, se la luminosità è regolabile | `xinput`, prova multitocco, ricerca del controllo della retroilluminazione | Tocco simulato, luminosità come comando senza effetto |
+| **H-04** | Opzioni di Chromium: rasterizzazione su GPU, `zero-copy`, piattaforma grafica | Una alla volta, misurando | Nessuna opzione speciale |
+| **H-05** | Uscita audio e microfono: altoparlante USB, HDMI o altro | Riproduzione e registrazione con i dispositivi reali | Sveglia solo visiva |
+| **H-06** | Passaggio da Ethernet a WiFi e comportamento di NetworkManager sul Pi 5 | Staccare il cavo, password errata, rete nascosta, router riavviato | `sim-hostd` |
+| **H-07** | Portata LoRa, durata reale di un messaggio, segnale nel punto del nodo 2 | Prova sul posto con 500 pacchetti, misurando perdite e segnale | Valori prudenti della sezione 11 |
+| **H-08** | Modello dei due e-ink, pin, aggiornamento parziale e intervallo minimo | Disegno di prova insieme al modulo LoRa, che usa GPIO 14, 15, 22 e 27 | `sim-eink` |
+| **H-09** | Alimentazione del nodo 2 e tenuta all'esterno | Assorbimento su 24 ore, temperatura nel contenitore | Si assume alimentazione da rete |
+| **H-10** | Errore di temperatura dell'Environment HAT vicino al Pi | Confronto con un termometro, HAT montato e poi distanziato con un cavetto | Correzione configurabile, valore zero |
+| **H-11** | Se il Pi Zero 2 W regge insieme telecamera, movimento, LoRa ed e-ink con 512 MB | Un'ora di video e radio, misurando memoria, temperatura e pacchetti persi | Risoluzione massima 720p |
+| **H-12** | Seriale del Pi Zero 2 W insieme al Bluetooth | Prova con 1.000 pacchetti su entrambe le configurazioni | Bluetooth disattivato |
+| **H-13** | Alimentazione di riserva dell'hub e orologio senza rete | Distacco della corrente sotto carico. Il Pi 5 ha un orologio interno ma serve la sua batteria | Nessuna gestione |
+| **H-14** | Facoltativo: se il modulo LoRa può funzionare anche sul Pi 5 | L'esempio Waveshare usa `RPi.GPIO`, che non supporta il Pi 5. Va riprovato con `lgpio` e la seriale giusta | Il ponte resta il nodo 1 |
+
+Se H-01 e H-02 mostrano che X11 non è abbastanza fluido, la prova successiva è Wayland con un compositore minimale. Il frontend non cambia: cambia solo `host/kiosk`.
+
+## 14. Qualità e aggiornamenti
+
+- **Test:** unitari su codec, routine e permessi. Integrazione con i simulatori. Interfaccia con Playwright a 1024×600 e su schermo di telefono.
+- **Prove di guasto:** broker fermo, nodo 1 spento, internet assente, disco pieno, connettore che non risponde.
+- **CI:** stile, tipi, test, contratto OpenAPI, copertura della console, fluidità, segreti, immagini ARM64.
+- **Rilasci:** immagini con numero di versione su GitHub Container Registry. La console mostra la versione disponibile e aggiorna con un pulsante, con ritorno alla precedente se il controllo di salute fallisce.
+- **Testi:** documenti, descrizioni delle pull request e testi dell'interfaccia passano da `.agents/skills/unslop`. Nessuno slogan nei testi di progetto.
+
+## 15. Rischi
+
+| Rischio | Effetto | Contromisura |
+|---|---|---|
+| Fluidità insufficiente sul Pi 5 | Manca il requisito principale | Regole dalla fase 3, misura in CI, H-01 e H-02 appena c'è il display |
+| Nodo 1 spento | Si perdono telecamera e dati del giardino | Memoria sul nodo 2 con recupero, avviso immediato sul display |
+| Troppe funzioni per i tempi dell'esame | Nessuna finita bene | Linea minima della sezione 12 |
+| Cambio delle regole di Spotify o Google | Un connettore smette di funzionare | Connettori isolati, nessuna funzione di base dipende da loro |
+| Client ufficiale Spotify | Ogni versione scade dopo 90 giorni, non si può ridistribuire ed è compilato per Debian, non per Alpine | Installazione sull'host con uno script e avviso prima della scadenza |
+| Repository pubblica | Un segreto pubblicato per errore | Controllo prima del commit e in CI |
+| Licenza della skill `unslop` | Arriva da un progetto AGPL-3.0, mentre Luma è Apache-2.0 | Tenerla in una cartella separata con origine e licenza indicate, oppure scriverne una propria |
+
+## 16. Primi passi
+
+1. Confermare D-10 (Svelte o React) e D-11 (dominio). Le altre decisioni possono aspettare la fase indicata.
+2. Chiedere al professore se WLED va bene sull'ESP32 (D-13).
+3. Annotare i modelli esatti di display, e-ink e telecamera. Bastano per chiudere metà di H-03 e H-08 senza accendere nulla.
+4. Avviare la fase 0.
+
+## Fonti
+
+Consultate il 16 dicembre 2026.
+
+- Immagini Python ufficiali: https://hub.docker.com/_/python
+- Supporto delle versioni di Alpine: https://endoflife.date/alpine-linux
+- Supporto del Pi 5 in Mesa 23.3: https://lists.freedesktop.org/archives/mesa-dev/2023-October/226071.html
+- Waveshare SX1262 868M LoRa HAT: https://waveshare.com/wiki/SX1262_868M_LoRa_HAT
+- Waveshare Environment Sensor HAT: https://waveshare.com/wiki/Environment_Sensor_HAT
+- Sottobande e limiti a 868 MHz: https://www.thethingsnetwork.org/docs/lorawan/regional-limitations-of-rf-use/
+- Cloudflare Tunnel, WebSocket e video: https://developers.cloudflare.com/cloudflare-one/faq/tunnel/
+- Cloudflare Realtime TURN, prezzi: https://developers.cloudflare.com/realtime/pricing/
+- Spotify, limiti di febbraio 2026: https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security
+- Spotify Soloist: https://developer.spotify.com/documentation/soloist
+- Google OAuth, stato "Testing": https://support.google.com/cloud/answer/15549945
+- WLED, modalità audio: https://kno.wled.ge/advanced/audio-reactive/
+- Passaggio di Raspberry Pi OS a Wayland: https://www.raspberrypi.com/news/a-new-release-of-raspberry-pi-os/
