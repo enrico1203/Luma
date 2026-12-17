@@ -7,7 +7,7 @@
   type Obiettivo = S<'GoalOut'>;
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
-  import { voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
+  import { quandoParte, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
   import { effetti } from '../lib/effetti';
   import { nomiSensori, unitaSensori } from '../lib/sensori';
   import { plurale } from '../lib/formato';
@@ -31,6 +31,22 @@
   let prova = $state(false);
 
   const routine = $derived(Object.values(luma.stato?.routines ?? {}).sort((a, b) => a.name.localeCompare(b.name, 'it')));
+
+  // Lo stato contiene solo nomi e interruttori: i trigger si leggono dall'API,
+  // di nuovo quando una routine cambia.
+  let trigger = $state<Record<string, Block[]>>({});
+  const versioni = $derived(routine.map((r) => r.id + r.updated_at).join());
+  $effect(() => {
+    if (attiva && versioni) caricaTrigger();
+  });
+  async function caricaTrigger() {
+    try {
+      const { items } = await luma.client.routines.list();
+      trigger = Object.fromEntries(items.map((r) => [r.id, r.definition.triggers]));
+    } catch {
+      // Senza trigger l'elenco dice solo se la routine è attiva.
+    }
+  }
 
   // --- interruttori delle routine esistenti (ottimistici) ---
   async function abilita(r: RoutineSummary, v: boolean) {
@@ -263,7 +279,7 @@
           <Scheda pad={16} style="height:90px;display:flex;align-items:center;justify-content:space-between;gap:12px">
             <div class="rt">
               <strong>{r.name}</strong>
-              <span>{r.enabled ? 'Attiva' : 'Disattivata'}</span>
+              <span>{quandoParte(luma.stato, trigger[r.id] ?? []) || (r.enabled ? 'Attiva' : 'Disattivata')}</span>
             </div>
             <Interruttore disabled={!luma.sbloccato} checked={r.enabled} label="Attiva {r.name}" onchange={(v) => abilita(r, v)} />
           </Scheda>

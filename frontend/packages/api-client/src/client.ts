@@ -72,6 +72,7 @@ export function createClient(options: HttpOptions | Http = {}) {
     },
 
     routines: {
+      list: () => r('GET', '/api/v1/routines', {}, { query: { limit: '500' } }),
       create: (body: S<'RoutineIn'>) => r('POST', '/api/v1/routines', {}, { body, idempotent: true }),
       update: (id: string, body: S<'RoutinePatch'>) =>
         r('PATCH', '/api/v1/routines/{routine_id}', { routine_id: id }, { body }),

@@ -90,6 +90,17 @@ export function voceTrigger(s: State | null, { type, params }: Block): Voce {
   }
 }
 
+/** "Alle 23:00", "Movimento all’ingresso": quando parte una routine, per l'elenco. */
+export function quandoParte(s: State | null, trigger: Block[]): string {
+  const testo = trigger
+    .map((t) => {
+      const { titolo, dettaglio } = voceTrigger(s, t);
+      return ['time', 'sun', 'waste'].includes(t.type) ? dettaglio : `${titolo} ${dettaglio}`;
+    })
+    .join(' o ');
+  return testo.charAt(0).toUpperCase() + testo.slice(1);
+}
+
 export function voceCondizione(s: State | null, { type, params }: Block): Voce {
   const p: Parametri = params ?? {};
   switch (type) {

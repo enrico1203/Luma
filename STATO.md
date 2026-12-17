@@ -113,7 +113,7 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Prossimi passi, in ordine
 
-1. Confrontare le schermate con i riferimenti in `docs/design/` e provare i gesti con il dito sul display (H-02).
+1. Provare i gesti con il dito sul display (H-02). Le schermate luci, clima, telecamera e routine corrispondono ai riferimenti nella disposizione; Home piena e Musica in riproduzione vanno riviste con i dati veri.
 
 2. Revisione della semplicità (`docs/revisione-semplicita.md`): restano 2, 3, 12, 15 e 16.
 3. Fase 4. Verificare sul display fisico le modifiche fatte dalla console.
