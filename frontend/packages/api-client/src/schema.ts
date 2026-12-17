@@ -184,6 +184,8 @@ export interface SystemState {
   mqtt?: { connected: boolean };
   /** Luma Agent è attivo e configurato */
   agent?: { enabled: boolean };
+  /** ascolto di "Hey Luma" */
+  voice?: { status: 'off' | 'starting' | 'ok' | 'error'; detail: string | null };
 }
 
 export interface MediaState {
@@ -281,9 +283,17 @@ export interface CommandResultEvent {
   detail?: string;
 }
 
+/** Solo per il display: cosa ha sentito il microfono dell'hub. */
+export interface VoiceEvent {
+  kind: 'voice';
+  phase: 'listening' | 'phrase' | 'idle';
+  text?: string;
+}
+
 export type LiveEvent =
   | CommandResultEvent
   | { kind: 'motion'; device_id: string; at: string }
+  | VoiceEvent
   | { kind: 'notification'; id: number; title: string; text: string; level: 'info' | 'warning' }
   | { kind: string; [key: string]: unknown };
 

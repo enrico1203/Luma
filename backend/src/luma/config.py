@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     media_url: str = "http://media:1984"
     clips_max_mb: int = 10_000
 
+    # "Hey Luma": servizio voice, sulla rete interna
+    voice_url: str = "http://voice:8093"
+
     # WebSocket
     ws_batch_ms: int = 50
     ws_buffer_size: int = 5000

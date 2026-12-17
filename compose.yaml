@@ -190,6 +190,25 @@ services:
       start_period: 10s
       retries: 3
 
+  # "Hey Luma": apre il microfono solo se la voce è attiva nelle impostazioni.
+  voice:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/voice:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: voice/Dockerfile
+    volumes:
+      # cartella intera: la webcam si può staccare e riattaccare
+      - /dev/snd:/dev/snd
+    device_cgroup_rules:
+      - "c 116:* rmw" # schede audio
+    group_add: ["29"] # gruppo audio di Debian
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    networks: [core]
+
   cloudflared:
     <<: *hardening
     image: ${LUMA_IMAGE_PREFIX:-luma}/cloudflared:${LUMA_VERSION:-dev}

@@ -71,6 +71,12 @@ class DecisionIn(BaseModel):
     approve: bool
 
 
+async def speaker(
+    principal: Principal = Depends(require(P.agent_use)), ctx: AppContext = Depends(get_ctx)
+) -> Principal:
+    return await ctx.agent.speaker(principal)
+
+
 def _config_out(ctx: AppContext) -> AgentConfigOut:
     agent = ctx.agent
     return AgentConfigOut(**agent.config.model_dump(), key_set=agent.key_set, requests_today=agent.requests_today())
@@ -118,28 +124,28 @@ async def models(
 
 @router.get("/conversations", response_model=list[ConversationSummary], summary="Le mie conversazioni")
 async def list_conversations(
-    principal: Principal = Depends(require(P.agent_use)), ctx: AppContext = Depends(get_ctx)
+    principal: Principal = Depends(speaker), ctx: AppContext = Depends(get_ctx)
 ) -> list[dict[str, Any]]:
     return await ctx.agent.list(principal.user_id)
 
 
 @router.post("/conversations", response_model=ConversationOut, status_code=201, summary="Nuova conversazione")
 async def create_conversation(
-    principal: Principal = Depends(require(P.agent_use)), ctx: AppContext = Depends(get_ctx)
+    principal: Principal = Depends(speaker), ctx: AppContext = Depends(get_ctx)
 ) -> dict[str, Any]:
     return await ctx.agent.create(principal.user_id)
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationOut, summary="Una conversazione")
 async def get_conversation(
-    conversation_id: str, principal: Principal = Depends(require(P.agent_use)), ctx: AppContext = Depends(get_ctx)
+    conversation_id: str, principal: Principal = Depends(speaker), ctx: AppContext = Depends(get_ctx)
 ) -> dict[str, Any]:
     return conversation_dict(await ctx.agent.get(principal.user_id, conversation_id))
 
 
 @router.delete("/conversations/{conversation_id}", status_code=204, summary="Elimina una conversazione")
 async def delete_conversation(
-    conversation_id: str, principal: Principal = Depends(require(P.agent_use)), ctx: AppContext = Depends(get_ctx)
+    conversation_id: str, principal: Principal = Depends(speaker), ctx: AppContext = Depends(get_ctx)
 ) -> Response:
     await ctx.agent.delete(principal.user_id, conversation_id)
     return Response(status_code=204)
@@ -154,7 +160,7 @@ async def delete_conversation(
 async def send_message(
     conversation_id: str,
     body: MessageIn,
-    principal: Principal = Depends(require(P.agent_use)),
+    principal: Principal = Depends(speaker),
     ctx: AppContext = Depends(get_ctx),
 ) -> StreamingResponse:
     return _sse(await ctx.agent.send(principal, conversation_id, body.text))
@@ -169,7 +175,7 @@ async def send_message(
 async def confirm(
     conversation_id: str,
     body: DecisionIn,
-    principal: Principal = Depends(require(P.agent_use)),
+    principal: Principal = Depends(speaker),
     ctx: AppContext = Depends(get_ctx),
 ) -> StreamingResponse:
     return _sse(await ctx.agent.decide(principal, conversation_id, body.confirmation_id, body.approve))

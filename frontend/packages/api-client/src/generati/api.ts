@@ -2067,6 +2067,11 @@ export interface components {
              */
             daily_limit?: number;
             /**
+             * Display User Id
+             * @description Account con cui l'agente agisce sul display, a voce o con la tastiera. Vuoto = display
+             */
+            display_user_id?: string | null;
+            /**
              * Enabled
              * @default false
              */
@@ -2077,10 +2082,11 @@ export interface components {
              */
             model?: string;
             /**
-             * Voice User Id
-             * @description Account usato dalla voce. Vuoto = quello del display
+             * Voice Enabled
+             * @description Ascolta "Hey Luma" dal microfono dell'hub
+             * @default false
              */
-            voice_user_id?: string | null;
+            voice_enabled?: boolean;
         };
         /** AgentConfigOut */
         AgentConfigOut: {
@@ -2096,6 +2102,11 @@ export interface components {
              */
             daily_limit?: number;
             /**
+             * Display User Id
+             * @description Account con cui l'agente agisce sul display, a voce o con la tastiera. Vuoto = display
+             */
+            display_user_id?: string | null;
+            /**
              * Enabled
              * @default false
              */
@@ -2110,10 +2121,11 @@ export interface components {
             /** Requests Today */
             requests_today: number;
             /**
-             * Voice User Id
-             * @description Account usato dalla voce. Vuoto = quello del display
+             * Voice Enabled
+             * @description Ascolta "Hey Luma" dal microfono dell'hub
+             * @default false
              */
-            voice_user_id?: string | null;
+            voice_enabled?: boolean;
         };
         /** AgentKeyIn */
         AgentKeyIn: {

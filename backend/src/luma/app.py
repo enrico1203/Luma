@@ -109,7 +109,7 @@ def create_app(settings: Settings | None = None, *, configure_logs: bool = True)
         ctx = await AppContext.build(settings)
         app.state.ctx = ctx
         await ctx.start()
-        ctx.agent.start(app)
+        await ctx.agent.start(app)
         try:
             yield
         finally:

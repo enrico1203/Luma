@@ -18,6 +18,7 @@ import {
   type LiveStatus,
   type Luma,
   type State,
+  type VoiceEvent,
 } from '@luma/api-client';
 import { createFrameQueue, type FrameQueue } from '@luma/motion';
 
@@ -82,6 +83,8 @@ export class StatoLuma {
   /** comandi in attesa di conferma, per chiave "dispositivo/capacità" */
   inAttesa = $state<Record<string, number>>({});
 
+  /** ultima cosa sentita dal microfono dell'hub dopo "Hey Luma" */
+  voce = $state.raw<VoiceEvent | null>(null);
   luma!: Luma;
   private coda: FrameQueue = createFrameQueue();
 
@@ -105,6 +108,7 @@ export class StatoLuma {
           this.avviso(title ? `${title}: ${text}` : text, 'info', 8000);
         }
         if (m.event.kind === 'notifications_read') this.nonLette = 0;
+        if (m.event.kind === 'voice') this.voce = m.event as VoiceEvent;
         if (m.event.kind === 'layout_changed' && m.event.layout_id === 'kiosk') void this.caricaSchede();
         return;
       }

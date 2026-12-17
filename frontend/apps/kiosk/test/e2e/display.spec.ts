@@ -245,3 +245,65 @@ test('notifiche, agente con la tastiera e routine da un obiettivo', async ({ pag
   await page.screenshot({ path: 'test-results/obiettivo.png' });
   expect(errori).toEqual([]);
 });
+
+test('“Hey Luma” apre il pannello, manda la frase e si richiude se nessuno parla', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  let seq = 1;
+  let senti: (evento: object) => void;
+  await page.routeWebSocket('**/api/v1/ws', (ws) => {
+    const stato = {
+      system: {
+        setup: { completed: true },
+        network: { state: 'online', primary: 'ethernet' },
+        display: { idle_s: 0, theme: 'light' },
+        agent: { enabled: true },
+        voice: { status: 'ok', detail: null },
+      },
+      devices: {},
+      nodes: {},
+      rooms: {},
+      connectors: {},
+      routines: {},
+      alarms: { items: {}, ringing: null },
+      media: null,
+    };
+    ws.send(JSON.stringify({ type: 'snapshot', seq, state: stato }));
+    senti = (evento) => ws.send(JSON.stringify({ type: 'event', seq: ++seq, event: { kind: 'voice', ...evento } }));
+  });
+  const frasi: string[] = [];
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/messages')) {
+      frasi.push(route.request().postDataJSON().text);
+      const eventi = [{ type: 'text', text: 'Domani è sereno.' }, { type: 'done' }];
+      return route.fulfill({
+        contentType: 'text/event-stream',
+        body: eventi.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''),
+      });
+    }
+    return route.fulfill({ json: path.endsWith('/agent/conversations') ? { id: 'c1' } : { items: [], data: { cards: [] }, version: 1 } });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Luma Agent' })).toBeVisible();
+  const ascolto = page.getByText('Ti ascolto…');
+
+  senti!({ phase: 'listening' });
+  await expect(ascolto).toBeVisible();
+  senti!({ phase: 'idle' });
+  await expect(ascolto).toBeHidden();
+
+  senti!({ phase: 'listening' });
+  senti!({ phase: 'phrase', text: 'Che tempo fa domani?' });
+  await expect(page.getByText('Domani è sereno.')).toBeVisible();
+  await expect(page.getByText('Scrivi, oppure di’ “Hey Luma”')).toBeVisible();
+  // riaprire il pannello non rimanda la frase, e il silenzio non chiude una conversazione
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await page.getByRole('button', { name: 'Luma Agent' }).click();
+  senti!({ phase: 'listening' });
+  await expect(ascolto).toBeVisible();
+  senti!({ phase: 'idle' });
+  await expect(page.getByText('Domani è sereno.')).toBeVisible();
+  expect(frasi).toEqual(['Che tempo fa domani?']);
+  expect(errori).toEqual([]);
+});

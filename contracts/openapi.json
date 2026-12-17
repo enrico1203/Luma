@@ -76,6 +76,18 @@
             "title": "Daily Limit",
             "type": "integer"
           },
+          "display_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Account con cui l'agente agisce sul display, a voce o con la tastiera. Vuoto = display",
+            "title": "Display User Id"
+          },
           "enabled": {
             "default": false,
             "title": "Enabled",
@@ -87,17 +99,11 @@
             "title": "Model",
             "type": "string"
           },
-          "voice_user_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Account usato dalla voce. Vuoto = quello del display",
-            "title": "Voice User Id"
+          "voice_enabled": {
+            "default": false,
+            "description": "Ascolta \"Hey Luma\" dal microfono dell'hub",
+            "title": "Voice Enabled",
+            "type": "boolean"
           }
         },
         "title": "AgentConfig",
@@ -120,6 +126,18 @@
             "title": "Daily Limit",
             "type": "integer"
           },
+          "display_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Account con cui l'agente agisce sul display, a voce o con la tastiera. Vuoto = display",
+            "title": "Display User Id"
+          },
           "enabled": {
             "default": false,
             "title": "Enabled",
@@ -139,17 +157,11 @@
             "title": "Requests Today",
             "type": "integer"
           },
-          "voice_user_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Account usato dalla voce. Vuoto = quello del display",
-            "title": "Voice User Id"
+          "voice_enabled": {
+            "default": false,
+            "description": "Ascolta \"Hey Luma\" dal microfono dell'hub",
+            "title": "Voice Enabled",
+            "type": "boolean"
           }
         },
         "required": [

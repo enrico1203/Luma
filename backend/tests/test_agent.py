@@ -3,6 +3,7 @@
 import json
 import threading
 from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 from luma.agent.tools import ApiTools, ToolError
 
 KEY = "sk-segretissima"
+KIOSK = {"X-Luma-Listener": "kiosk"}
 
 
 @pytest.fixture
@@ -120,6 +122,74 @@ def test_agent_has_only_the_permissions_of_who_speaks(client: TestClient, admin:
     assert client.get("/api/v1/settings", headers=admin).json()["display"]["theme"] == "auto"
     guest = create_user(client, admin, "ospite", "guest", allowed_device_ids=["led"])
     assert client.post("/api/v1/agent/conversations", headers=guest).status_code == 403
+
+
+@pytest.fixture
+def voice() -> Iterator[str]:
+    """Servizio vocale finto: sente "Hey Luma" e una frase, poi il microfono si stacca."""
+    heard = [
+        {"phase": "ready"},
+        {"phase": "listening"},
+        {"phase": "phrase", "text": "Ciao"},
+        {"phase": "error", "text": "Il microfono non risponde"},
+    ]
+
+    class Voice(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write("\n\n".join(json.dumps(e) for e in heard).encode())
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Voice)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+def test_voice_reaches_only_the_display(client: TestClient, admin: dict[str, str], provider: str, voice: str) -> None:
+    ctx = ctx_of(client)
+    ctx.settings.voice_url = voice
+    assert ctx.state.get("system/voice")["status"] == "off"
+    with (
+        client.websocket_connect("/api/v1/ws", headers=KIOSK) as display,
+        client.websocket_connect("/api/v1/ws", headers=admin) as console,
+    ):
+        config = {"enabled": True, "base_url": provider, "model": sim_llm.MODEL, "voice_enabled": True}
+        client.put("/api/v1/agent/config", headers=admin, json=config)
+
+        def until_microphone_error(ws: Any) -> list[dict[str, Any]]:
+            seen = []
+            while True:
+                message = ws.receive_json()
+                if message["type"] == "event" and message["event"]["kind"] == "voice":
+                    seen.append(message["event"])
+                if message.get("path") == "system/voice" and message["value"]["status"] == "error":
+                    assert message["value"]["detail"] == "Il microfono non risponde"
+                    return seen
+
+        assert until_microphone_error(display) == [
+            {"kind": "voice", "phase": "listening"},
+            {"kind": "voice", "phase": "phrase", "text": "Ciao"},
+        ]
+        assert until_microphone_error(console) == []
+    client.put("/api/v1/agent/config", headers=admin, json={**config, "voice_enabled": False})
+    assert ctx.state.get("system/voice")["status"] == "off"
+
+
+def test_display_can_speak_as_a_chosen_account(client: TestClient, admin: dict[str, str], provider: str) -> None:
+    marco = create_user(client, admin, "marco", "member")
+    marco_id = client.get("/api/v1/auth/me", headers=marco).json()["user"]["id"]
+    say(client, KIOSK, conversation(client, KIOSK), "Accendi la striscia LED")
+    config = {"enabled": True, "base_url": provider, "model": sim_llm.MODEL, "display_user_id": marco_id}
+    assert client.put("/api/v1/agent/config", headers=admin, json=config).status_code == 200
+    cid = conversation(client, KIOSK)
+    say(client, KIOSK, cid, "Accendi la striscia LED")
+    assert [c["id"] for c in client.get("/api/v1/agent/conversations", headers=marco).json()] == [cid]
+    items = client.get("/api/v1/system/audit?action=agent.call", headers=admin).json()["items"]
+    assert [i["actor"] for i in items] == ["marco (Luma Agent)", "display (PIN) (Luma Agent)"]
 
 
 def test_daily_limit_and_unreachable_provider(client: TestClient, admin: dict[str, str], provider: str) -> None:

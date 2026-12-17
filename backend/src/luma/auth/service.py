@@ -298,16 +298,7 @@ class AuthService:
             user = await s.get(User, claims.user_id)
         if user is None or not user.active:
             raise LumaError("session_revoked")
-        return Principal(
-            user_id=user.id,
-            username=user.username,
-            role=Role(user.role),
-            kind=session.kind,
-            session_id=session.id,
-            via_cookie=via_cookie,
-            allowed_device_ids=list(user.allowed_device_ids or []),
-            token_exp=claims.exp,
-        )
+        return _principal(user, session.kind, session_id=session.id, via_cookie=via_cookie, token_exp=claims.exp)
 
     async def list_sessions(self, user_id: str | None) -> list[AuthSession]:
         async with self._sessions() as s:
@@ -394,15 +385,7 @@ class AuthService:
                 raise LumaError("token_invalid")
             row.last_used_at = utcnow()
             await s.commit()
-        return Principal(
-            user_id=user.id,
-            username=user.username,
-            role=Role(user.role),
-            kind="api_key",
-            session_id=None,
-            allowed_device_ids=list(user.allowed_device_ids or []),
-            api_key_id=row.id,
-        )
+        return _principal(user, "api_key", api_key_id=row.id)
 
     # --- abbinamento iPhone ------------------------------------------------
 
@@ -435,6 +418,13 @@ class AuthService:
         return await self.open_session(user, kind="app", device_name=device_name or "iPhone", user_agent=user_agent)
 
     # --- kiosk e PIN -------------------------------------------------------
+
+    async def principal_for_user(self, user_id: str) -> Principal:
+        """Un account usato dal display al posto del suo: lo sceglie un amministratore."""
+        user = await self.get_user(user_id)
+        if not user.active:
+            raise LumaError("user_not_found")
+        return _principal(user, "agent")
 
     def kiosk_principal(self, setup_mode: bool) -> Principal:
         unlocked = setup_mode or time.monotonic() < self._kiosk_unlocked_until
@@ -473,3 +463,14 @@ class AuthService:
     @property
     def kiosk_unlock_remaining_s(self) -> int:
         return max(0, int(self._kiosk_unlocked_until - time.monotonic()))
+
+
+def _principal(user: User, kind: str, **fields: Any) -> Principal:
+    return Principal(
+        user_id=user.id,
+        username=user.username,
+        role=Role(user.role),
+        kind=kind,
+        allowed_device_ids=list(user.allowed_device_ids or []),
+        **fields,
+    )

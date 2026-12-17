@@ -105,7 +105,7 @@ jobs:
           done
 
   simulatori:
-    name: Simulatori hostd e WLED (Python 3.14)
+    name: Simulatori hostd e WLED, voce (Python 3.14)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -118,6 +118,7 @@ jobs:
           for d in simulators/sim_wled simulators/sim_hostd; do
             python -m pytest -q "$d"
           done
+      - run: pip install sherpa-onnx numpy && PYTHONPATH=voice python -m pytest -q voice/tests
 
   frontend:
     name: Frontend (check, vitest, build)

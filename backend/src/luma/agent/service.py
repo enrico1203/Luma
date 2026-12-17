@@ -26,6 +26,7 @@ from sqlalchemy import select
 from luma.agent import prompt
 from luma.agent.llm import ChatModel
 from luma.agent.tools import TOOLS, ApiCall, ApiTools, ToolError, parse_arguments
+from luma.agent.voice import VoiceLink
 from luma.core.permissions import Principal
 from luma.errors import LumaError
 from luma.storage.db import utcnow
@@ -51,7 +52,10 @@ class AgentConfig(BaseModel):
     base_url: str = Field("https://api.deepseek.com", pattern=r"^https?://", max_length=200)
     model: str = Field("", max_length=100)
     daily_limit: int = Field(200, ge=1, le=10000, description="Richieste al modello in un giorno")
-    voice_user_id: str | None = Field(None, description="Account usato dalla voce. Vuoto = quello del display")
+    voice_enabled: bool = Field(False, description='Ascolta "Hey Luma" dal microfono dell\'hub')
+    display_user_id: str | None = Field(
+        None, description="Account con cui l'agente agisce sul display, a voce o con la tastiera. Vuoto = display"
+    )
 
 
 def conversation_dict(row: AgentConversation) -> dict[str, Any]:
@@ -80,12 +84,14 @@ class AgentService:
         self._tools: ApiTools | None = None
         self._busy: set[str] = set()
         self._tasks: set[asyncio.Task[None]] = set()
+        self._voice = VoiceLink(ctx)
 
-    def start(self, app: FastAPI) -> None:
+    async def start(self, app: FastAPI) -> None:
         self._tools = ApiTools(app)
-        self._publish()
+        await self._apply()
 
     async def stop(self) -> None:
+        await self._voice.stop()
         for task in self._tasks:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
@@ -101,13 +107,13 @@ class AgentService:
         return self._ctx.store.get(SECRET_KEY) is not None
 
     async def set_config(self, config: AgentConfig) -> None:
-        if config.voice_user_id:
-            await self._ctx.auth.get_user(config.voice_user_id)
+        if config.display_user_id:
+            await self._ctx.auth.get_user(config.display_user_id)
         if config.base_url != self.config.base_url:
             # una chiave vale per un solo provider: non va mandata a un altro indirizzo
             await self.set_key(None)
         await self._ctx.store.set(CONFIG_KEY, config.model_dump())
-        self._publish()
+        await self._apply()
 
     async def set_key(self, key: str | None) -> None:
         if key:
@@ -136,9 +142,18 @@ class AgentService:
             raise LumaError("agent_daily_limit")
         await self._ctx.store.set(USAGE_KEY, {"date": self._today(), "requests": count + 1})
 
-    def _publish(self) -> None:
+    async def _apply(self) -> None:
         config = self.config
-        self._ctx.state.set("system/agent", {"enabled": config.enabled and bool(config.model)})
+        active = config.enabled and bool(config.model)
+        self._ctx.state.set("system/agent", {"enabled": active})
+        await self._voice.set_enabled(active and config.voice_enabled)
+
+    async def speaker(self, principal: Principal) -> Principal:
+        """Chi parla con l'agente: dal display può essere un account scelto nelle impostazioni."""
+        user_id = self.config.display_user_id
+        if principal.kind != "kiosk" or not user_id:
+            return principal
+        return await self._ctx.auth.principal_for_user(user_id)
 
     # --- conversazioni -----------------------------------------------------
 

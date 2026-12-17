@@ -114,7 +114,7 @@ class Principal:
     user_id: str
     username: str
     role: Role
-    kind: str  # browser | app | api_key | kiosk
+    kind: str  # browser | app | api_key | kiosk | agent
     session_id: str | None = None
     via_cookie: bool = False
     allowed_device_ids: list[str] = field(default_factory=list)

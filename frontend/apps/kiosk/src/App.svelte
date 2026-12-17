@@ -312,7 +312,7 @@
     </div>
   {/if}
 
-  <PannelloAgente aperto={agente} onchiudi={() => (agente = false)} />
+  <PannelloAgente bind:aperto={agente} onvoce={sveglia_} />
   <Wifi aperto={mostraWifi} obbligatorio={senzaRete} onchiudi={() => (nav.wifiManuale = false)} />
   <PrimaAccensione aperta={primaAccensione} />
   <Sveglia {sveglia} />

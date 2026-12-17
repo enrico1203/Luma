@@ -1,7 +1,7 @@
 <script lang="ts">
   // Provider, modello, chiave e limite di Luma Agent.
   import type { S } from '@luma/api-client';
-  import { api } from '../lib/api.svelte';
+  import { api, stato as diretta } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from './Avviso.svelte';
 
@@ -10,6 +10,13 @@
   let modelli = $state<string[]>([]);
   let persone = $state<S<'UserOut'>[]>([]);
   const { stato, esegui } = operazione(carica);
+
+  const voce = $derived.by(() => {
+    const v = diretta.valore?.system.voice;
+    if (v?.status === 'ok') return 'Microfono in ascolto.';
+    if (v?.status === 'starting') return 'Sto avviando l’ascolto…';
+    return v?.detail;
+  });
 
   async function carica() {
     config = (await api.GET('/api/v1/agent/config')).data!;
@@ -66,11 +73,17 @@
         <span class="nota">Oggi: {config.requests_today}</span>
       </label>
       <label class="campo">
-        Account usato dalla voce<select bind:value={config.voice_user_id}>
+        Account usato sul display<select bind:value={config.display_user_id}>
           <option value={null}>Display</option>
           {#each persone as p (p.id)}<option value={p.id}>{p.username}</option>{/each}
         </select>
+        <span class="nota">Chi parla o scrive a Luma dal display agisce con i permessi di questo account, senza PIN.</span>
       </label>
+      <label class="azioni"><input type="checkbox" bind:checked={config.voice_enabled} /> Ascolta “Hey Luma” dal microfono dell’hub</label>
+      <p class="nota">
+        L’audio resta sull’hub. Le frasi che non cominciano con “Hey Luma” si scartano, le altre vanno al provider come testo.
+        {#if voce}{voce}{/if}
+      </p>
       <div class="azioni">
         <button class="primario" type="submit">Salva configurazione</button>
         <button type="button" onclick={() => esegui(leggiModelli, 'Collegamento riuscito. Scegli il modello e salva.')}>

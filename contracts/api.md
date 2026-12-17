@@ -85,3 +85,5 @@ Ogni notifica arriva dal WebSocket come evento `notification` con `title`, `text
 | `done` | | fine |
 
 A `confirm` si risponde con `POST /agent/conversations/{id}/confirm` e `{"confirmation_id","approve"}`; la risposta è un'altra sequenza di eventi. Un nuovo messaggio annulla l'azione in attesa. Se il client si scollega, l'agente finisce comunque il lavoro e il risultato si legge dalla conversazione. Chi mostra una conferma deve far vedere `operation` e `path`, perché `summary` è scritto dal modello.
+
+`system.voice` dice se l'hub ascolta "Hey Luma": `status` vale `off`, `starting`, `ok` o `error`. Solo il display riceve gli eventi `voice`, con `phase` uguale a `listening` (ha sentito "Hey Luma"), `phrase` (con il testo in `text`) oppure `idle` (nessuno ha parlato). Il display manda poi la frase all'agente come se fosse stata scritta. Se nella configurazione c'è `display_user_id`, l'agente sul display agisce con quell'account.
