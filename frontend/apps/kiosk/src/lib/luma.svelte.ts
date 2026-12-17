@@ -17,6 +17,7 @@ import {
   type LayoutCard,
   type LiveStatus,
   type Luma,
+  type S,
   type State,
   type VoiceEvent,
 } from '@luma/api-client';
@@ -27,19 +28,6 @@ export interface Avviso {
   testo: string;
   tono: 'info' | 'errore' | 'ok';
 }
-
-/** Comandi del lettore musicale, inviati come capacità media_player (fase 8). */
-export type MediaAction =
-  | { action: 'play' }
-  | { action: 'pause' }
-  | { action: 'next' }
-  | { action: 'previous' }
-  | { action: 'seek'; position_ms: number }
-  | { action: 'volume'; volume: number }
-  | { action: 'shuffle'; shuffle: boolean }
-  | { action: 'repeat'; repeat: 'off' | 'context' | 'track' }
-  | { action: 'like'; liked: boolean }
-  | { action: 'transfer'; output_id: string };
 
 const messaggiEsito: Record<CommandStatus, string> = {
   sent: '',
@@ -204,7 +192,7 @@ export class StatoLuma {
    */
   async ottimistico(
     percorsi: Array<[string, unknown]>,
-    invia: () => Promise<CommandAccepted>,
+    invia: () => Promise<CommandAccepted | void>,
     chiave: string,
   ): Promise<CommandStatus> {
     const s = this.stato as unknown as Record<string, unknown> | null;
@@ -215,7 +203,8 @@ export class StatoLuma {
     let esito: CommandStatus;
     try {
       const accettato = await invia();
-      esito = await this.luma.commands.wait(accettato);
+      // la musica risponde quando il comando è già eseguito, i dispositivi dopo
+      esito = accettato ? await this.luma.commands.wait(accettato) : 'confirmed';
     } catch (e) {
       esito = 'failed';
       this.avviso(this.messaggioErrore(e), 'errore');
@@ -247,15 +236,9 @@ export class StatoLuma {
     );
   }
 
-  musica(azione: MediaAction, chiaviStato: Record<string, unknown> = {}) {
-    const media = this.stato?.media;
-    if (!media) return Promise.resolve<CommandStatus>('failed');
+  musica(azione: S<'MediaCommand'>, chiaviStato: Record<string, unknown> = {}) {
     const percorsi = Object.entries(chiaviStato).map(([k, v]) => [`media/${k}`, v] as [string, unknown]);
-    return this.ottimistico(
-      percorsi,
-      () => this.client.devices.command(media.device_id, { capability: 'media_player', value: azione }),
-      `media/${azione.action}`,
-    );
+    return this.ottimistico(percorsi, () => this.client.media.command(azione), `media/${azione.action}`);
   }
 
   attesa(chiave: string): boolean {

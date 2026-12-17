@@ -168,6 +168,7 @@ async def connector_action(
     if not action.startswith("send_"):
         principal.require(P.connectors_manage)
     out = await ctx.connectors.run_action(connector_id, action, body.params)
+    await ctx.connectors.wake(connector_id)
     await ctx.audit.record(principal, "connector.action", f"{connector_id}/{action}")
     return out
 

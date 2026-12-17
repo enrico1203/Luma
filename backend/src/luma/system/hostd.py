@@ -34,7 +34,7 @@ COMMANDS = (
     "reboot",
     "shutdown",
 )
-SERVICES = ("backend", "web", "mqtt", "media", "cloudflared")
+SERVICES = ("backend", "web", "mqtt", "media", "voice", "cloudflared")
 
 # tempi massimi per i comandi lenti, in secondi
 SLOW = {

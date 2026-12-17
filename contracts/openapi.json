@@ -2013,6 +2013,63 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "FoundOut": {
+        "properties": {
+          "album": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album"
+          },
+          "art_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art Url"
+          },
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "track",
+              "album",
+              "playlist"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "artist",
+          "album",
+          "art_url",
+          "kind",
+          "uri"
+        ],
+        "title": "FoundOut",
+        "type": "object"
+      },
       "GeneralIn": {
         "properties": {
           "home_name": {
@@ -2369,6 +2426,25 @@
         "title": "LayoutOut",
         "type": "object"
       },
+      "Like": {
+        "properties": {
+          "action": {
+            "const": "like",
+            "title": "Action",
+            "type": "string"
+          },
+          "liked": {
+            "title": "Liked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "liked"
+        ],
+        "title": "Like",
+        "type": "object"
+      },
       "ListIn": {
         "properties": {
           "kind": {
@@ -2720,6 +2796,50 @@
         },
         "title": "MePatch",
         "type": "object"
+      },
+      "MediaCommand": {
+        "discriminator": {
+          "mapping": {
+            "like": "#/components/schemas/Like",
+            "next": "#/components/schemas/Step",
+            "pause": "#/components/schemas/Step",
+            "play": "#/components/schemas/Play",
+            "previous": "#/components/schemas/Step",
+            "repeat": "#/components/schemas/Repeat",
+            "seek": "#/components/schemas/Seek",
+            "shuffle": "#/components/schemas/Shuffle",
+            "transfer": "#/components/schemas/Transfer",
+            "volume": "#/components/schemas/Volume"
+          },
+          "propertyName": "action"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Play"
+          },
+          {
+            "$ref": "#/components/schemas/Step"
+          },
+          {
+            "$ref": "#/components/schemas/Seek"
+          },
+          {
+            "$ref": "#/components/schemas/Volume"
+          },
+          {
+            "$ref": "#/components/schemas/Shuffle"
+          },
+          {
+            "$ref": "#/components/schemas/Repeat"
+          },
+          {
+            "$ref": "#/components/schemas/Like"
+          },
+          {
+            "$ref": "#/components/schemas/Transfer"
+          }
+        ],
+        "title": "MediaCommand"
       },
       "MessageIn": {
         "properties": {
@@ -3459,6 +3579,29 @@
           "read"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "OutputOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "active"
+        ],
+        "title": "OutputOut",
         "type": "object"
       },
       "Page_AlarmOut_": {
@@ -4364,6 +4507,33 @@
         "title": "PlacesOut",
         "type": "object"
       },
+      "Play": {
+        "properties": {
+          "action": {
+            "const": "play",
+            "title": "Action",
+            "type": "string"
+          },
+          "uri": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Brano, album o playlist da GET /media/search. Vuoto = riprende",
+            "title": "Uri"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "Play",
+        "type": "object"
+      },
       "Point": {
         "properties": {
           "count": {
@@ -4648,6 +4818,31 @@
           }
         },
         "title": "ReminderPatch",
+        "type": "object"
+      },
+      "Repeat": {
+        "properties": {
+          "action": {
+            "const": "repeat",
+            "title": "Action",
+            "type": "string"
+          },
+          "repeat": {
+            "description": "context = tutta la playlist o l'album",
+            "enum": [
+              "off",
+              "context",
+              "track"
+            ],
+            "title": "Repeat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "repeat"
+        ],
+        "title": "Repeat",
         "type": "object"
       },
       "RestoreOut": {
@@ -5192,6 +5387,26 @@
         "title": "SecretsIn",
         "type": "object"
       },
+      "Seek": {
+        "properties": {
+          "action": {
+            "const": "seek",
+            "title": "Action",
+            "type": "string"
+          },
+          "position_ms": {
+            "minimum": 0.0,
+            "title": "Position Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "position_ms"
+        ],
+        "title": "Seek",
+        "type": "object"
+      },
       "SeriesInfo": {
         "properties": {
           "count": {
@@ -5537,6 +5752,25 @@
         "title": "SetupSteps",
         "type": "object"
       },
+      "Shuffle": {
+        "properties": {
+          "action": {
+            "const": "shuffle",
+            "title": "Action",
+            "type": "string"
+          },
+          "shuffle": {
+            "title": "Shuffle",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "shuffle"
+        ],
+        "title": "Shuffle",
+        "type": "object"
+      },
       "SnoozeIn": {
         "properties": {
           "minutes": {
@@ -5562,6 +5796,24 @@
           "until"
         ],
         "title": "SnoozeOut",
+        "type": "object"
+      },
+      "Step": {
+        "properties": {
+          "action": {
+            "enum": [
+              "pause",
+              "next",
+              "previous"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "Step",
         "type": "object"
       },
       "TestOut": {
@@ -5659,6 +5911,70 @@
           "refresh_expires_at"
         ],
         "title": "TokenOut",
+        "type": "object"
+      },
+      "TrackOut": {
+        "properties": {
+          "album": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album"
+          },
+          "art_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art Url"
+          },
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "artist",
+          "album",
+          "art_url"
+        ],
+        "title": "TrackOut",
+        "type": "object"
+      },
+      "Transfer": {
+        "properties": {
+          "action": {
+            "const": "transfer",
+            "title": "Action",
+            "type": "string"
+          },
+          "output_id": {
+            "description": "Da GET /media/outputs",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Output Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "output_id"
+        ],
+        "title": "Transfer",
         "type": "object"
       },
       "TunnelOut": {
@@ -5939,6 +6255,27 @@
           "uptime_s"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "Volume": {
+        "properties": {
+          "action": {
+            "const": "volume",
+            "title": "Action",
+            "type": "string"
+          },
+          "volume": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "volume"
+        ],
+        "title": "Volume",
         "type": "object"
       },
       "WebRtcDescription": {
@@ -13429,6 +13766,398 @@
         ]
       }
     },
+    "/api/v1/media/command": {
+      "post": {
+        "operationId": "command_api_v1_media_command_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Musica: riproduci, pausa, brano successivo, volume, dispositivo",
+        "tags": [
+          "Musica"
+        ]
+      }
+    },
+    "/api/v1/media/outputs": {
+      "get": {
+        "operationId": "outputs_api_v1_media_outputs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutputOut"
+                  },
+                  "title": "Response Outputs Api V1 Media Outputs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Dispositivi su cui si può ascoltare la musica",
+        "tags": [
+          "Musica"
+        ]
+      }
+    },
+    "/api/v1/media/queue": {
+      "get": {
+        "operationId": "queue_api_v1_media_queue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrackOut"
+                  },
+                  "title": "Response Queue Api V1 Media Queue Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Prossimi brani in coda",
+        "tags": [
+          "Musica"
+        ]
+      }
+    },
+    "/api/v1/media/search": {
+      "get": {
+        "operationId": "search_api_v1_media_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FoundOut"
+                  },
+                  "title": "Response Search Api V1 Media Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Cerca brani, album e playlist",
+        "tags": [
+          "Musica"
+        ]
+      }
+    },
     "/api/v1/nodes": {
       "get": {
         "operationId": "list_nodes_api_v1_nodes_get",
@@ -20601,6 +21330,7 @@
                 "web",
                 "mqtt",
                 "media",
+                "voice",
                 "cloudflared"
               ],
               "title": "Name",

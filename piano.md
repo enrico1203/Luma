@@ -142,7 +142,7 @@ flowchart LR
 | `mqtt` | container Mosquitto | messaggi con nodi ed ESP32, solo in rete locale |
 | `cloudflared` | container ufficiale | unica via d'accesso dall'esterno |
 | `media` | container go2rtc | video della telecamera verso display, web e iPhone |
-| `voice` | container con accesso al microfono | parola di attivazione "Hey Luma" e trascrizione del parlato. Manda il testo all'agente nel backend; la risposta compare a schermo |
+| `voice` | container con accesso al microfono | parola di attivazione "Hey Luma" e trascrizione del parlato. Il backend legge il testo e lo manda al display, che interroga l'agente e mostra la risposta |
 | `kiosk` | da decidere (H-01) | X server e Chromium |
 | `luma-hostd` | servizio systemd sull'host | le poche operazioni che richiedono l'host: WiFi, luminosità, riavvii, aggiornamenti |
 
@@ -185,14 +185,14 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 | D-12 | Video da fuori casa | Fotogrammi aggiornati ogni pochi secondi nel tunnel. Per il video continuo, WebRTC con Cloudflare Realtime TURN (sezione 9) | fase 7 |
 | D-13 | Firmware dell'ESP32 | WLED, controllato via MQTT. Da chiedere al professore, perché la mail dice "sviluppato da zero" | fase 6 |
 | D-14 | Google Calendar | Lettura con l'indirizzo iCal segreto, OAuth solo se serve scrivere eventi | fase 6 |
-| D-15 | Riproduzione Spotify | Spotify Soloist, il client ufficiale. Alternativa: librespot | fase 8 |
+| D-15 | Riproduzione Spotify | La Web API controlla i dispositivi Spotify già accesi (fatto). Per suonare dall'hub: Spotify Soloist, il client ufficiale, installato sull'host. Richiede un altoparlante (H-05), PipeWire e una chiave personale; non si può mettere in un'immagine Docker. Alternativa: librespot | con l'altoparlante |
 | D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |
-| D-17 | Uso di webcam e microfono dell'hub | Da definire. Possibili: accendere il display quando qualcuno si avvicina, comandi vocali in locale | fase 8 |
+| D-17 | Uso di webcam e microfono dell'hub | Il microfono serve a "Hey Luma" (fatto). La webcam resta inutilizzata. Possibile: accendere il display quando qualcuno si avvicina | da confermare |
 | D-18 | Servizio per i pacchi | Inserimento manuale del codice con un fornitore sostituibile | fase 6 |
 | D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, modificabile dalla console, e un limite di 10 GB. L'FTP esterno resta facoltativo e non è scritto | fase 7 |
 | D-20 | Modelli per Luma Agent | API compatibile con OpenAI (chat completions con strumenti): copre DeepSeek e la maggior parte dei provider. Indirizzo, modello e chiave si scelgono nelle impostazioni | fase 6 |
-| D-21 | Parola di attivazione "Hey Luma" | openWakeWord in locale, con un modello addestrato su "Hey Luma" da voci sintetiche. Nessun audio esce dall'hub prima della parola | fase 8 |
-| D-22 | Dal parlato al testo sull'hub | faster-whisper in locale sul Pi 5 (modello small, italiano). In alternativa l'API di trascrizione del provider cloud, a scelta nelle impostazioni. Sull'iPhone riconoscimento e voce sono quelli del telefono | fase 8 |
+| D-21 | Parola di attivazione "Hey Luma" | Lo stesso modello della trascrizione (D-22) legge i primi due secondi di ogni frase e cerca "Hey Luma". Un modello piccolo in inglese (sherpa-onnx KWS) ne riconosceva 3 su 27 con voci italiane. openWakeWord avrebbe richiesto un addestramento. Nessun audio esce dall'hub | presa il 17/12 |
+| D-22 | Dal parlato al testo sull'hub | Parakeet TDT 0.6B v3 con sherpa-onnx, in locale. Sul Pi 5 trascrive 4,4 secondi in 1,2–1,4; Whisper small ne impiegava circa 5 e sbagliava di più. Usa circa 900 MB di memoria. Sull'iPhone riconoscimento e voce sono quelli del telefono | presa il 17/12 |
 
 ## 5. Struttura della repository
 
@@ -259,7 +259,7 @@ FastAPI, uvicorn con uvloop, Pydantic, SQLAlchemy e Alembic, aiosqlite, aiomqtt,
 
 ### Modello a capacità
 
-Display, routine e app non ragionano per modello di dispositivo ma per capacità: `switch`, `brightness`, `color`, `effect`, `temperature`, `humidity`, `pressure`, `illuminance`, `uv_index`, `voc_index`, `motion`, `camera`, `media_player`. Un dispositivo nuovo che espone capacità note compare nell'interfaccia e nelle routine senza toccare il frontend.
+Display, routine e app non ragionano per modello di dispositivo ma per capacità: `switch`, `brightness`, `color`, `effect`, `temperature`, `humidity`, `pressure`, `illuminance`, `uv_index`, `voc_index`, `motion`, `camera`. Un dispositivo nuovo che espone capacità note compare nell'interfaccia e nelle routine senza toccare il frontend.
 
 ### API pubblica
 
@@ -405,7 +405,7 @@ Una cartella con un manifest (nome, schema della configurazione, capacità, trig
 | Raccolta differenziata | regole ricorrenti, eccezioni e file ICS | Non ho trovato un'API del gestore locale: i calendari sono PDF |
 | Telegram | token del bot | Interrogazione in uscita, quindi nessun indirizzo pubblico. Accetta solo chat abbinate con un codice |
 | Google Calendar | iCal segreto oppure OAuth | Con l'app Google in stato "Testing" l'autorizzazione scade dopo 7 giorni |
-| Spotify | OAuth, account Premium | Limiti da febbraio 2026: un Client ID e cinque utenti autorizzati. Gli endpoint del player vanno riprovati prima di iniziare la fase 8 |
+| Spotify | OAuth, account Premium | Accesso con PKCE, senza chiave segreta; dura sei mesi e poi va ripetuto. Si torna sull'indirizzo pubblico della console, perché Spotify non accetta http fuori da 127.0.0.1. Limiti: cinque utenti oltre al proprietario e una quota di richieste che Spotify non dichiara; l'hub legge lo stato ogni 10 secondi con la musica accesa, ogni minuto a musica ferma |
 | Striscia LED | MQTT verso WLED | Le animazioni con il suono sono effetti separati, non un'opzione che si somma a ogni animazione |
 
 ### Motore delle routine
@@ -432,14 +432,14 @@ L'utente sceglie un obiettivo. LUMA controlla quali capacità servono, quali ci 
 L'agente vive nel backend (`backend/src/luma/agent/`) e parla con un modello cloud tramite un'API compatibile con OpenAI (D-20). Non ha un accesso privilegiato: usa la stessa API pubblica dei client.
 
 - **Strumenti.** Il modello riceve l'elenco delle operazioni di OpenAPI e due strumenti: `api_details` per leggere i parametri di un'operazione, `api_call` per chiamarla. Una funzione nuova dell'API è subito disponibile. Uno strumento per ogni operazione avrebbe richiesto di spedire più di 130 schemi a ogni frase. Accesso, chiavi, backup, token e PIN sono esclusi: si inseriscono dalla console.
-- **Permessi.** L'agente agisce come la persona che gli parla e ha i suoi permessi. Con la voce sul display vale l'account del display, oppure un account scelto nelle impostazioni.
+- **Permessi.** L'agente agisce come la persona che gli parla e ha i suoi permessi. Sul display, a voce o con la tastiera, vale l'account del display oppure uno scelto nelle impostazioni. In quel caso non serve il PIN.
 - **Conferme.** Le azioni che cambiano impostazioni, account, rete, accesso esterno o che cancellano qualcosa chiedono conferma prima di partire, con un pulsante sul display, in console e su iPhone. Lo decide il backend in base all'operazione, non il modello. La richiesta mostra anche l'operazione dell'API, perché il riassunto è scritto dal modello.
 - **Registro.** Ogni chiamata dell'agente finisce nel registro di chi ha cambiato cosa, con la frase che l'ha causata.
-- **Configurazione.** Nelle impostazioni: attivo o no, indirizzo del provider, modello, chiave (cifrata come i segreti dei connettori), lingua, voce, account usato dalla voce, limite di richieste al giorno.
+- **Configurazione.** Nelle impostazioni: attivo o no, indirizzo del provider, modello, chiave (cifrata come i segreti dei connettori), ascolto di "Hey Luma", account usato sul display, limite di richieste al giorno.
 - **Dove si usa.** `/api/v1/agent/conversations` per console e iPhone, con le risposte in streaming. Il display ha un pannello dell'agente con la tastiera, che si apre anche quando sente "Hey Luma". Le risposte sono sempre a testo; l'app iPhone può leggerle a voce.
 - **Senza internet.** L'agente non funziona e lo dice; il resto dell'hub continua normalmente.
 
-Voce (R-52): il servizio `voice` legge il microfono della webcam, riconosce "Hey Luma" in locale (D-21), registra la frase fino alla pausa, la trascrive (D-22) e la manda all'agente. Il display apre il pannello dell'agente con la frase trascritta e la risposta. L'hub non ha voce in uscita.
+Voce (R-52): quando la voce è attiva, il backend si collega al servizio `voice`, che apre il microfono della webcam. `voice` riconosce "Hey Luma" in locale (D-21), ascolta fino alla pausa, trascrive la frase (D-22) e la passa al backend, che la manda al display. Il display apre il pannello dell'agente con la frase trascritta e la risposta. L'hub non ha voce in uscita.
 
 ## 9. Accesso dall'esterno
 
@@ -703,3 +703,12 @@ Consultate il 16 dicembre 2026.
 - La console ha la pagina Telecamera: diretta, clip, registrazione su richiesta, giorni di conservazione e zone da ignorare disegnate sull'immagine. L'azione "registrazione" delle routine è attiva.
 - Criterio di uscita provato sul Pi con un hub vuoto e il nodo simulato: abbinamento, movimento, clip vista dalla console e dal display, zona salvata e confermata dal nodo (`telecamera.spec.ts`). Passano 103 test del backend e 55 dei nodi.
 - Da fare con l'hardware: `rpicam-vid` sul nodo vero (il comando è scritto ma mai eseguito), H-03, H-11, video da rete mobile. Il movimento è tarato solo sul video di prova.
+
+### 17 dicembre 2026, fase 8
+
+- "Hey Luma" funziona sul Pi. Con nove voci sintetiche italiane il servizio ha riconosciuto 24 frasi su 27, senza attivazioni sbagliate sulle 18 frasi di controllo. Con volume molto basso e rumore scende a 16 su 27 e la trascrizione peggiora. Sono i numeri di un campione piccolo e senza persone vere: la prova a 1–3 metri dal microfono è in H-05.
+- La prova completa parte da un file audio, "Hey Luma, accendi la striscia LED", su un hub vuoto sul Pi con il modello finto dell'agente e WLED simulato. La striscia si accende e il display mostra la frase e la risposta. Il microfono della webcam si apre e registra; senza voce il servizio usa circa il 2% di un core.
+- La voce è spenta finché non si attiva dalla console. Solo allora il microfono si apre e il modello si carica.
+- Spotify: accesso, brano corrente, comandi, coda, dispositivi, preferiti e ricerca, da display, console, routine e agente. I test usano risposte simulate costruite sulla documentazione. Manca la prova con un account Premium e un Client ID, quindi il criterio "controlla una riproduzione reale" resta aperto.
+- La musica non passa più per un dispositivo `media_player`: ha le sue rotte, `/media/*`.
+- Passano 106 test del backend, 15 della voce e 136 di hostd. Mancano la riproduzione dall'hub (D-15) e l'uscita audio delle sveglie, che aspettano l'altoparlante.

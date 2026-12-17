@@ -1,8 +1,8 @@
 <script lang="ts">
   // Musica: brano in riproduzione, comandi, volume, coda e dispositivi.
   // Il frontend non chiama mai Spotify: passa sempre dall'API di LUMA.
-  import { Icon, Cursore, Foglio } from '@luma/ui';
-  import type { MediaOutput, MediaQueueItem } from '@luma/api-client';
+  import { Icon, Cursore, Foglio, Pulsante } from '@luma/ui';
+  import type { S } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { minSec } from '../lib/formato';
   import Copertina from '../componenti/Copertina.svelte';
@@ -46,23 +46,33 @@
 
   let coda = $state(false);
   let dispositivi = $state(false);
-  let elencoCoda = $state<MediaQueueItem[]>([]);
-  let elencoUscite = $state<MediaOutput[]>([]);
+  let elencoCoda = $state<S<'TrackOut'>[]>([]);
+  let elencoUscite = $state<S<'OutputOut'>[]>([]);
   let caricamento = $state(false);
 
+  async function leggi(carica: () => Promise<void>) {
+    caricamento = true;
+    try {
+      await carica();
+    } catch (e) {
+      luma.avviso((e as Error).message, 'errore');
+    } finally {
+      caricamento = false;
+    }
+  }
+
   function apriCoda() {
-    // La coda arriva con il collegamento a Spotify (fase 8).
-    luma.avviso('Coda non ancora disponibile');
+    coda = true;
+    void leggi(async () => void (elencoCoda = await luma.client.media.queue()));
   }
 
   function apriDispositivi() {
-    // Le uscite audio arrivano con il collegamento a Spotify (fase 8).
-    luma.avviso('Uscite audio non ancora disponibili');
+    dispositivi = true;
+    void leggi(async () => void (elencoUscite = await luma.client.media.outputs()));
   }
 
-  function trasferisci(o: MediaOutput) {
+  function trasferisci(o: S<'OutputOut'>) {
     luma.musica({ action: 'transfer', output_id: o.id }, { output_name: o.name });
-    elencoUscite = elencoUscite.map((x) => ({ ...x, active: x.id === o.id }));
     dispositivi = false;
   }
 
@@ -84,6 +94,9 @@
     <div class="vuoto">
       <h1 class="luma-titolo">Musica</h1>
       <p class="luma-sottotitolo">{luma.stato?.connectors?.spotify?.status === 'ok' ? 'Niente in riproduzione' : 'Spotify non è collegato. Si collega dalla console.'}</p>
+      {#if luma.stato?.connectors?.spotify?.status === 'ok'}
+        <div><Pulsante onclick={() => luma.musica({ action: 'play' })}>Riprendi</Pulsante></div>
+      {/if}
     </div>
   {:else}
     <div class="player">
@@ -210,6 +223,7 @@
     <p class="nota">Caricamento…</p>
   {:else}
     <div class="uscite">
+      {#if !elencoUscite.length}<p class="nota">Nessun dispositivo acceso. Apri Spotify sul telefono o su una cassa.</p>{/if}
       {#each elencoUscite as o (o.id)}
         <button type="button" class="uscita" class:attiva={o.active} onclick={() => trasferisci(o)}>
           <Icon name="speaker" size={22} />

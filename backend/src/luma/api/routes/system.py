@@ -196,7 +196,7 @@ async def host_info(_: Principal = Depends(require(P.system_read)), ctx: AppCont
 
 @router.post("/services/{name}/restart", response_model=HostResult, summary="Riavvia un servizio dell'hub")
 async def service_restart(
-    name: Literal["backend", "web", "mqtt", "media", "cloudflared"],
+    name: Literal["backend", "web", "mqtt", "media", "voice", "cloudflared"],
     principal: Principal = Depends(require(P.system_manage)),
     ctx: AppContext = Depends(get_ctx),
 ) -> HostResult:

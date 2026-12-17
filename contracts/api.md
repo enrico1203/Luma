@@ -72,6 +72,12 @@ I connettori che esistono in un solo esemplare hanno per `id` il loro tipo: il m
 
 Ogni notifica arriva dal WebSocket come evento `notification` con `title`, `text` e `level`. `notifications_read` dice che sono state lette o cancellate. I promemoria da fare con una scadenza sono in `alarms.reminders`.
 
+## Musica
+
+Il brano in riproduzione è nello stato, sotto `media`; `null` vuol dire che non suona niente. I comandi vanno a `POST /media/command`, con `action` e il suo valore. `GET /media/queue`, `/media/outputs` e `/media/search` leggono coda, dispositivi e catalogo. La posizione nel brano si calcola da `position_ms` e `position_at`.
+
+Spotify si collega dalla console: `connectors.spotify.data.login_url` apre l'accesso, e l'indirizzo a cui si torna va passato all'azione `connect` del connettore.
+
 ## Luma Agent
 
 `system.agent.enabled` dice se l'agente si può usare. Una conversazione si crea con `POST /agent/conversations`, poi si scrive a `POST /agent/conversations/{id}/messages`. La risposta è `text/event-stream`, una riga `data: {...}` per evento:

@@ -123,7 +123,7 @@ def test_optional_args_absent():
     assert protocol.validate_args("display_power", {"on": False}) == {"on": False}
 
 
-@pytest.mark.parametrize("name", ["backend", "web", "mqtt", "media", "cloudflared"])
+@pytest.mark.parametrize("name", ["backend", "web", "mqtt", "media", "voice", "cloudflared"])
 def test_service_names_allowed(name):
     assert protocol.validate_args("service_restart", {"name": name}) == {"name": name}
 

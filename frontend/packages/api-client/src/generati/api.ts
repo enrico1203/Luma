@@ -923,6 +923,74 @@ export interface paths {
         patch: operations["patch_item_api_v1_lists__list_id__items__item_id__patch"];
         trace?: never;
     };
+    "/api/v1/media/command": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Musica: riproduci, pausa, brano successivo, volume, dispositivo */
+        post: operations["command_api_v1_media_command_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/outputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dispositivi su cui si può ascoltare la musica */
+        get: operations["outputs_api_v1_media_outputs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prossimi brani in coda */
+        get: operations["queue_api_v1_media_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cerca brani, album e playlist */
+        get: operations["search_api_v1_media_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes": {
         parameters: {
             query?: never;
@@ -2858,6 +2926,24 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
         };
+        /** FoundOut */
+        FoundOut: {
+            /** Album */
+            album: string | null;
+            /** Art Url */
+            art_url: string | null;
+            /** Artist */
+            artist: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "track" | "album" | "playlist";
+            /** Title */
+            title: string;
+            /** Uri */
+            uri: string;
+        };
         /** GeneralIn */
         GeneralIn: {
             /** Home Name */
@@ -2994,6 +3080,16 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Like */
+        Like: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "like";
+            /** Liked */
+            liked: boolean;
+        };
         /** ListIn */
         ListIn: {
             /**
@@ -3126,6 +3222,8 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
         };
+        /** MediaCommand */
+        MediaCommand: components["schemas"]["Play"] | components["schemas"]["Step"] | components["schemas"]["Seek"] | components["schemas"]["Volume"] | components["schemas"]["Shuffle"] | components["schemas"]["Repeat"] | components["schemas"]["Like"] | components["schemas"]["Transfer"];
         /** MessageIn */
         MessageIn: {
             /** Text */
@@ -3353,6 +3451,15 @@ export interface components {
              * Format: date-time
              */
             ts: string;
+        };
+        /** OutputOut */
+        OutputOut: {
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** Page[AlarmOut] */
         Page_AlarmOut_: {
@@ -3632,6 +3739,19 @@ export interface components {
             /** Items */
             items: components["schemas"]["Place"][];
         };
+        /** Play */
+        Play: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "play";
+            /**
+             * Uri
+             * @description Brano, album o playlist da GET /media/search. Vuoto = riprende
+             */
+            uri?: string | null;
+        };
         /** Point */
         Point: {
             /** Count */
@@ -3737,6 +3857,20 @@ export interface components {
             due_at?: string | null;
             /** Text */
             text?: string | null;
+        };
+        /** Repeat */
+        Repeat: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "repeat";
+            /**
+             * Repeat
+             * @description context = tutta la playlist o l'album
+             * @enum {string}
+             */
+            repeat: "off" | "context" | "track";
         };
         /** RestoreOut */
         RestoreOut: {
@@ -3919,6 +4053,16 @@ export interface components {
                 [key: string]: string | null;
             };
         };
+        /** Seek */
+        Seek: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "seek";
+            /** Position Ms */
+            position_ms: number;
+        };
         /** SeriesInfo */
         SeriesInfo: {
             /** Count */
@@ -4047,6 +4191,16 @@ export interface components {
             /** Tunnel */
             tunnel: boolean;
         };
+        /** Shuffle */
+        Shuffle: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "shuffle";
+            /** Shuffle */
+            shuffle: boolean;
+        };
         /** SnoozeIn */
         SnoozeIn: {
             /**
@@ -4062,6 +4216,14 @@ export interface components {
              * Format: date-time
              */
             until: string;
+        };
+        /** Step */
+        Step: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "next" | "pause" | "previous";
         };
         /** TestOut */
         TestOut: {
@@ -4110,6 +4272,30 @@ export interface components {
              */
             token_type?: "bearer";
             user: components["schemas"]["UserOut"];
+        };
+        /** TrackOut */
+        TrackOut: {
+            /** Album */
+            album: string | null;
+            /** Art Url */
+            art_url: string | null;
+            /** Artist */
+            artist: string;
+            /** Title */
+            title: string;
+        };
+        /** Transfer */
+        Transfer: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "transfer";
+            /**
+             * Output Id
+             * @description Da GET /media/outputs
+             */
+            output_id: string;
         };
         /** TunnelOut */
         TunnelOut: {
@@ -4211,6 +4397,16 @@ export interface components {
             uptime_s: number;
             /** Version */
             version: string;
+        };
+        /** Volume */
+        Volume: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "volume";
+            /** Volume */
+            volume: number;
         };
         /** WebRtcDescription */
         WebRtcDescription: {
@@ -10286,6 +10482,342 @@ export interface operations {
             };
         };
     };
+    command_api_v1_media_command_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    outputs_api_v1_media_outputs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputOut"][];
+                };
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    queue_api_v1_media_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackOut"][];
+                };
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_api_v1_media_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundOut"][];
+                };
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_nodes_api_v1_nodes_get: {
         parameters: {
             query?: {
@@ -16198,7 +16730,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                name: "backend" | "web" | "mqtt" | "media" | "cloudflared";
+                name: "backend" | "web" | "mqtt" | "media" | "voice" | "cloudflared";
             };
             cookie?: never;
         };

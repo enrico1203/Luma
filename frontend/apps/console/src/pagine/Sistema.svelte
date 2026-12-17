@@ -14,7 +14,7 @@
     file = $state<FileList>();
   let risultato = $state<unknown>(),
     registro = $state<S<'AuditOut'>[]>([]);
-  const servizi = ['backend', 'web', 'mqtt', 'media', 'cloudflared'] as const;
+  const servizi = ['backend', 'web', 'mqtt', 'media', 'voice', 'cloudflared'] as const;
   const { stato, esegui } = operazione(carica);
 
   async function carica() {

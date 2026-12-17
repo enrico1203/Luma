@@ -86,7 +86,7 @@ class ActionRunner:
         return "done"
 
     async def _music(self, routine: str, p: dict[str, Any]) -> str:
-        await self._connectors.run_action("spotify", p["action"], {"uri": p["uri"]} if p["uri"] else {})
+        await self._connectors.run_action("spotify", "command", {"action": p["action"], "uri": p["uri"]})
         return "done"
 
     async def _record(self, routine: str, p: dict[str, Any]) -> str:

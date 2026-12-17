@@ -7,6 +7,7 @@ export const pagineApi = {
   agente: ['pagine/Agente.svelte', 'componenti/ConfigurazioneAgente.svelte'],
   avvisi: ['pagine/Avvisi.svelte'],
   telecamera: ['pagine/Telecamera.svelte', 'componenti/ZoneEscluse.svelte'],
+  musica: ['pagine/Musica.svelte'],
   nodi: ['pagine/Nodi.svelte'],
   routine: ['pagine/Routine.svelte'],
   connettori: ['pagine/Connettori.svelte'],

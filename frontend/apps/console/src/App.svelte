@@ -12,6 +12,7 @@
   import Agente from './pagine/Agente.svelte';
   import Avvisi from './pagine/Avvisi.svelte';
   import Telecamera from './pagine/Telecamera.svelte';
+  import Musica from './pagine/Musica.svelte';
   import Nodi from './pagine/Nodi.svelte';
   import Routine from './pagine/Routine.svelte';
   import Connettori from './pagine/Connettori.svelte';
@@ -93,6 +94,7 @@
       {:else if pagina === 'agente'}<Agente admin={utente.role === 'admin'} />
       {:else if pagina === 'avvisi'}<Avvisi />
       {:else if pagina === 'telecamera'}<Telecamera admin={utente.role === 'admin'} />
+      {:else if pagina === 'musica'}<Musica />
       {:else if pagina === 'nodi'}<Nodi admin={utente.role === 'admin'} />
       {:else if pagina === 'routine'}<Routine />
       {:else if pagina === 'connettori'}<Connettori admin={utente.role === 'admin'} />

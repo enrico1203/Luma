@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { S } from '@luma/api-client';
-  import { api } from '../lib/api.svelte';
+  import { api, stato as diretta } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from '../componenti/Avviso.svelte';
   import ModuloSchema from '../componenti/ModuloSchema.svelte';
@@ -20,16 +20,36 @@
     bot_token: 'Token del bot (da @BotFather)',
     ical_urls: 'Indirizzi iCal privati, uno per riga',
     track17_key: 'Chiave 17TRACK (facoltativa)',
+    refresh_token: 'Accesso a Spotify',
   };
-  const stati: Record<string, string> = { ok: 'Attivo', error: 'Errore', starting: 'In avvio', disabled: 'Disattivato' };
+  // Spotify rimanda alla console con il codice nell'indirizzo: basta passarlo all'hub
+  const ritorno = new URLSearchParams(location.search).has('code') ? location.href : '';
+  let indirizzo = $state('');
+  let indirizzoRitorno = $state('');
+  async function leggiIndirizzo() {
+    indirizzoRitorno = `${(await api.GET('/api/v1/system/info')).data!.public_url}/`;
+  }
+  const stati: Record<string, string> = { ok: 'Attivo', degraded: 'Accesso da completare', error: 'Errore', starting: 'In avvio', disabled: 'Disattivato' };
   const schema = $derived(catalogo.find((c) => c.type === tipo));
-  const { stato, esegui } = operazione(carica);
+  const { stato, esegui } = operazione(async () => {
+    if (ritorno) {
+      history.replaceState(null, '', location.pathname + location.hash);
+      await collegaSpotify(ritorno);
+    }
+    await carica();
+  });
 
   async function carica() {
     catalogo = (await api.GET('/api/v1/connectors/catalog')).data!;
     elenco = (await api.GET('/api/v1/connectors')).data!.items;
   }
+  const collegaSpotify = (url: string) =>
+    api.POST('/api/v1/connectors/{connector_id}/actions/{action}', {
+      params: { path: { connector_id: 'spotify', action: 'connect' } },
+      body: { params: { url } },
+    });
   function apri(t: string, c: S<'ConnectorOut'> | null = null) {
+    if (t === 'spotify') void leggiIndirizzo();
     corrente = c;
     tipo = t;
     nome = c?.name ?? '';
@@ -127,6 +147,29 @@
               </button>
             </div>
           {/if}
+        {:else if c.type === 'spotify' && diretta.valore?.connectors.spotify?.data}
+          {@const s = diretta.valore.connectors.spotify.data as { login_url: string | null; redirect_uri: string }}
+          {#if s.login_url}
+            <p>
+              Nell’app su developer.spotify.com l’indirizzo di ritorno deve essere <strong>{s.redirect_uri}</strong>. Poi
+              <a href={s.login_url}>accedi a Spotify</a>.
+            </p>
+            <form
+              class="azioni"
+              onsubmit={(e) => {
+                e.preventDefault();
+                void esegui(async () => {
+                  await collegaSpotify(indirizzo);
+                  await carica();
+                }, 'Spotify collegato.');
+              }}
+            >
+              <label class="campo">
+                Se dopo l’accesso la pagina non si apre, incolla qui il suo indirizzo<input bind:value={indirizzo} required />
+              </label>
+              <button type="submit">Completa l’accesso</button>
+            </form>
+          {/if}
         {:else if dati[c.id]}
           <pre>{JSON.stringify(dati[c.id], null, 2)}</pre>
         {/if}
@@ -158,6 +201,7 @@
           }}
         >
           <p>{schema.description}</p>
+          {#if tipo === 'spotify'}<p>Indirizzo di ritorno: <strong>{indirizzoRitorno}</strong></p>{/if}
           <label class="campo">Nome<input bind:value={nome} placeholder={schema.name} /></label>
           <label><input type="checkbox" bind:checked={attivo} /> Attivo</label>
           <ModuloSchema
@@ -166,7 +210,7 @@
             onchange={(v) => (config = v as Record<string, unknown>)}
           />
           {#each schema.secret_fields as k}
-            <label class="campo">
+            {#if k !== 'refresh_token'}<label class="campo">
               {nomiSegreti[k] ?? k}
               {#if k === 'ical_urls'}
                 <textarea disabled={rimuovi.includes(k)} bind:value={segreti[k]} placeholder={segnaposto(k)}></textarea>
@@ -179,7 +223,7 @@
                   placeholder={segnaposto(k)}
                 />
               {/if}
-            </label>
+            </label>{/if}
             {#if corrente?.secrets_set.includes(k)}<label>
                 <input type="checkbox" value={k} bind:group={rimuovi} /> Cancella “{nomiSegreti[k] ?? k}”
               </label>{/if}

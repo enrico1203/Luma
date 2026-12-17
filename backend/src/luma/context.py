@@ -124,7 +124,9 @@ class AppContext:
         hostd = HostdClient(settings.hostd_socket, settings.hostd_timeout_s)
         notifications = NotificationService(sessions, state, bus)
         camera = CameraService(registry, settings.media_url)
-        connectors = ConnectorService(sessions, keys.box, state, bus, store, camera.frame, settings.timezone)
+        connectors = ConnectorService(
+            sessions, keys.box, state, bus, store, camera.frame, settings.timezone, settings.public_url
+        )
         actions = ActionRunner(state, devices, nodes, connectors, notifications, settings.timezone)
         routine_engine = RoutineEngine(sessions, state, bus, registry, store, actions, settings.timezone)
         ctx = cls(

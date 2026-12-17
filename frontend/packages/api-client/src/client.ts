@@ -60,6 +60,12 @@ export function createClient(options: HttpOptions | Http = {}) {
     history: (query: { device_id: string; metric: string; from: string; to: string; resolution?: string }) =>
       r('GET', '/api/v1/history', {}, { query }),
 
+    media: {
+      command: (body: S<'MediaCommand'>) => r('POST', '/api/v1/media/command', {}, { body }),
+      queue: () => r('GET', '/api/v1/media/queue'),
+      outputs: () => r('GET', '/api/v1/media/outputs'),
+    },
+
     layouts: {
       get: (id: string) => r('GET', '/api/v1/layouts/{layout_id}', { layout_id: id }),
       put: (id: string, body: S<'LayoutIn'>) => r('PUT', '/api/v1/layouts/{layout_id}', { layout_id: id }, { body }),

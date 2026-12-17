@@ -1,8 +1,8 @@
 # Stato dei lavori
 
-Aggiornato il 17 dicembre 2026, notte. Le fasi 6 e 7 sono complete con i simulatori; la fase in corso è la 8. Il registro delle prove è in fondo a `piano.md`.
+Aggiornato il 17 dicembre 2026, notte. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. Si passa all'app iPhone. Il registro delle prove è in fondo a `piano.md`.
 
-Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, indirizzo iCal del calendario, app Spotify. Si inseriscono dalla console.
+Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, indirizzo iCal del calendario, Client ID di Spotify. Si inseriscono dalla console.
 
 Regole e requisiti stanno in `AGENTS.md` e `piano.md`. I contratti condivisi stanno in `contracts/`.
 
@@ -56,21 +56,25 @@ La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` 
 
 ### `backend/`
 
-Sul Pi passano 103 test in Docker con Python 3.14 e PostgreSQL 18. Il backend gestisce accesso, ruoli, dispositivi, WLED, nodi, storico, WebSocket, liste, sveglie, promemoria, sistema e prima accensione. Dalla fase 6 ci sono anche:
+Sul Pi passano 106 test in Docker con Python 3.14 e PostgreSQL 18. Il backend gestisce accesso, ruoli, dispositivi, WLED, nodi, storico, WebSocket, liste, sveglie, promemoria, sistema e prima accensione. Dalla fase 6 ci sono anche:
 
 - `routines/`: motore, blocchi con i loro parametri (`models.py`), obiettivi (`goals.py`), azioni (`actions.py`);
-- `connectors/types/`: meteo, notizie, calendario, raccolta, pacchi, Telegram;
+- `connectors/types/`: meteo, notizie, calendario, raccolta, pacchi, Telegram, Spotify (con le rotte in `api/routes/media.py`);
 - `notifications/` e `parcels/`;
 - `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`);
-- `agent/`: client del modello (`llm.py`), strumenti ricavati da OpenAPI e regole delle conferme (`tools.py`), istruzioni (`prompt.py`), conversazioni (`service.py`).
+- `agent/`: client del modello (`llm.py`), strumenti ricavati da OpenAPI e regole delle conferme (`tools.py`), istruzioni (`prompt.py`), conversazioni (`service.py`), collegamento con `voice` (`voice.py`).
 
 Test: `sh backend/scripts/test-docker.sh`, dalla radice della repository e sul Pi. Per file o opzioni: `sh backend/scripts/test-docker.sh "tests/test_ws.py -x"`.
+
+### `voice/`
+
+Riconosce "Hey Luma" e trascrive la frase; `voice/README.md` spiega come funziona e come si prova senza microfono. 15 test. La voce si attiva da Luma Agent → Configurazione.
 
 ### `frontend/`
 
 Le chiamate usano il contratto OpenAPI. Per rigenerare i tipi eseguire `npm run genera-tipi -w packages/api-client` da `frontend/`. La demo è stata rimossa.
 
-- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette dieci eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
+- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Musica, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette dieci eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
 - Il kiosk usa lo stato WebSocket e le disposizioni salvate dall’API. Il PIN si conferma con OK dopo 4–8 cifre. Dopo la prima accensione le impostazioni WiFi richiedono un PIN impostato dalla console. Se manca il PIN e il WiFi è già assente, serve una connessione via Ethernet per configurarlo.
 - Sul Mac sono passati 58 test Vitest, i controlli di token e icone e la compilazione. Svelte non segnala errori o avvertenze. Il kiosk carica 81,4 KB iniziali di JavaScript compresso su 150 KB disponibili.
 - Playwright verifica prima accensione da telefono, rete nascosta, rinnovo e revoca della sessione, campi JSON, PIN e aggiornamento della Home. Sul cursore di luminosità a 1024 × 600, con CPU rallentata sei volte, cinque prove consecutive hanno dato 16,67 ms al 95° percentile e 21,94–23,84 ms al primo movimento. Il comando parte una volta al rilascio. Mancano le misure degli altri gesti e il confronto H-01 sul display fisico.
@@ -87,8 +91,8 @@ Per aprire il display sul Pi si usa `sh host/kiosk/apri-display.sh`. Le immagini
 In `frontend/` eseguire `npm ci`, `npx playwright install chromium`, `npm run check`, `npm test` e `npm run build`. Per i test con risposte simulate eseguire i due comandi seguenti.
 
 ```sh
-npm run test:e2e -w apps/console -- console.spec.ts
-npm run test:e2e -w apps/kiosk -- display.spec.ts fluidita.spec.ts --workers=1
+npm run test:e2e -w apps/console -- console.spec.ts agente.spec.ts musica.spec.ts
+npm run test:e2e -w apps/kiosk -- display.spec.ts musica.spec.ts fluidita.spec.ts --workers=1
 ```
 
 Per le prove con backend, PostgreSQL, Mosquitto, Caddy e simulatori usare il job `immagini` di `.github/workflows/ci.yml`. Ogni prova crea un amministratore e richiede un progetto Compose vuoto, con `compose.yaml`, `compose.dev.yaml`, `compose.avvio.yaml`, profilo `hostd` e servizi `backend web sim-wled sim-llm`. Se il browser gira sul Mac, inoltrare via SSH le porte locali 18426 e 18427 del Pi alle stesse porte sul Mac. Da `frontend/` eseguire un comando per progetto.
@@ -108,17 +112,17 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Prossimi passi, in ordine
 
-**Luma Agent** è fatto a testo (fase 6) e manca la voce (fase 8). È nel piano: requisiti R-50–R-53, sezione 8 ("Luma Agent"), decisioni D-20–D-22, fasi 6 (agente a testo) e 8 (voce "Hey Luma"). L'hub non parla: sente "Hey Luma", risponde a testo sullo schermo ed esegue l'azione; la voce in uscita c'è solo sull'iPhone.
-
 1. Completare le prove dei gesti su Home e Clima e il confronto delle schermate con i riferimenti in `docs/design/`. Verificare anche la configurazione WiFi sul display con sim-hostd.
 
 2. Revisione della semplicità (`docs/revisione-semplicita.md`). Fatti il 16/12 notte: 5 (bootstrap dynsec e client `n1` del seed), 7 (CI con due job Python chiari, senza `hashFiles`, Node 26), 8 (nodi sconosciuti), 10 (una sola `LUMA_PUBLIC_URL`, valori predefiniti allineati a compose), 11 (PostgreSQL). Aggiunto `ruff.toml` con poche regole: `ruff check` e `ruff format --check` sono puliti. Restano 1 (client generato da OpenAPI), 2, 3, 4, 6, 9 e da 12 a 16.
 3. Fase 4. Estendere le prove per ruolo e verificare sul display fisico le modifiche della console. Le funzioni dei connettori dipendono dai servizi della fase 6.
 4. Fase 5. Verifica da rete mobile e controllo dell’accesso esterno.
-5. Fase 8 come da piano, poi l'app iPhone in un'altra repository.
+5. Fase 8: "Hey Luma" detto da persone vere, Spotify con un account Premium, altoparlante e Spotify Soloist sull'host.
+6. App iPhone, in un'altra repository.
 
 ## Cronologia
 
+- 17/12 notte: fase 8, "Hey Luma" in locale e Spotify con la Web API; provati con audio sintetico e risposte simulate.
 - 17/12 notte: fase 7 completa con il nodo simulato, dalla telecamera alla clip su display e console.
 - 17/12 notte: fase 6 completa con i simulatori, Luma Agent a testo in console e sul display, stack sul Pi aggiornato.
 - 16/12 notte: PostgreSQL 18 (D-04), stack completo avviato sul Pi, tunnel attivo con la prima accensione bloccata da fuori, revisione della semplicità in `docs/revisione-semplicita.md`.

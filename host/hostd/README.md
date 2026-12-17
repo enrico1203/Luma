@@ -83,7 +83,7 @@ Una connessione Unix stream e un oggetto JSON per riga, in UTF-8. Le risposte ar
 | `display_brightness` | `percent` 0–100, assente per leggere | `{"percent","method"}` | 15 s |
 | `display_power` | `on` true/false, assente per leggere | `{"on","method"}` | 10 s |
 | `kiosk_restart` | | `{"restarting":true,"unit"}` | 20 s |
-| `service_restart` | `name`: `backend`, `web`, `mqtt`, `media`, `cloudflared` | `{"service","status":"restarted"\|"scheduled"}` | 120 s |
+| `service_restart` | `name`: `backend`, `web`, `mqtt`, `media`, `voice`, `cloudflared` | `{"service","status":"restarted"\|"scheduled"}` | 120 s |
 | `host_info` | | modello, sistema, temperatura, memoria, dischi, uptime, limitazioni di frequenza | 5 s |
 | `update_check` | | `{"checked_at","update_available","services":[...],"last_update"}` | 90 s |
 | `update_apply` | | stato del lavoro, che continua in background | 5 s |

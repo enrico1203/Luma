@@ -89,17 +89,23 @@ class ConnectorContext:
     instance_id: str
     # pubblica dati nello stato condiviso, sotto connectors/<id>/data
     publish: Callable[[dict[str, Any]], None]
+    # musica in riproduzione, nello stato condiviso sotto media; None = niente
+    publish_media: Callable[[dict[str, Any] | None], None]
     # segnala un trigger alle routine: emit(trigger_id, dati)
     emit: Callable[[str, dict[str, Any]], None]
     # legge e salva dati propri del connettore (per esempio le chat abbinate)
     load: Callable[[], dict[str, Any]]
     save: Callable[[dict[str, Any]], Awaitable[None]]
+    # sostituisce dei segreti senza riavviare il connettore (per esempio un accesso rinnovato)
+    save_secrets: Callable[[dict[str, str]], Awaitable[None]]
     # ascolta gli eventi interni; restituisce la funzione per smettere
     subscribe: Callable[[str, Callable[[Any], Awaitable[None]]], Callable[[], None]]
     # fotogramma JPEG della telecamera
     camera_frame: Callable[[], Awaitable[bytes]]
     sessions: async_sessionmaker[AsyncSession]
     timezone: ZoneInfo
+    # indirizzo della console da fuori casa
+    public_url: str
     location: dict[str, Any] | None = None
     http_timeout_s: float = 15.0
 

@@ -97,7 +97,7 @@ def test_brightness_unsupported_over_socket(env):
 def test_validation_over_socket(env):
     r = env.c.call("service_restart", {"name": "sshd"})
     assert r["error"]["code"] == "invalid_args"
-    assert r["error"]["details"]["allowed"] == ["backend", "web", "mqtt", "media", "cloudflared"]
+    assert r["error"]["details"]["allowed"] == ["backend", "web", "mqtt", "media", "voice", "cloudflared"]
 
 
 def test_host_info_over_socket(env):

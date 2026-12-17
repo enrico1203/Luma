@@ -138,8 +138,8 @@ jobs:
       - run: npm test --if-present
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -w apps/console -- console.spec.ts
-      - run: npm run test:e2e -w apps/kiosk -- display.spec.ts fluidita.spec.ts --workers=1
+      - run: npm run test:e2e -w apps/console -- console.spec.ts agente.spec.ts musica.spec.ts
+      - run: npm run test:e2e -w apps/kiosk -- display.spec.ts musica.spec.ts fluidita.spec.ts --workers=1
       - uses: actions/upload-artifact@v5
         with:
           name: frontend-dist

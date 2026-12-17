@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -71,6 +71,7 @@ class ConnectorService:
         store: SettingsStore,
         camera_frame: Callable[[], Awaitable[bytes]],
         timezone: str,
+        public_url: str,
     ) -> None:
         self._sessions = sessions
         self._box = box
@@ -79,6 +80,7 @@ class ConnectorService:
         self._store = store
         self._camera_frame = camera_frame
         self._tz = ZoneInfo(timezone)
+        self._public_url = public_url
         self._runtime: dict[str, Runtime] = {}
         self._running = False
 
@@ -193,6 +195,11 @@ class ConnectorService:
 
     async def set_secrets(self, instance_id: str, secrets: dict[str, str | None]) -> dict[str, Any]:
         """Sovrascrive i segreti indicati. Un valore vuoto o null cancella il campo."""
+        row = await self._save_secrets(instance_id, secrets)
+        await self._restart(row)
+        return self._view(row)
+
+    async def _save_secrets(self, instance_id: str, secrets: Mapping[str, str | None]) -> ConnectorInstance:
         async with self._sessions() as s:
             row = await s.get(ConnectorInstance, instance_id)
             if row is None:
@@ -210,8 +217,7 @@ class ConnectorService:
             row.secrets_enc = self._box.encrypt_json(current, _aad(row.id)) if current else None
             row.updated_at = utcnow()
             await s.commit()
-        await self._restart(row)
-        return self._view(row)
+        return row
 
     async def delete(self, instance_id: str) -> None:
         await self._halt(instance_id)
@@ -298,17 +304,23 @@ class ConnectorService:
                 "connector_trigger", {"connector_id": row.id, "type": row.type, "trigger": trigger, "data": data}
             )
 
+        async def save_secrets(secrets: dict[str, str]) -> None:
+            await self._save_secrets(row.id, secrets)
+
         data_key = f"connector_data:{row.id}"
         return ConnectorContext(
             instance_id=row.id,
             publish=publish,
+            publish_media=lambda media: self._state.set("media", media),
             emit=emit,
             load=lambda: self._store.get(data_key, {}),
             save=lambda data: self._store.set(data_key, data),
+            save_secrets=save_secrets,
             subscribe=self._bus.subscribe,
             camera_frame=self._camera_frame,
             sessions=self._sessions,
             timezone=self._tz,
+            public_url=self._public_url,
             location=self._store.get("location"),
         )
 
@@ -321,6 +333,7 @@ class ConnectorService:
             try:
                 rt.status = "starting"
                 self._publish(row.id)
+                row = await self._row(row.id)  # il connettore può avere cambiato i suoi segreti
                 connector = cls(dict(row.config or {}), self.secrets_for(row), self._context(row))
                 rt.connector = connector
                 await connector.start()

@@ -9,7 +9,7 @@ import pytest
 from conftest import ctx_of, setup_admin, wait_for
 from fastapi.testclient import TestClient
 from luma.connectors.base import ConnectorContext
-from luma.connectors.types import telegram
+from luma.connectors.types import spotify, telegram
 from luma.connectors.types.news import parse_feed
 from luma.connectors.types.parcels import parse_track17
 from luma.connectors.types.waste import collections
@@ -210,3 +210,158 @@ def test_telegram_pairing_messages_and_routines(client: TestClient, monkeypatch:
     fake.receive(7, "accendi la LUCE")
     wait_for(lambda: ("sendMessage", "Risposta: Richiesta da Telegram") in fake.sent)
     assert fake.sent.count(("sendMessage", "Risposta: Richiesta da Telegram")) == 1
+
+
+class FakeSpotify:
+    """Web API con un brano in riproduzione, un telefono e una cassa."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.refresh_token = "uno"
+        self.active = True
+        self.playing = True
+        self.track = "t1"
+        self.liked = False
+
+    def item(self, track: str) -> dict[str, Any]:
+        return {
+            "uri": f"spotify:track:{track}",
+            "name": f"Brano {track}",
+            "duration_ms": 200_000,
+            "artists": [{"name": "Anna"}, {"name": "Bruno"}],
+            "album": {"name": "Disco", "images": [{"url": "https://i.scdn.co/image/a"}]},
+        }
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path, query = request.url.path, dict(request.url.params)
+        if path == "/api/token":
+            form = dict(httpx.QueryParams(request.content.decode()))
+            ok = form.get("refresh_token") == self.refresh_token or (form.get("code") == "c1" and form["code_verifier"])
+            if not ok:
+                return httpx.Response(400, json={"error": "invalid_grant"})
+            self.refresh_token += "+"
+            body = {"access_token": "a", "expires_in": 3600, "refresh_token": self.refresh_token}
+            return httpx.Response(200, json=body)
+        assert request.headers["authorization"] == "Bearer a"
+        path = path.removeprefix("/v1")
+        if request.method != "GET":
+            self.calls.append(f"{request.method} {path} {query or ''} {request.content.decode()}".strip())
+            match path:
+                case "/me/player/next":
+                    self.track = "t2"
+                case "/me/player/pause":
+                    self.playing = False
+                case "/me/library":
+                    self.liked = request.method == "PUT"
+            return httpx.Response(204)
+        devices = [
+            {"id": "d1", "name": "Telefono", "is_active": self.active, "volume_percent": 40},
+            {"id": "d2", "name": "Salotto", "is_active": False, "volume_percent": 20},
+        ]
+        match path:
+            case "/me/player":
+                player = {
+                    "is_playing": self.playing,
+                    "progress_ms": 1000,
+                    "item": self.item(self.track),
+                    "context": {"uri": "spotify:playlist:p1"},
+                    "device": devices[0],
+                    "shuffle_state": False,
+                    "repeat_state": "off",
+                }
+                return httpx.Response(200, json=player)
+            case "/me/library/contains":
+                return httpx.Response(200, json=[self.liked])
+            case "/me/player/queue":
+                return httpx.Response(
+                    200, json={"currently_playing": None, "queue": [self.item("t2"), self.item("t3")]}
+                )
+            case "/me/player/devices":
+                return httpx.Response(200, json={"devices": devices})
+            case "/playlists/p1":
+                return httpx.Response(200, json={"name": "Sera"})
+            case "/search":
+                playlist = {
+                    "uri": "spotify:playlist:p1",
+                    "name": "Sera",
+                    "owner": {"display_name": "Anna"},
+                    "images": None,
+                }
+                found = {
+                    "tracks": {"items": [self.item("t1")]},
+                    "albums": {"items": []},
+                    "playlists": {"items": [None, playlist]},
+                }
+                return httpx.Response(200, json=found)
+        return httpx.Response(404, json={"error": {"message": "Not found"}})
+
+
+def test_spotify_login_player_and_commands(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeSpotify()
+    transport = httpx.MockTransport(fake)
+    monkeypatch.setattr(ConnectorContext, "http", lambda self: httpx.AsyncClient(transport=transport))
+    monkeypatch.setattr(spotify, "SETTLE_S", 0)
+    admin = setup_admin(client)
+    ctx = ctx_of(client)
+    base = "/api/v1/connectors/spotify"
+
+    def media() -> Any:
+        return ctx.state.get("media")
+
+    def command(**body: Any) -> None:
+        r = client.post("/api/v1/media/command", headers=admin, json=body)
+        assert r.status_code == 204, r.text
+
+    # accesso: l'indirizzo di ritorno vale solo con lo stato giusto
+    data = add(client, admin, "spotify", config={"client_id": "0" * 32})
+    wait_for(lambda: client.get(base, headers=admin).json()["status"] == "degraded")
+    login = httpx.URL(data["login_url"])
+    assert login.params["code_challenge_method"] == "S256" and login.params["redirect_uri"] == data["redirect_uri"]
+    wrong = {"params": {"url": f"{data['redirect_uri']}?code=c1&state=altro"}}
+    assert client.post(f"{base}/actions/connect", headers=admin, json=wrong).status_code == 502
+    right = {"params": {"url": f"{data['redirect_uri']}?code=c1&state={login.params['state']}"}}
+    assert client.post(f"{base}/actions/connect", headers=admin, json=right).status_code == 200
+    wait_for(lambda: media() is not None)
+    assert client.get(base, headers=admin).json()["secrets_set"] == ["refresh_token"]
+
+    playing = media()
+    assert playing["track"]["title"] == "Brano t1" and playing["track"]["artist"] == "Anna, Bruno"
+    assert playing["source"] == {"kind": "playlist", "name": "Sera", "service": "Spotify"}
+    assert (playing["queue_length"], playing["volume"], playing["liked"]) == (2, 40, False)
+
+    command(action="next")
+    wait_for(lambda: media()["track"]["title"] == "Brano t2")
+    command(action="like", liked=True)
+    wait_for(lambda: media()["liked"] is True)
+    command(action="volume", volume=15)
+    command(action="transfer", output_id="d2")
+    command(action="pause")
+    wait_for(lambda: media()["playing"] is False)
+    # nessun dispositivo attivo: si usa il primo dell'elenco
+    fake.active = False
+    command(action="play", uri="https://open.spotify.com/intl-it/playlist/p1?si=x")
+    assert fake.calls == [
+        "POST /me/player/next",
+        "PUT /me/library {'uris': 'spotify:track:t2'}",
+        "PUT /me/player/volume {'volume_percent': '15'}",
+        'PUT /me/player  {"device_ids":["d2"]}',
+        "PUT /me/player/pause",
+        "PUT /me/player/play {'device_id': 'd1'} {\"context_uri\":\"spotify:playlist:p1\"}",
+    ]
+    found = client.get("/api/v1/media/search?q=sera", headers=admin).json()
+    assert [(f["kind"], f["title"], f["artist"]) for f in found] == [
+        ("track", "Brano t1", "Anna, Bruno"),
+        ("playlist", "Sera", "Anna"),
+    ]
+    assert [o["name"] for o in client.get("/api/v1/media/outputs", headers=admin).json()] == ["Telefono", "Salotto"]
+    assert len(client.get("/api/v1/media/queue", headers=admin).json()) == 2
+    assert client.post("/api/v1/media/command", headers=admin, json={"action": "volume"}).status_code == 422
+
+    # accesso scaduto: si torna al collegamento da rifare e la musica sparisce
+    fake.refresh_token = "altro"
+    connector = ctx.connectors._runtime["spotify"].connector
+    connector._token_until = connector._next_refresh = 0
+    client.post(f"{base}/refresh", headers=admin)
+    wait_for(lambda: media() is None)
+    wait_for(lambda: client.get(f"{base}/data", headers=admin).json()["login_url"])
+    assert client.get(base, headers=admin).json()["secrets_set"] == []

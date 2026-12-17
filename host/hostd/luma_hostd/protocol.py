@@ -23,7 +23,7 @@ PROTOCOL_VERSION = 1
 MAX_LINE_BYTES = 16 * 1024
 MAX_ID_LEN = 64
 
-SERVICES = ("backend", "web", "mqtt", "media", "cloudflared")
+SERVICES = ("backend", "web", "mqtt", "media", "voice", "cloudflared")
 
 log = logging.getLogger("luma_hostd.protocol")
 

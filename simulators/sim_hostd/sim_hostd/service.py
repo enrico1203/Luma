@@ -20,7 +20,7 @@ from .state import DEFAULT_STATE, SCENARIOS, merge, validate_patch
 
 log = logging.getLogger("sim_hostd")
 
-UPDATE_SERVICES = ("backend", "web", "mqtt", "media", "cloudflared")
+UPDATE_SERVICES = ("backend", "web", "mqtt", "media", "voice", "cloudflared")
 
 
 class SimHostd:

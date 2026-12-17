@@ -146,7 +146,7 @@
 
   $effect(() => {
     const p = pagina;
-    paginaConMusica = luma.schede.some((s) => disp.posizioni.get(s.id)?.pagina === p && (s.kind === 'media' || dispositivoDi(s)?.kind === 'media_player'));
+    paginaConMusica = luma.schede.some((s) => disp.posizioni.get(s.id)?.pagina === p && s.kind === 'media');
   });
 
   // --- contenuto delle schede ---
@@ -157,7 +157,7 @@
   function destinazione(s: LayoutCard): { id: IdSchermata; tipo?: string } {
     const d = dispositivoDi(s);
     const k = d?.kind;
-    if (s.kind === 'media' || k === 'media_player') return { id: 'musica' };
+    if (s.kind === 'media') return { id: 'musica' };
     if (k === 'light') return { id: 'luci' };
     if (s.kind === 'camera' || k === 'camera') return { id: 'telecamera' };
     if (s.kind === 'sensor' || k === 'sensor') return { id: 'clima' };
@@ -308,8 +308,7 @@
     const presenti = new Set(luma.schede.map((s) => `${s.kind}:${s.ref ?? ''}`));
     const out: Array<{ kind: CardKind; ref?: string; nome: string; misura: CardSize }> = [];
     for (const d of Object.values(luma.stato?.devices ?? {})) {
-      const kind: CardKind = d.kind === 'sensor' ? 'sensor' : d.kind === 'camera' ? 'camera' : d.kind === 'media_player' ? 'media' : 'device';
-      if (kind === 'media' && presenti.has('media:')) continue;
+      const kind: CardKind = d.kind === 'sensor' ? 'sensor' : d.kind === 'camera' ? 'camera' : 'device';
       if (!presenti.has(`${kind}:${d.id}`)) out.push({ kind, ref: d.id, nome: d.name, misura: d.kind === 'light' ? 'large' : 'medium' });
     }
     const servizi: Array<[CardKind, string, CardSize]> = [
@@ -374,7 +373,7 @@
                 <SchedaTelecamera dispositivo={d} misura={s.size} attiva={attiva} />
               {:else if d && (d.kind === 'sensor' || s.kind === 'sensor')}
                 <SchedaSensore dispositivo={d} misura={s.size} />
-              {:else if s.kind === 'media' || d?.kind === 'media_player'}
+              {:else if s.kind === 'media'}
                 <SchedaMusica misura={s.size} />
               {:else if s.kind === 'calendar'}
                 <SchedaCalendario misura={s.size} />

@@ -16,7 +16,6 @@ export type Capability =
   | 'voc_index'
   | 'motion'
   | 'camera'
-  | 'media_player'
   | (string & {});
 
 export type Rgb = [number, number, number];
@@ -189,7 +188,6 @@ export interface SystemState {
 }
 
 export interface MediaState {
-  device_id: string;
   playing: boolean;
   track: {
     title: string;
@@ -328,18 +326,6 @@ export interface WifiNetwork {
   in_use: boolean;
   /** NetworkManager ne ha già la password */
   saved: boolean;
-}
-
-export interface MediaQueueItem {
-  title: string;
-  artist: string;
-  art_url?: string | null;
-}
-
-export interface MediaOutput {
-  id: string;
-  name: string;
-  active: boolean;
 }
 
 export interface Place {

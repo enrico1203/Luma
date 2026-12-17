@@ -15,7 +15,7 @@ from luma.connectors.base import (
     TriggerSpec,
 )
 from luma.connectors.registry import connector_types, get_connector_type, register_connector_type
-from luma.connectors.types import calendar, news, parcels, telegram, waste, weather  # noqa: F401 - si registrano
+from luma.connectors.types import calendar, news, parcels, spotify, telegram, waste, weather  # noqa: F401 - si registrano
 
 __all__ = [
     "ActionSpec",
