@@ -208,6 +208,7 @@ class AppContext:
         self.state.set("system/display", self.store.display().model_dump())
         self.state.set("system/display_pin_set", self.auth.pin_set)
         self.state.set("system/mqtt", {"connected": False})
+        self.state.set("media", None)
         self.system.start()
         await self.connectors.start()
         await self.routines.start()

@@ -263,7 +263,7 @@ Display, routine e app non ragionano per modello di dispositivo ma per capacità
 
 ### API pubblica
 
-Base `/api/v1`. Il contratto è `contracts/openapi.json`: la CI fallisce se il file non corrisponde al codice. L'app iPhone genera il proprio client da lì.
+Base `/api/v1`. Il contratto è `contracts/openapi.json`: la CI fallisce se il file non corrisponde al codice. L'app iPhone ha un client scritto a mano, perché usa poche chiamate e tiene lo stato come JSON.
 
 | Gruppo | Contenuto |
 |---|---|
@@ -712,3 +712,13 @@ Consultate il 16 dicembre 2026.
 - Spotify: accesso, brano corrente, comandi, coda, dispositivi, preferiti e ricerca, da display, console, routine e agente. I test usano risposte simulate costruite sulla documentazione. Manca la prova con un account Premium e un Client ID, quindi il criterio "controlla una riproduzione reale" resta aperto.
 - La musica non passa più per un dispositivo `media_player`: ha le sue rotte, `/media/*`.
 - Passano 106 test del backend, 15 della voce e 136 di hostd. Mancano la riproduzione dall'hub (D-15) e l'uscita audio delle sveglie, che aspettano l'altoparlante.
+
+### 17 dicembre 2026, app iPhone
+
+- L'app è in una repository separata, `Luma-IOS`, per ora solo in locale. È in SwiftUI, senza librerie esterne, da iOS 18 in su. Segue le quattro schermate `app-*` di Figma e aggiunge Luma Agent, avvisi, musica, storico del clima e impostazioni.
+- Nel simulatore ho percorso tutta l'app su un hub vuoto sul Pi: collegamento con il codice, luci, diretta WebRTC, clip, routine, agente con conferma, scollegamento. L'app si ricollega da sola dopo 25 secondi senza rete. Il rinnovo del token regge più richieste insieme.
+- La diretta usa il WebRTC di WebKit dentro una vista web, quindi non serve una libreria. Fuori casa resta un'immagine ogni due secondi.
+- Le notifiche arrivano con l'app aperta o quando iOS la aggiorna in background. Quelle immediate richiedono le notifiche push: un account Apple Developer e un invio dall'hub, che non c'è ancora.
+- Da provare su un telefono: QR con la fotocamera, dettatura, lettura a voce, notifiche in background, accesso da rete mobile. Nel simulatore la dettatura chiude l'app, perché l'audio del Mac non risponde.
+- Account, nodi, connettori e creazione delle routine restano nella console. Le routine si possono chiedere anche all'agente.
+- Nel backend `media` ora parte da `null`, come dice il contratto, anche prima che Spotify sia collegato.

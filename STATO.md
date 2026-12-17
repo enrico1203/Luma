@@ -1,6 +1,6 @@
 # Stato dei lavori
 
-Aggiornato il 17 dicembre 2026, notte. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. Si passa all'app iPhone. Il registro delle prove è in fondo a `piano.md`.
+Aggiornato il 17 dicembre 2026, notte. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
 
 Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, indirizzo iCal del calendario, Client ID di Spotify. Si inseriscono dalla console.
 
@@ -118,10 +118,11 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 3. Fase 4. Estendere le prove per ruolo e verificare sul display fisico le modifiche della console. Le funzioni dei connettori dipendono dai servizi della fase 6.
 4. Fase 5. Verifica da rete mobile e controllo dell’accesso esterno.
 5. Fase 8: "Hey Luma" detto da persone vere, Spotify con un account Premium, altoparlante e Spotify Soloist sull'host.
-6. App iPhone, in un'altra repository.
+6. App iPhone (`Luma-IOS`, accanto a questa cartella): prova su un telefono vero, poi decidere se servono le notifiche push.
 
 ## Cronologia
 
+- 17/12 notte: app iPhone in SwiftUI, provata nel simulatore con un hub temporaneo sul Pi.
 - 17/12 notte: fase 8, "Hey Luma" in locale e Spotify con la Web API; provati con audio sintetico e risposte simulate.
 - 17/12 notte: fase 7 completa con il nodo simulato, dalla telecamera alla clip su display e console.
 - 17/12 notte: fase 6 completa con i simulatori, Luma Agent a testo in console e sul display, stack sul Pi aggiornato.
