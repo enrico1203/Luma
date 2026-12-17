@@ -21,6 +21,8 @@ paths = [
 regexes = [
     '''(?i)<[a-z_ -]*(token|password|chiave|segreto)[a-z_ -]*>''',
     '''(?i)changeme|cambiami|esempio-non-valido''',
+    '''AAECAwQFBgcICQoLDA0ODw==''',  # chiave di prova: byte da 0 a 15
+    '''dGhlIHNhbXBsZSBub25jZQ==''',  # esempio della RFC 6455 (WebSocket)
 ]
 
 [[rules]]
