@@ -143,7 +143,7 @@ flowchart LR
 | `cloudflared` | container ufficiale | unica via d'accesso dall'esterno |
 | `media` | container go2rtc | video della telecamera verso display, web e iPhone |
 | `voice` | container con accesso al microfono | parola di attivazione "Hey Luma" e trascrizione del parlato. Il backend legge il testo e lo manda al display, che interroga l'agente e mostra la risposta |
-| `kiosk` | da decidere (H-01) | X server e Chromium |
+| `kiosk` | sull'host (H-01) | X server e Chromium |
 | `luma-hostd` | servizio systemd sull'host | le poche operazioni che richiedono l'host: WiFi, luminosità, riavvii, aggiornamenti |
 
 Sistema dell'host: Raspberry Pi OS Lite a 64 bit basato su Debian Trixie, con Docker e NetworkManager.
@@ -722,3 +722,10 @@ Consultate il 16 dicembre 2026.
 - Da provare su un telefono: QR con la fotocamera, dettatura, lettura a voce, notifiche in background, accesso da rete mobile. Nel simulatore la dettatura chiude l'app, perché l'audio del Mac non risponde.
 - Account, nodi, connettori e creazione delle routine restano nella console. Le routine si possono chiedere anche all'agente.
 - Nel backend `media` ora parte da `null`, come dice il contratto, anche prima che Spotify sia collegato.
+
+### 17 dicembre 2026, misure e pulizia
+
+- H-01 misurato sul display: Chromium sull'host e in un container tengono entrambi i 60 fps con la pagina di prova, senza differenze chiare. Resta la variante sull'host. I numeri sono in `host/kiosk/MISURE.md`. Le prove con il dito (H-02) sono ancora da fare.
+- Una prova percorre tutte le operazioni dell'API con ogni ruolo (`backend/tests/test_roles.py`) e fallisce se una rotta nuova non controlla i permessi. Ha trovato un errore: gli ospiti potevano comandare la musica. Ora serve il permesso `media`, che hanno persone di casa e display.
+- Il servizio dei nodi è diviso in abbinamento, messaggi, comandi, duplicati e configurazione. Lo script di cloudflared è passato da 120 a circa 40 righe e lascia i riavvii a Docker. L'immagine web non ha più pagine provvisorie.
+- Passano 108 test del backend, le prove su hub vuoto di console, display e telecamera, e il tunnel si ricollega. gitleaks su tutta la storia segnala solo due valori di esempio, ora tra le eccezioni.

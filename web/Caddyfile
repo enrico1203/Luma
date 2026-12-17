@@ -1,4 +1,4 @@
-# Caddy dell'hub LUMA: tre ascoltatori con ruoli diversi.
+# Caddy dell'hub LUMA: un ascoltatore per ogni ruolo.
 #
 #   :8081  kiosk. Docker lo pubblica solo su 127.0.0.1 dell'host. Serve il
 #          display e marca le richieste con X-Luma-Listener: kiosk.

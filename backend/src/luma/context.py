@@ -28,6 +28,7 @@ from luma.history.service import HistoryService
 from luma.home.service import LayoutService, RoomService
 from luma.mqtt import MqttManager
 from luma.nodes.dynsec import DynSec
+from luma.nodes.messages import NodeMessages
 from luma.nodes.service import NodeService
 from luma.notifications.service import NotificationService
 from luma.parcels.service import ParcelService
@@ -66,6 +67,7 @@ class AppContext:
     devices: DeviceService
     history: HistoryService
     nodes: NodeService
+    node_messages: NodeMessages
     auth: AuthService
     setup: SetupService
     rooms: RoomService
@@ -116,7 +118,8 @@ class AppContext:
             raw_days=settings.history_raw_days,
             m15_days=settings.history_15m_days,
         )
-        nodes = NodeService(sessions, settings, keys, mqtt, dynsec, registry, commands, state, bus, history)
+        nodes = NodeService(sessions, settings, keys, mqtt, dynsec, registry, commands, state, bus)
+        node_messages = NodeMessages(nodes, mqtt, registry, commands, state, bus, history, settings.motion_clear_s)
         auth = AuthService(sessions, keys, settings, store)
         tunnel = TunnelService(settings.tunnel_token_file, settings.cloudflared_metrics_url)
         setup = SetupService(store, auth, tunnel, state)
@@ -146,6 +149,7 @@ class AppContext:
             devices=devices,
             history=history,
             nodes=nodes,
+            node_messages=node_messages,
             auth=auth,
             setup=setup,
             rooms=RoomService(sessions, state, registry),
@@ -223,7 +227,7 @@ class AppContext:
     async def _daily_maintenance(self) -> None:
         try:
             pruned = await self.history.prune()
-            seen = await self.nodes.prune_seen()
+            seen = await self.nodes.seen.prune()
             await self.routines.engine.prune()
             await self.notifications.prune()
             clips = await self.clips.prune()
@@ -238,6 +242,7 @@ class AppContext:
             self.connectors.stop,
             self.system.stop,
             self.mqtt.stop,
+            self.node_messages.stop,
             self.nodes.stop,
             self.history.stop,
             self.registry.stop,

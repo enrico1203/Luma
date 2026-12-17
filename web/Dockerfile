@@ -3,22 +3,17 @@
 ARG CADDY_VERSION=2.11.9
 
 FROM node:26-alpine AS build
-ARG FRONTEND_REQUIRED=1
-ENV FRONTEND_REQUIRED=${FRONTEND_REQUIRED}
 WORKDIR /src/frontend
-COPY web/placeholder /placeholder
-COPY docs/design/token.css /placeholder/token.css
-COPY web/build-frontend.sh /usr/local/bin/build-frontend
 # Il frontend legge token e contratto dai percorsi della repository.
 COPY docs/design /src/docs/design
 COPY contracts /src/contracts
 COPY frontend /src/frontend
-RUN sh /usr/local/bin/build-frontend
+RUN npm ci --no-audit --no-fund && npm run build
 
 FROM caddy:${CADDY_VERSION}-alpine
 COPY web/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /out/kiosk /srv/kiosk
-COPY --from=build /out/console /srv/console
+COPY --from=build /src/frontend/apps/kiosk/dist /srv/kiosk
+COPY --from=build /src/frontend/apps/console/dist /srv/console
 RUN caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 EXPOSE 8080 8081 8090 8083
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

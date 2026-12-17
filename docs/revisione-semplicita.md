@@ -25,6 +25,13 @@ Giudizio per parte:
 | `frontend/apps/kiosk` | discreta | Schermate lunghe (Home 625 righe, Routine 676), ma il codice è lineare. Il problema vero è il contratto con l'API (intervento 1) |
 | Infrastruttura (`compose`, `web`, `mqtt`, `cloudflared`, `scripts`, CI) | discreta | Caddy è ben commentato e gli ascoltatori separati servono alla sicurezza. Ci sono però script di avvio troppo elaborati, variabili d'ambiente mai impostate e un `ci.yml` con un job duplicato |
 
+## Stato al 17 dicembre
+
+- Fatti: 1, 5, 6, 7, 8, 9, 10, 11, 13.
+- Fatto in parte: 14. Connettori, motore e obiettivi ora sono usati davvero.
+- Non si fa il 4: `jsonschema` darebbe gli errori in inglese, e quelli di `jsonschema_lite.py` si leggono nella console.
+- Aperti: 2, 3, 12, 15, 16. Nessuno blocca il lavoro.
+
 ## Complessità giustificata (da non toccare)
 
 - `shared/luma_proto/compact.py`, `packet.py`, `replay.py`, `counter.py`, `dutycycle.py`: formato radio a byte, AES-CCM, anti-replay e limite dell'1%. Sono requisiti della sezione 11.

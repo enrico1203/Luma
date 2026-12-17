@@ -133,7 +133,7 @@ class EinkOut(CommandAccepted):
 async def enroll(body: EnrollIn, request: Request, ctx: AppContext = Depends(get_ctx)) -> EnrollOut:
     ip = client_ip(request)
     ctx.ratelimit.hit("enroll-ip", ip, 10, 600)
-    claim = await ctx.nodes.enroll(body.code, body.hardware, body.version, body.mac_hint, ip)
+    claim = await ctx.nodes.enrollment.request(body.code, body.hardware, body.version, body.mac_hint, ip)
     return EnrollOut(claim_id=claim.id, poll_after_s=3)
 
 
@@ -148,7 +148,7 @@ async def enroll_status(
 ) -> dict:
     ctx.ratelimit.hit("enroll-poll-ip", client_ip(request), 120, 60)
     response.headers["Cache-Control"] = "no-store"
-    return await ctx.nodes.claim_status(claim_id)
+    return await ctx.nodes.enrollment.status(claim_id)
 
 
 @router.get("/nodes/enrollments", response_model=Page[ClaimOut], summary="Richieste di abbinamento in attesa")
@@ -168,7 +168,7 @@ async def list_enrollments(
             created_at=c.created_at,
             expires_at=c.expires_at,
         )
-        for c in await ctx.nodes.list_claims()
+        for c in await ctx.nodes.enrollment.pending()
     ]
     return paginate(claims, limit, cursor)
 
@@ -195,7 +195,7 @@ async def approve(
 async def reject(
     claim_id: str, principal: Principal = Depends(require(P.nodes_manage)), ctx: AppContext = Depends(get_ctx)
 ) -> Response:
-    await ctx.nodes.reject(claim_id)
+    await ctx.nodes.enrollment.reject(claim_id)
     await ctx.audit.record(principal, "node.enroll_reject", claim_id)
     return Response(status_code=204)
 

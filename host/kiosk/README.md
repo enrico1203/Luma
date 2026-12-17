@@ -31,7 +31,7 @@ Il kiosk chiama direttamente `/usr/lib/chromium/chromium`, non lo script `/usr/b
 | Opzione | Perché |
 |---|---|
 | `--kiosk` | schermo intero senza barre né uscita |
-| `--enable-gpu-rasterization --ignore-gpu-blocklist` | senza, la rasterizzazione sul V3D del Pi 5 resta in software (`chrome://gpu`: `Rasterization: Software only`) e i fotogrammi del compositore peggiorano. Misure in `MISURE.md` |
+| `--enable-gpu-rasterization --ignore-gpu-blocklist` | senza, la rasterizzazione sul V3D del Pi 5 resta in software (`chrome://gpu`: `Rasterization: Software only`). Nelle misure la differenza è piccola, vedi `MISURE.md` |
 | `--ozone-platform=x11` | usa X anche se un giorno ci fosse anche Wayland |
 | `--touch-events=enabled` | eventi touch sempre attivi per il pannello USB |
 | `--disable-pinch` | niente zoom con due dita |

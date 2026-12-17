@@ -36,7 +36,7 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck -x scripts/*.sh scripts/smoke/*.sh mqtt/*.sh cloudflared/*.sh \
-            simulators/sim_node/*.sh web/build-frontend.sh
+            simulators/sim_node/*.sh
       - name: Caddyfile
         run: |
           docker run --rm -v "$PWD/web/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine \

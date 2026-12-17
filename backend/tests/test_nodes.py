@@ -151,7 +151,7 @@ def test_telemetry_dedup_and_state(client: TestClient) -> None:
     feed(client, "luma/nodes/n2/telemetry", msg)  # ritrasmissione del ponte
     feed(client, "luma/nodes/n2/telemetry", {**msg, "seq": 40, "ts": now - 60, "values": {"temperature": 7.1}})
     ctx = ctx_of(client)
-    assert ctx.nodes.duplicates == 1
+    assert ctx.nodes.seen.duplicates == 1
     dev = client.get("/api/v1/devices/n2", headers=admin).json()
     assert dev["state"]["temperature"] == 7.5, "una lettura arretrata non sovrascrive lo stato"
     assert dev["online"] is True
@@ -163,10 +163,9 @@ def test_telemetry_dedup_and_state(client: TestClient) -> None:
     assert [p["value"] for p in hist["points"]] == [7.1, 7.5]
     # dopo un riavvio la deduplica continua dal database
     run(client, ctx.nodes.flush)
-    ctx.nodes._seen.clear()
     run(client, ctx.nodes.load)
     feed(client, "luma/nodes/n2/telemetry", msg)
-    assert ctx.nodes.duplicates == 2
+    assert ctx.nodes.seen.duplicates == 2
 
 
 def test_state_lwt_and_events(client: TestClient) -> None:

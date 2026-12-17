@@ -147,7 +147,7 @@ def test_lora_node_through_gateway_with_dedup(mclient: TestClient, broker: dict[
     gw.publish("luma/nodes/n2/telemetry", {**reading, "seq": 8, "values": {"temperature": 4.5}})
     wait_for(lambda: c.get("/api/v1/devices/n2", headers=admin).json()["state"].get("temperature") == 4.5)
     ctx = ctx_of(c)
-    assert ctx.nodes.duplicates == 1
+    assert ctx.nodes.seen.duplicates == 1
     hist = c.get(
         "/api/v1/history", headers=admin, params={"device_id": "n2", "metric": "temperature", "resolution": "raw"}
     ).json()

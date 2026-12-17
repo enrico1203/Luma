@@ -105,8 +105,6 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
-      args:
-        FRONTEND_REQUIRED: ${LUMA_FRONTEND_REQUIRED:-1}
     environment:
       LUMA_BACKEND_UPSTREAM: backend:8000
       LUMA_CLOUDFLARED_METRICS_UPSTREAM: cloudflared:20241
