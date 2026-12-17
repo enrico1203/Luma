@@ -82,7 +82,7 @@ class OutputOut(BaseModel):
 
 @router.post("/command", status_code=204, summary="Musica: riproduci, pausa, brano successivo, volume, dispositivo")
 async def command(
-    body: MediaCommand, _: Principal = Depends(require(P.devices_control)), ctx: AppContext = Depends(get_ctx)
+    body: MediaCommand, _: Principal = Depends(require(P.media)), ctx: AppContext = Depends(get_ctx)
 ) -> Response:
     await ctx.connectors.run_action(CONNECTOR, "command", body.model_dump())
     await ctx.connectors.wake(CONNECTOR)
@@ -94,23 +94,19 @@ async def _items(ctx: AppContext, action: str, **params: Any) -> list[dict[str, 
 
 
 @router.get("/queue", response_model=list[TrackOut], summary="Prossimi brani in coda")
-async def queue(
-    _: Principal = Depends(require(P.devices_control)), ctx: AppContext = Depends(get_ctx)
-) -> list[dict[str, Any]]:
+async def queue(_: Principal = Depends(require(P.media)), ctx: AppContext = Depends(get_ctx)) -> list[dict[str, Any]]:
     return await _items(ctx, "queue")
 
 
 @router.get("/outputs", response_model=list[OutputOut], summary="Dispositivi su cui si può ascoltare la musica")
-async def outputs(
-    _: Principal = Depends(require(P.devices_control)), ctx: AppContext = Depends(get_ctx)
-) -> list[dict[str, Any]]:
+async def outputs(_: Principal = Depends(require(P.media)), ctx: AppContext = Depends(get_ctx)) -> list[dict[str, Any]]:
     return await _items(ctx, "outputs")
 
 
 @router.get("/search", response_model=list[FoundOut], summary="Cerca brani, album e playlist")
 async def search(
     q: str = Query(min_length=1, max_length=100),
-    _: Principal = Depends(require(P.devices_control)),
+    _: Principal = Depends(require(P.media)),
     ctx: AppContext = Depends(get_ctx),
 ) -> list[dict[str, Any]]:
     return await _items(ctx, "search", q=q)

@@ -51,6 +51,7 @@ class P(StrEnum):
     pairing_create = "pairing.create"
     notifications = "notifications"
     agent_use = "agent.use"
+    media = "media"
 
 
 _ALL = frozenset(P)
@@ -80,6 +81,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.pairing_create,
             P.notifications,
             P.agent_use,
+            P.media,
         }
     ),
     Role.guest: frozenset({P.devices_read, P.devices_control, P.rooms_read, P.layouts_read, P.self_manage}),
@@ -102,6 +104,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.system_read,
             P.notifications,
             P.agent_use,
+            P.media,
         }
     ),
 }

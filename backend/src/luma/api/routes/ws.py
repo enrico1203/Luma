@@ -42,7 +42,7 @@ TOP_PERMS: dict[str, P] = {
     "connectors": P.connectors_read,
     "routines": P.routines_read,
     "system": P.system_read,
-    "media": P.devices_read,
+    "media": P.media,
     "alarms": P.alarms_read,
 }
 
