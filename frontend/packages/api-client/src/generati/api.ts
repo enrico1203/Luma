@@ -470,6 +470,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/camera/{device_id}/debug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Riquadri su persone, volti, mani e oggetti per qualche secondo (solo webcam dell'hub)
+         * @description Gli elementi arrivano sul WebSocket come eventi `camera_detections`.
+         */
+        post: operations["debug_api_v1_camera__device_id__debug_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/camera/{device_id}/frame": {
         parameters: {
             query?: never;
@@ -498,6 +518,26 @@ export interface paths {
         put?: never;
         /** Registra una clip adesso */
         post: operations["record_api_v1_camera__device_id__record_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/camera/{device_id}/stream.mjpeg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diretta MJPEG senza ricodifica, solo in casa (solo webcam dell'hub)
+         * @description Per `<img>`: quasi nessun calcolo sull'hub. Dal tunnel non passa; fuori casa si usa /frame.
+         */
+        get: operations["mjpeg_api_v1_camera__device_id__stream_mjpeg_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2709,6 +2749,15 @@ export interface components {
             /** Node Id */
             node_id: string;
         };
+        /** DebugIn */
+        DebugIn: {
+            /**
+             * Seconds
+             * @description Da rinnovare finché il debug resta aperto
+             * @default 30
+             */
+            seconds?: number;
+        };
         /** DecisionIn */
         DecisionIn: {
             /** Approve */
@@ -2761,6 +2810,12 @@ export interface components {
         /** DisplaySettings */
         DisplaySettings: {
             /**
+             * Auto Brightness
+             * @description Luminosità calcolata dalla luce che vede la webcam dell'hub
+             * @default false
+             */
+            auto_brightness?: boolean;
+            /**
              * Idle Brightness
              * @default 20
              */
@@ -2784,6 +2839,12 @@ export interface components {
              * @enum {string}
              */
             theme?: "light" | "dark" | "auto";
+            /**
+             * Wake On Presence
+             * @description Esce dal riposo quando la webcam dell'hub vede qualcuno
+             * @default true
+             */
+            wake_on_presence?: boolean;
         };
         /** DraftOut */
         DraftOut: {
@@ -7337,6 +7398,93 @@ export interface operations {
             };
         };
     };
+    debug_api_v1_camera__device_id__debug_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebugIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     frame_api_v1_camera__device_id__frame_get: {
         parameters: {
             query?: never;
@@ -7444,6 +7592,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandAccepted"];
+                };
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mjpeg_api_v1_camera__device_id__stream_mjpeg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fotogrammi JPEG uno dopo l'altro */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "multipart/x-mixed-replace": unknown;
                 };
             };
             /** @description Richiesta non valida */

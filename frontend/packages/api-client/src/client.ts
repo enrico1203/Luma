@@ -114,6 +114,9 @@ export function createClient(options: HttpOptions | Http = {}) {
         r('POST', '/api/v1/camera/{device_id}/webrtc', { device_id: id }, { body: { sdp } satisfies S<'WebRtcDescription'> }),
       clips: (id: string, limit: number) =>
         r('GET', '/api/v1/camera/{device_id}/clips', { device_id: id }, { query: { limit } }),
+      /** Riquadri del debug per `seconds` secondi, come eventi `camera_detections` (solo webcam dell'hub). */
+      debug: (id: string, seconds: number) =>
+        r('POST', '/api/v1/camera/{device_id}/debug', { device_id: id }, { body: { seconds } satisfies S<'DebugIn'> }),
     },
 
     notifications: {
@@ -145,6 +148,7 @@ export function createClient(options: HttpOptions | Http = {}) {
     },
 
     system: {
+      readBrightness: () => r('GET', '/api/v1/system/display/brightness'),
       brightness: (percent: number) =>
         r(
           'PUT',

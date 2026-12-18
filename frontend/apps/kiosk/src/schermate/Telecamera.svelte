@@ -1,6 +1,6 @@
 <script lang="ts">
   // Telecamera: video in diretta e movimenti registrati.
-  import { Diretta, Interruttore, Scheda } from '@luma/ui';
+  import { Diretta, Interruttore, Rilevamenti, Scheda, SelettoreSegmenti } from '@luma/ui';
   import type { Clip } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { orologio } from '../lib/orologio.svelte';
@@ -11,8 +11,29 @@
   }
   let { attiva }: Props = $props();
 
-  const cam = $derived(Object.values(luma.stato?.devices ?? {}).find((d) => d.capabilities.includes('camera')));
+  // Prima le telecamere dei nodi, poi quelle che fanno solo la diretta.
+  const telecamere = $derived(
+    Object.values(luma.stato?.devices ?? {})
+      .filter((d) => d.capabilities.includes('camera'))
+      .sort((a, b) => Number(b.capabilities.includes('motion')) - Number(a.capabilities.includes('motion'))),
+  );
+  let sceltaCam = $state('');
+  const cam = $derived(telecamere.find((d) => d.id === sceltaCam) ?? telecamere[0]);
+  const movimenti = $derived(!!cam?.capabilities.includes('motion'));
   const registra = $derived(!!cam?.state.record_motion);
+
+  // Debug della webcam dell'hub: riquadri su persone, volti, mani e oggetti.
+  // La richiesta vale 30 secondi e si rinnova finché il debug resta aperto.
+  let debug = $state(false);
+  const conDebug = $derived(cam?.source.type === 'hub');
+  $effect(() => {
+    if (!debug || !conDebug || !attiva || !cam) return;
+    const id = cam.id;
+    const rinnova = () => luma.client.camera.debug(id, 30).catch(() => (debug = false));
+    void rinnova();
+    const t = setInterval(rinnova, 20000);
+    return () => clearInterval(t);
+  });
 
   let clip = $state<Clip[]>([]);
   let scelta = $state<Clip | null>(null);
@@ -26,7 +47,8 @@
   $effect(() => {
     const id = cam?.id;
     void cam?.state.last_clip_at;
-    if (attiva && id) caricaClip(id);
+    if (attiva && id && movimenti) caricaClip(id);
+    else clip = [];
   });
 
   $effect(() => {
@@ -52,15 +74,28 @@
     <div class="testata">
       <div>
         <h1 class="luma-titolo">{cam.name}</h1>
-        <p class="luma-sottotitolo">I video restano sull’hub</p>
+        <p class="luma-sottotitolo">{movimenti ? 'I video restano sull’hub' : 'Solo diretta, senza registrazioni'}</p>
       </div>
-      <div class="registra">
-        <span>Registra i movimenti</span>
-        <Interruttore checked={registra} label="Registra i movimenti" onchange={cambiaRegistrazione} disabled={!cam.online} />
-      </div>
+      {#if telecamere.length > 1}
+        <SelettoreSegmenti
+          label="Telecamera"
+          segmenti={telecamere.map((t) => ({ id: t.id, label: t.name }))}
+          valore={cam.id}
+          onchange={(id) => {
+            sceltaCam = id;
+            scelta = null;
+          }}
+        />
+      {/if}
+      {#if movimenti}
+        <div class="registra">
+          <span>Registra i movimenti</span>
+          <Interruttore checked={registra} label="Registra i movimenti" onchange={cambiaRegistrazione} disabled={!cam.online} />
+        </div>
+      {/if}
     </div>
     <div class="pannelli">
-      <div class="video">
+      <div class="video" class:largo={!movimenti}>
         {#if scelta}
           {#if erroreVideo}
             <img src={miniatura(scelta)} alt="" class="riempi" />
@@ -74,11 +109,17 @@
           </button>
         {:else}
           {#if attiva && cam.online}
+            {#key cam.id}
             <Diretta
               descrizione="{cam.name} in diretta"
               negozia={(sdp) => luma.luma.client.camera.negotiate(cam.id, sdp)}
               fotogramma={(t) => luma.luma.client.camera.frameUrl(cam.id, t)}
+              mjpeg={conDebug ? `/api/v1/camera/${encodeURIComponent(cam.id)}/stream.mjpeg` : undefined}
             />
+            {/key}
+          {/if}
+          {#if debug && conDebug}
+            <Rilevamenti elementi={luma.rilevamenti[cam.id] ?? []} />
           {/if}
           {#if !cam.online}
             <div class="messaggio">La telecamera non risponde</div>
@@ -86,8 +127,14 @@
           <div class="etichetta">
             <span class="pallino" aria-hidden="true"></span>{cam.online ? 'In diretta' : 'Non in linea'}
           </div>
+          {#if conDebug && cam.online}
+            <button type="button" class="etichetta debug" aria-pressed={debug} onclick={() => (debug = !debug)}>
+              {debug ? 'Nascondi debug' : 'Mostra debug'}
+            </button>
+          {/if}
         {/if}
       </div>
+      {#if movimenti}
       <Scheda style="width:280px;height:396px;display:flex;flex-direction:column;gap:18px">
         <div class="mov-testa">
           <h2>Movimenti</h2>
@@ -119,6 +166,7 @@
           </ul>
         {/if}
       </Scheda>
+      {/if}
     </div>
   {/if}
 </div>
@@ -158,6 +206,9 @@
     overflow: hidden;
     background: var(--luma-surface-3);
   }
+  .video.largo {
+    width: 868px;
+  }
   .riempi {
     position: absolute;
     inset: 0;
@@ -179,6 +230,12 @@
     gap: 8px;
     font-size: 13px;
     font-weight: 600;
+  }
+  .debug {
+    left: auto;
+    right: 16px;
+    min-height: 44px;
+    top: 10px;
   }
   .pallino {
     width: 8px;

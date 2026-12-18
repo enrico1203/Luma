@@ -50,6 +50,11 @@ Comando: `POST /devices/{id}/commands` con `{"capability":"brightness","value":7
 
 Un nodo con il modulo `camera` attivo è un dispositivo con le capacità `camera` e `motion`. Nello stato: `motion`, `last_motion_at`, `last_clip_at`, `record_motion`. La capacità `camera` accetta il comando `{"record_motion": bool}`, che cambia la configurazione del nodo.
 
+- **Webcam dell'hub**: se `LUMA_HUB_CAMERA` è impostata, c'è il dispositivo `hub` con le capacità `camera` e `motion`, come un nodo. In più, nello stato: `gesture` (il gesto appena visto, torna `null` dopo 2 secondi), `last_gesture_at`, `last_presence_at`, `vision_error`. Solo per questa webcam:
+  - `GET /camera/hub/stream.mjpeg`: diretta MJPEG per `<img>`, senza ricodifica. Il tunnel risponde 403 `video_local_only`.
+  - `POST /camera/hub/debug` con `{"seconds": 5–120}`: per quel tempo arrivano sul WebSocket gli eventi `camera_detections` con `device_id` e `items` (ogni elemento: `kind` tra person, object, face, hand; `label`; `score`; `box` [x, y, larghezza, altezza] in frazioni dell'immagine; per le mani `points`). Va rinnovato finché il debug resta aperto.
+  - Quando vede qualcuno e `display.wake_on_presence` è vero, manda l'evento `display_wake` e chiede a hostd di accendere lo schermo.
+  - `ambient_light` (0–100) stima la luce della stanza ogni 10 secondi. Con `display.auto_brightness` il backend imposta la luminosità del display, tra 15 e 100, al massimo ogni 30 secondi e solo per cambi di almeno 5 punti.
 - **Diretta in casa**: `POST /camera/{id}/webrtc` riceve l'offerta SDP completa di candidati e restituisce la risposta. Un solo scambio, senza trickle ICE. Il video passa dalla porta 8555 dell'hub.
 - **Fuori casa**: `GET /camera/{id}/frame` ogni due secondi. Dal tunnel il video non passa.
 - **Clip**: `GET /camera/{id}/clips`, dalla più recente. `video_url` accetta le richieste parziali (`Range`). Si conservano per `clips_keep_days` giorni (`/settings`) e comunque entro lo spazio di `LUMA_CLIPS_MAX_MB`.

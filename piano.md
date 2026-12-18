@@ -142,6 +142,7 @@ flowchart LR
 | `mqtt` | container Mosquitto | messaggi con nodi ed ESP32, solo in rete locale |
 | `cloudflared` | container ufficiale | unica via d'accesso dall'esterno |
 | `media` | container go2rtc | video della telecamera verso display, web e iPhone |
+| `vision` | container senza dispositivi: legge l'MJPEG della webcam da go2rtc | movimento, persone, volti, mani e gesti della webcam dell'hub (MediaPipe), clip. Vedi `vision/README.md` |
 | `voice` | container con accesso al microfono | parola di attivazione "Hey Luma" e trascrizione del parlato. Il backend legge il testo e lo manda al display, che interroga l'agente e mostra la risposta |
 | `kiosk` | sull'host (H-01) | X server e Chromium |
 | `luma-hostd` | servizio systemd sull'host | le poche operazioni che richiedono l'host: WiFi, luminosità, riavvii, aggiornamenti |
@@ -187,7 +188,7 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 | D-14 | Google Calendar | Lettura con l'indirizzo iCal segreto, OAuth solo se serve scrivere eventi | fase 6 |
 | D-15 | Riproduzione Spotify | La Web API controlla i dispositivi Spotify già accesi (fatto). Per suonare dall'hub: Spotify Soloist, il client ufficiale, installato sull'host. Richiede un altoparlante (H-05), PipeWire e una chiave personale; non si può mettere in un'immagine Docker. Alternativa: librespot | con l'altoparlante |
 | D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |
-| D-17 | Uso di webcam e microfono dell'hub | Il microfono serve a "Hey Luma" (fatto). La webcam resta inutilizzata. Possibile: accendere il display quando qualcuno si avvicina | da confermare |
+| D-17 | Uso di webcam e microfono dell'hub | Il microfono serve a "Hey Luma" (fatto). La webcam dell'hub è il dispositivo `hub` (se `LUMA_HUB_CAMERA` è impostata): diretta, movimento, clip, persone, volti, mani e gesti con il servizio `vision`. Un gesto può far partire una routine; una persona fa uscire il display dal riposo. In casa la diretta è MJPEG senza ricodifica, perché il Pi 5 non codifica H.264 in hardware | presa il 18/12 |
 | D-18 | Servizio per i pacchi | Inserimento manuale del codice con un fornitore sostituibile | fase 6 |
 | D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, modificabile dalla console, e un limite di 10 GB. L'FTP esterno resta facoltativo e non è scritto | fase 7 |
 | D-20 | Modelli per Luma Agent | API compatibile con OpenAI (chat completions con strumenti): copre DeepSeek e la maggior parte dei provider. Indirizzo, modello e chiave si scelgono nelle impostazioni | fase 6 |
@@ -608,7 +609,7 @@ I driver stanno dietro un'interfaccia: il codice che li usa non sa se parla con 
 |---|---|---|---|
 | **H-01** | Come avviare X server e Chromium: tutto in un container Alpine, X sull'host e Chromium nel container, oppure entrambi sull'host | Le tre varianti con gli stessi gesti. Controllare in `chrome://gpu` che l'accelerazione sia attiva, poi confrontare i fotogrammi | Si apre il kiosk in un browser normale a 1024×600 |
 | **H-02** | Se Chromium regge gli obiettivi di fluidità e se X11 ha tearing | Prove della sezione 7 sul Pi 5, anche dopo 24 ore e a caldo. Confronto con Wayland, che oggi è il predefinito di Raspberry Pi OS | Limiti con CPU rallentata |
-| **H-03** | Modello del display, HDMI o DSI, come arriva il tocco, se la luminosità è regolabile | `xinput`, prova multitocco, ricerca del controllo della retroilluminazione | Tocco simulato, luminosità come comando senza effetto |
+| **H-03** | Modello del display, HDMI o DSI, come arriva il tocco, se la luminosità è regolabile | `xinput`, prova multitocco, ricerca del controllo della retroilluminazione | Tocco simulato, luminosità come comando senza effetto. Sul Pi di sviluppo (18/12): MPI7002 7" HDMI, niente `/sys/class/backlight`, DDC non risponde; la luminosità passa da `xrandr --brightness` (attenuazione software) |
 | **H-04** | Opzioni di Chromium: rasterizzazione su GPU, `zero-copy`, piattaforma grafica | Una alla volta, misurando | Nessuna opzione speciale |
 | **H-05** | Uscita audio e microfono. Il microfono c'è: la webcam UGREEN compare come scheda audio USB (verificato il 16/12). Manca l'altoparlante: USB, HDMI o altro | Registrazione dal microfono della webcam a 1–3 metri, riproduzione con l'altoparlante scelto (serve solo a sveglie e musica: l'agente risponde a schermo) | Sveglia solo visiva |
 | **H-06** | Passaggio da Ethernet a WiFi e comportamento di NetworkManager sul Pi 5 | Staccare il cavo, password errata, rete nascosta, router riavviato | `sim-hostd` |

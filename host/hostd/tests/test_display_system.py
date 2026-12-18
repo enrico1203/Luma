@@ -7,9 +7,11 @@ from luma_hostd.errors import HostdError
 from luma_hostd.system import System, compose_base
 
 
-def test_brightness_unsupported_without_backlight(cfg):
-    d = Display(cfg, FakeRunner())
-    assert d.brightness_method() == "none"
+def test_brightness_unsupported_without_backlight_and_x(cfg):
+    r = FakeRunner()
+    r.on("xrandr", rc=1, err="Can't open display")
+    d = Display(cfg, r)
+    assert d.brightness_method() == "xrandr"
     for p in (None, 50):
         with pytest.raises(HostdError) as e:
             d.brightness(p)
@@ -24,6 +26,37 @@ def test_brightness_sysfs(cfg, fake_root):
     assert d.brightness(None) == {"percent": 100, "method": "sysfs"}
     assert d.brightness(40) == {"percent": 40, "method": "sysfs"}
     assert (fake_root / "sys/class/backlight/10-0045/brightness").read_text() == "102"
+
+
+XRANDR = """Screen 0: minimum 320 x 200, current 1024 x 600
+HDMI-A-1 disconnected (normal left inverted right x axis y axis)
+\tBrightness: 1.0
+HDMI-A-2 connected primary 1024x600+0+0 (0x46) normal (normal left inverted right x axis y axis) 154mm x 86mm
+\tIdentifier: 0x43
+\tGamma:      1.0:1.0:1.0
+\tBrightness: 0.80
+"""
+
+
+def test_brightness_xrandr_without_backlight(cfg):
+    from luma_hostd.runner import Result
+
+    r = FakeRunner()
+    screen = {"brightness": "0.80"}
+    r.on("xrandr", "--verbose", fn=lambda argv: Result(0, XRANDR.replace("0.80", screen["brightness"]), ""))
+
+    def set_brightness(argv):
+        screen["brightness"] = argv[-1]
+        return Result(1, "", "X Error of failed request:  BadMatch")  # come sul Pi 5
+
+    r.on("xrandr", "--output", fn=set_brightness)
+    d = Display(cfg, r)
+    assert d.brightness(None) == {"percent": 80, "method": "xrandr"}
+    assert d.brightness(3) == {"percent": 10, "method": "xrandr"}  # mai nero
+    assert ["xrandr", "--output", "HDMI-A-2", "--brightness", "0.10"] in r.calls
+    r.on("xrandr", "--output", rc=1, err="Can't open display")  # non cambia niente
+    with pytest.raises(HostdError):
+        d.brightness(50)
 
 
 def test_brightness_ddcutil_configured(cfg):

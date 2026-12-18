@@ -1,6 +1,6 @@
 # Stato dei lavori
 
-Aggiornato il 17 dicembre 2026, notte. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
+Aggiornato il 18 dicembre 2026. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
 
 Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, indirizzo iCal del calendario, Client ID di Spotify. Si inseriscono dalla console.
 
@@ -50,9 +50,9 @@ La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` 
 
 ### `host/`: `luma-hostd`, kiosk, installazione
 
-- `hostd`: pronto, 135 test passati. Protocollo JSON a righe su `/run/luma/hostd.sock`, elenco chiuso di comandi. La rete passa da NetworkManager se c'è, altrimenti resta in sola lettura con errore `wifi_unavailable`.
+- `hostd`: pronto, 137 test passati. Protocollo JSON a righe su `/run/luma/hostd.sock`, elenco chiuso di comandi. La rete passa da NetworkManager se c'è, altrimenti resta in sola lettura con errore `wifi_unavailable`. Senza retroilluminazione la luminosità passa da `xrandr --brightness`, che scurisce i colori.
 - `kiosk`: script, unità systemd, variante in container e strumenti di misura in `host/kiosk/tools`. Le misure di H-01 e H-04 sono in `host/kiosk/MISURE.md`: host e container tengono 60 fps.
-- `install.sh`: scritto, mai eseguito sul Pi.
+- `install.sh`: eseguito sul Pi il 18/12 con `--no-kiosk --kiosk-user dietpi`. Il kiosk si apre ancora con `apri-display.sh`.
 
 ### `backend/`
 
@@ -62,7 +62,7 @@ Sul Pi passano 108 test in Docker con Python 3.14 e PostgreSQL 18. Il backend ge
 - `connectors/types/`: meteo, notizie, calendario, raccolta, pacchi, Telegram, Spotify (con le rotte in `api/routes/media.py`);
 - `nodes/`: configurazione e ponti (`service.py`), abbinamento (`enrollment.py`), messaggi MQTT (`messages.py`), duplicati (`seen.py`), comandi (`commands.py`);
 - `notifications/` e `parcels/`;
-- `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`);
+- `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`), webcam dell'hub con il servizio `vision` (`hub.py`: movimento, clip, gesti, risveglio del display, luminosità automatica);
 - `agent/`: client del modello (`llm.py`), strumenti ricavati da OpenAPI e regole delle conferme (`tools.py`), istruzioni (`prompt.py`), conversazioni (`service.py`), collegamento con `voice` (`voice.py`).
 
 Test: `sh backend/scripts/test-docker.sh`, dalla radice della repository e sul Pi. Per file o opzioni: `sh backend/scripts/test-docker.sh "tests/test_ws.py -x"`.
@@ -71,21 +71,28 @@ Test: `sh backend/scripts/test-docker.sh`, dalla radice della repository e sul P
 
 Riconosce "Hey Luma" e trascrive la frase; `voice/README.md` spiega come funziona e come si prova senza microfono. 15 test. La voce si attiva da Luma Agent → Configurazione.
 
+### `vision/`
+
+Guarda la webcam dell'hub con MediaPipe: movimento, persone, volti, mani, gesti, luce della stanza e clip. `vision/README.md` riporta modelli, consumi e limiti. 9 test, che non richiedono i modelli. In console e sul display la pagina Telecamera ha "Mostra debug", che disegna i riquadri. Le soglie per le persone sono state provate su poche scene.
+
 ### `frontend/`
 
 Le chiamate usano il contratto OpenAPI. Per rigenerare i tipi eseguire `npm run genera-tipi -w packages/api-client` da `frontend/`. La demo è stata rimossa.
 
-- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Musica, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette dieci eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
+- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Musica, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette undici eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
 - Il kiosk usa lo stato WebSocket e le disposizioni salvate dall’API. Il PIN si conferma con OK dopo 4–8 cifre. Dopo la prima accensione le impostazioni WiFi richiedono un PIN impostato dalla console. Se manca il PIN e il WiFi è già assente, serve una connessione via Ethernet per configurarlo.
 - Sul Mac sono passati 58 test Vitest, i controlli di token e icone e la compilazione. Svelte non segnala errori o avvertenze. Il kiosk carica 81,4 KB iniziali di JavaScript compresso su 150 KB disponibili.
 - Playwright verifica prima accensione da telefono, rete nascosta, rinnovo e revoca della sessione, campi JSON, PIN e aggiornamento della Home. Sul cursore di luminosità a 1024 × 600, con CPU rallentata sei volte, cinque prove consecutive hanno dato 16,67 ms al 95° percentile e 21,94–23,84 ms al primo movimento. Il comando parte una volta al rilascio. Mancano le misure degli altri gesti sul display fisico.
 
 ### Infrastruttura
 
-**Lo stack gira sul Pi** (16/12 sera) in `/root/luma-dev/main`, progetto compose `luma`, con i simulatori:
-`docker compose -p luma -f compose.yaml -f compose.dev.yaml --profile hostd --profile nodi up -d --build` (con `DOCKER_BUILDKIT=0`). Tutti i servizi risultano sani. `https://luma.nuvola.zip/api/v1/health` risponde da internet. I segreti sono in `locale/secrets` sul Pi (`scripts/gen-secrets.sh --dev`); il token del tunnel è stato copiato nel volume `luma_tunnel`.
+**Lo stack gira sul Pi** (16/12 sera) in `/root/luma-dev/main`, progetto compose `luma`, con i nodi simulati e, dal 18/12, `luma-hostd` vero:
+`docker compose -p luma -f compose.yaml -f compose.dev.yaml -f compose.hub.yaml --profile nodi up -d --build` (con `DOCKER_BUILDKIT=0`). Nel `.env` del Pi: `LUMA_HOSTD_GID=986` (gruppo `luma`) e `LUMA_HUB_CAMERA`. In `/etc/luma/hostd.env`: cartella del progetto e file compose.
+Rete del Pi dal 18/12: NetworkManager gestisce la WiFi, eth0 resta a ifupdown (in NetworkManager risulta `unmanaged`). Sono stati tolti `dtoverlay=disable-wifi` e il blocco di `brcmfmac` di DietPi. Le copie dei file originali hanno il suffisso `.prima-di-luma`: `/etc/network/interfaces`, `/boot/firmware/config.txt`, `/etc/modprobe.d/dietpi-disable_wifi.conf`. Tutti i servizi risultano sani. `https://luma.nuvola.zip/api/v1/health` risponde da internet. I segreti sono in `locale/secrets` sul Pi (`scripts/gen-secrets.sh --dev`); il token del tunnel è stato copiato nel volume `luma_tunnel`.
 Sicurezza: sull'ascoltatore del tunnel Caddy blocca `/api/v1/setup*` con 403 (`setup_local_only`), altrimenti chiunque da internet potrebbe creare l'amministratore di un hub nuovo. La prima accensione è ancora da fare.
-Per aprire il display sul Pi si usa `sh host/kiosk/apri-display.sh`. Le immagini di sviluppo compilate per le prove hanno nomi separati da quelle dello stack principale.
+Per aprire il display sul Pi si usa `sh host/kiosk/apri-display.sh`.
+Il kiosk gira sopra la sessione MATE dell'utente `dietpi`. Il 18/12 il pannello MATE è stato nascosto e privato dell'orologio, perché toccando l'ora di LUMA si apriva il calendario di MATE. Per tornare indietro: `gsettings set org.mate.panel object-id-list "['menu-bar', 'notification-area', 'clock']"` e `auto-hide false` sul pannello `top`, come utente `dietpi`.
+Se l'amministratore non ricorda la password: `docker exec -it luma-backend-1 python -m luma reset-password <utente>`. La password si scrive nel terminale e le sessioni aperte di quell'utente si chiudono. Le immagini di sviluppo compilate per le prove hanno nomi separati da quelle dello stack principale.
 
 ### Come ripetere le prove del frontend
 
@@ -115,13 +122,18 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 1. Provare i gesti con il dito sul display (H-02). Le schermate luci, clima, telecamera e routine corrispondono ai riferimenti nella disposizione; Home piena e Musica in riproduzione vanno riviste con i dati veri.
 
-2. Revisione della semplicità (`docs/revisione-semplicita.md`): restano 2, 3, 12, 15 e 16.
-3. Fase 4. Verificare sul display fisico le modifiche fatte dalla console.
-4. Fase 5. Verifica da rete mobile e controllo dell’accesso esterno.
-5. Fase 8: "Hey Luma" detto da persone vere, Spotify con un account Premium, altoparlante e Spotify Soloist sull'host.
-6. App iPhone (`Luma-IOS`, accanto a questa cartella): prova su un telefono vero, poi decidere se servono le notifiche push.
+2. Webcam dell'hub: puntarla dove passano le persone e controllare di giorno e di sera le soglie di persone, gesti e luce. La luce si stima da luminosità dell'immagine e fotogrammi al secondo, perché la webcam regola da sola l'esposizione e non dice quanto espone.
+3. H-06: ora che sul Pi c'è NetworkManager si può provare il passaggio da Ethernet a WiFi.
+4. Revisione della semplicità (`docs/revisione-semplicita.md`): restano 2, 3, 12, 15 e 16.
+5. Fase 4. Verificare sul display fisico le modifiche fatte dalla console.
+6. Fase 5. Verifica da rete mobile e controllo dell’accesso esterno.
+7. Fase 8: "Hey Luma" detto da persone vere, Spotify con un account Premium, altoparlante e Spotify Soloist sull'host.
+8. App iPhone (`Luma-IOS`, accanto a questa cartella): prova su un telefono vero, poi decidere se servono le notifiche push.
 
 ## Cronologia
+
+- 18/12 pomeriggio: servizio `vision` e webcam dell'hub completa: movimento, clip di almeno 30 secondi, persone, volti, mani, gesti come trigger delle routine, risveglio del display, debug con i riquadri in console e sul display. Sul Pi, con la webcam ferma, vision usa circa il 2% di un core e go2rtc l'1%; durante un movimento vision sale al 35–70%. In casa la diretta della webcam dell'hub è MJPEG senza ricodifica (prima l'H.264 costava un core intero). Errore corretto: la fine del movimento (10 s) e quella della clip (5 s) non coincidevano, e in quei secondi a ogni fotogramma partiva una clip vuota; cancellate 296 clip da 0 secondi. `luma-hostd` vero installato al posto di sim-hostd. Luminosità con xrandr, provata sullo schermo: xrandr la applica ma esce con BadMatch, quindi hostd controlla il valore riletto. Luminosità automatica dalla webcam. WiFi riattivata con NetworkManager e Pi riavviato: la ricerca delle reti è reale (4 reti trovate) e cavo e Tailscale sono rimasti attivi. PIN delle impostazioni: il display spiega dove si imposta e mostra il QR della console.
+- 18/12: prima accensione fatta dal display (utente `admin`, Pordenone). L'orologio del kiosk non partiva e restava sull'ora di caricamento della pagina; corretto. Comando `reset-password` nel backend. Microfono della webcam provato sul Pi: registra, la voce resta spenta finché non si attiva dalla console. Webcam dell'hub in diretta (dispositivo `hub`, `LUMA_HUB_CAMERA` nel `.env` del Pi): go2rtc ricodifica in software, circa 90% di un core mentre qualcuno guarda.
 
 - 17/12 notte: misure H-01 sul display, prova dei ruoli su tutta l'API, servizio dei nodi diviso, cloudflared e immagine web più semplici.
 - 17/12 notte: app iPhone in SwiftUI, provata nel simulatore con un hub temporaneo sul Pi.

@@ -176,6 +176,10 @@ export interface SystemState {
     /** secondi senza tocchi prima dello schermo a riposo (0 = mai) */
     idle_s: number;
     idle_brightness: number;
+    /** esce dal riposo quando la webcam dell'hub vede qualcuno */
+    wake_on_presence: boolean;
+    /** luminosità calcolata dalla luce che vede la webcam dell'hub */
+    auto_brightness: boolean;
   };
   /** c'è un PIN per le impostazioni del display */
   display_pin_set: boolean;

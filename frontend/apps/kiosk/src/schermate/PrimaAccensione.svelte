@@ -6,6 +6,7 @@
   import Livello from '../componenti/Livello.svelte';
   import SceltaWifi from '../componenti/SceltaWifi.svelte';
   import { luma } from '../lib/luma.svelte';
+  import { indirizzoConsole } from '../lib/console';
 
   interface Props {
     aperta: boolean;
@@ -24,15 +25,7 @@
   let saltaPosizione = $state(false);
   let tunnelSalvato = $state(false);
   let lingua = $state<'it' | 'en'>('it');
-  const indirizzo = $derived.by(() => {
-    const rete = luma.stato?.system.network;
-    const indirizzi =
-      rete?.primary === 'ethernet'
-        ? rete.ethernet?.interfaces.find((i) => i.carrier)?.addresses
-        : rete?.wifi?.addresses;
-    const ip = indirizzi?.map((v) => v.split('/')[0]).find((v) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(v));
-    return ip && rete?.backend !== 'simulator' ? 'http://' + ip : 'http://luma.local';
-  });
+  const indirizzo = $derived(indirizzoConsole(luma.stato?.system.network));
   const fatti = $derived(luma.stato?.system.setup.steps);
   const collegato = $derived(luma.stato?.system.network.state !== 'no_link');
 

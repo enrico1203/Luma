@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { Tastiera } from '@luma/ui';
+  import { CodiceQr, Tastiera } from '@luma/ui';
   import { Springs, presets } from '@luma/motion';
   import { onDestroy } from 'svelte';
   import { luma } from '../lib/luma.svelte';
+  import { indirizzoConsole } from '../lib/console';
+
+  const paginaDisplay = $derived(indirizzoConsole(luma.stato?.system.network) + '/#/display');
 
   let pin = $state('');
   let errore = $state<string | null>(null);
@@ -57,7 +60,20 @@
     />
   </div>
 {:else}
-  <p>Per sbloccare le impostazioni, apri la sezione Display della console web e imposta un PIN.</p>
+  <div class="pin">
+    <div class="pin-testo">
+      <h1 class="luma-titolo">Impostazioni</h1>
+      <p class="luma-sottotitolo">Serve un PIN, che ancora non c’è</p>
+      <p class="spiega">
+        Il PIN protegge le impostazioni del display. Si sceglie dalla console web: pagina <strong>Display</strong>,
+        sezione <strong>PIN delle impostazioni</strong>. Poi torna qui e inseriscilo.
+      </p>
+    </div>
+    <div class="qr">
+      <CodiceQr testo={paginaDisplay} etichetta="Apri la pagina Display della console" lato={160} />
+      <span>{paginaDisplay}</span>
+    </div>
+  </div>
 {/if}
 
 <style>
@@ -100,6 +116,20 @@
     font-size: 15px;
     font-weight: 600;
     color: var(--luma-accent-red);
+  }
+  .spiega {
+    margin-top: 24px;
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--luma-alpha-text-55);
   }
   .aiuto {
     margin-top: 24px;

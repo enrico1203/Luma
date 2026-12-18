@@ -43,6 +43,7 @@ services:
       LUMA_DATABASE_PASSWORD_FILE: /run/secrets/db_password
       LUMA_PUBLIC_URL: https://${LUMA_CONSOLE_HOST:-luma.nuvola.zip}
       LUMA_MQTT_HOST: mqtt
+      LUMA_HUB_CAMERA: ${LUMA_HUB_CAMERA:-}
       LUMA_MQTT_PORT: "1883"
       LUMA_MQTT_USERNAME: backend
       LUMA_MQTT_PASSWORD_FILE: /run/secrets/mqtt_backend_password
@@ -172,6 +173,13 @@ services:
     environment:
       LUMA_WEBRTC_LOCAL: 127.0.0.1:${LUMA_WEBRTC_PORT:-8555}
       LUMA_WEBRTC_CANDIDATE: ${LUMA_HUB_HOSTNAME:-luma.local}:${LUMA_WEBRTC_PORT:-8555}
+      LUMA_HUB_CAMERA: ${LUMA_HUB_CAMERA:-}
+    volumes:
+      # /dev intera perché la webcam si può staccare e riattaccare; la regola
+      # sotto lascia aprire solo i dispositivi video.
+      - /dev:/dev:ro
+    device_cgroup_rules:
+      - "c 81:* rmw" # video4linux
     ports:
       # WebRTC dentro casa. Il tunnel non trasporta questo traffico.
       - "${LUMA_WEBRTC_PORT:-8555}:8555/tcp"
@@ -204,6 +212,21 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    cap_drop: [ALL]
+    networks: [core]
+
+  # Webcam dell'hub: movimento, persone, volti, mani, gesti, clip. Legge l'MJPEG
+  # da go2rtc e lavora solo se il backend la usa (LUMA_HUB_CAMERA impostata).
+  vision:
+    <<: *hardening
+    image: ${LUMA_IMAGE_PREFIX:-luma}/vision:${LUMA_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: vision/Dockerfile
+    read_only: true
+    tmpfs:
+      # clip in scrittura, finché il backend non le scarica
+      - /tmp:size=512m
     cap_drop: [ALL]
     networks: [core]
 

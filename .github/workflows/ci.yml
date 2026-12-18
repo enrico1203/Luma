@@ -105,7 +105,7 @@ jobs:
           done
 
   simulatori:
-    name: Simulatori hostd e WLED, voce (Python 3.14)
+    name: Simulatori hostd e WLED, voce e visione (Python 3.14)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -119,6 +119,9 @@ jobs:
             python -m pytest -q "$d"
           done
       - run: pip install sherpa-onnx numpy && PYTHONPATH=voice python -m pytest -q voice/tests
+      # I test di vision non usano MediaPipe; la clip vuole ffmpeg.
+      - run: sudo apt-get install -y -q ffmpeg
+      - run: pip install opencv-contrib-python-headless==5.1.0.95 numpy && PYTHONPATH=vision python -m pytest -q vision/tests
 
   frontend:
     name: Frontend (check, vitest, build)

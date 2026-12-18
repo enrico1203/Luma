@@ -1486,6 +1486,20 @@
         "title": "Credentials",
         "type": "object"
       },
+      "DebugIn": {
+        "properties": {
+          "seconds": {
+            "default": 30,
+            "description": "Da rinnovare finché il debug resta aperto",
+            "maximum": 120.0,
+            "minimum": 5.0,
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "title": "DebugIn",
+        "type": "object"
+      },
       "DecisionIn": {
         "properties": {
           "approve": {
@@ -1616,6 +1630,12 @@
       },
       "DisplaySettings": {
         "properties": {
+          "auto_brightness": {
+            "default": false,
+            "description": "Luminosità calcolata dalla luce che vede la webcam dell'hub",
+            "title": "Auto Brightness",
+            "type": "boolean"
+          },
           "idle_brightness": {
             "default": 20,
             "maximum": 100.0,
@@ -1655,6 +1675,12 @@
             ],
             "title": "Theme",
             "type": "string"
+          },
+          "wake_on_presence": {
+            "default": true,
+            "description": "Esce dal riposo quando la webcam dell'hub vede qualcuno",
+            "title": "Wake On Presence",
+            "type": "boolean"
           }
         },
         "title": "DisplaySettings",
@@ -9749,6 +9775,112 @@
         ]
       }
     },
+    "/api/v1/camera/{device_id}/debug": {
+      "post": {
+        "description": "Gli elementi arrivano sul WebSocket come eventi `camera_detections`.",
+        "operationId": "debug_api_v1_camera__device_id__debug_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebugIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Riquadri su persone, volti, mani e oggetti per qualche secondo (solo webcam dell'hub)",
+        "tags": [
+          "telecamera"
+        ]
+      }
+    },
     "/api/v1/camera/{device_id}/frame": {
       "get": {
         "operationId": "frame_api_v1_camera__device_id__frame_get",
@@ -9954,6 +10086,105 @@
           }
         },
         "summary": "Registra una clip adesso",
+        "tags": [
+          "telecamera"
+        ]
+      }
+    },
+    "/api/v1/camera/{device_id}/stream.mjpeg": {
+      "get": {
+        "description": "Per `<img>`: quasi nessun calcolo sull'hub. Dal tunnel non passa; fuori casa si usa /frame.",
+        "operationId": "mjpeg_api_v1_camera__device_id__stream_mjpeg_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "multipart/x-mixed-replace": {}
+            },
+            "description": "Fotogrammi JPEG uno dopo l'altro"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Diretta MJPEG senza ricodifica, solo in casa (solo webcam dell'hub)",
         "tags": [
           "telecamera"
         ]

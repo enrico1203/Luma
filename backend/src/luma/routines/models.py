@@ -49,6 +49,14 @@ class Motion(Params):
     device_id: str | None = Field(None, title="Dispositivo", description="Vuoto = qualsiasi telecamera")
 
 
+class Gesture(Params):
+    """Gesto della mano davanti alla webcam dell'hub"""
+
+    gesture: Literal["pollice_su", "pollice_giu", "mano_aperta", "pugno", "indice_su", "vittoria", "ti_amo"] = Field(
+        title="Gesto", description="Va tenuto per circa mezzo secondo"
+    )
+
+
 class Time(Params):
     """Orario"""
 
@@ -167,6 +175,7 @@ TRIGGERS: dict[str, type[Params]] = {
     "sensor_value": SensorValue,
     "device_state": DeviceState,
     "motion": Motion,
+    "gesture": Gesture,
     "time": Time,
     "sun": Sun,
     "calendar_event": CalendarEvent,

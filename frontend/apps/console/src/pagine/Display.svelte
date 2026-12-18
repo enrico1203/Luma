@@ -110,6 +110,14 @@
         <label class="campo">Dalle<input type="time" bind:value={inizio} /></label>
         <label class="campo">Alle<input type="time" bind:value={fine} /></label>
       </div>
+      <label>
+        <input type="checkbox" bind:checked={impostazioni.display.auto_brightness} />
+        Luminosità automatica, calcolata dalla luce che vede la webcam dell'hub
+      </label>
+      <label>
+        <input type="checkbox" bind:checked={impostazioni.display.wake_on_presence} />
+        Esci dal riposo quando la webcam dell'hub vede qualcuno
+      </label>
       <button class="primario" onclick={() => esegui(salva, 'Preferenze salvate.')}>Salva preferenze</button>
     </section>
     <section class="scheda">

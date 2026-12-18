@@ -1,7 +1,7 @@
 <script lang="ts">
   // Telecamera: diretta, clip registrate, conservazione e zone senza movimento.
   import type { S } from '@luma/api-client';
-  import { Diretta } from '@luma/ui';
+  import { Diretta, Rilevamenti } from '@luma/ui';
   import { api, stato as hub } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from '../componenti/Avviso.svelte';
@@ -14,6 +14,23 @@
   const camera = $derived(telecamere.find((d) => d.id === scelta) ?? telecamere[0]);
   const id = $derived(camera?.id);
   const registra = $derived(camera?.state.record_motion === true);
+  // Una telecamera senza movimento fa solo la diretta: niente clip.
+  const movimenti = $derived(!!camera?.capabilities.includes('motion'));
+  const webcamHub = $derived(camera?.source.type === 'hub');
+
+  // Debug della webcam dell'hub: la richiesta vale 30 secondi e si rinnova finché resta aperto.
+  let debug = $state(false);
+  $effect(() => {
+    if (!debug || !webcamHub || !id) return;
+    const device_id = id;
+    const rinnova = () =>
+      api
+        .POST('/api/v1/camera/{device_id}/debug', { params: { path: { device_id } }, body: { seconds: 30 } })
+        .catch(() => (debug = false));
+    void rinnova();
+    const t = setInterval(rinnova, 20000);
+    return () => clearInterval(t);
+  });
 
   let clip = $state<S<'ClipOut'>[]>([]);
   let altre = $state<string | null>(null);
@@ -32,7 +49,8 @@
   }
   $effect(() => {
     void camera?.state.last_clip_at; // una clip nuova aggiorna l'elenco
-    if (id) leggiClip(id).catch(() => (clip = []));
+    if (id && movimenti) leggiClip(id).catch(() => (clip = []));
+    else clip = [];
   });
 
   const negozia = async (device_id: string, sdp: string) =>
@@ -52,7 +70,10 @@
 <Avviso {stato} />
 
 {#if !camera}
-  <p class="nota">Nessuna telecamera. Si accende dalla pagina Nodi, nei moduli del nodo che la monta.</p>
+  <p class="nota">
+    Nessuna telecamera. Quella di un nodo si accende dalla pagina Nodi; la webcam dell'hub con LUMA_HUB_CAMERA nel file
+    .env.
+  </p>
 {:else}
   {@const path = { device_id: camera.id }}
   <fieldset class="moduli" disabled={stato.occupato}>
@@ -64,6 +85,7 @@
           </select>
         {:else}<h2>{camera.name}</h2>{/if}
         <span class="nota">{camera.online ? (camera.state.motion ? 'Movimento adesso' : 'In linea') : 'Non in linea'}</span>
+        {#if camera.state.vision_error}<span class="nota" role="alert">{camera.state.vision_error}</span>{/if}
       </div>
       {#if camera.online}
         {#key camera.id}
@@ -73,12 +95,18 @@
               negozia={(sdp) => negozia(camera.id, sdp)}
               fotogramma={(t) => fotogramma(camera.id, t)}
               onerrore={rinnovaAccesso}
+              mjpeg={webcamHub ? `/api/v1/camera/${encodeURIComponent(camera.id)}/stream.mjpeg` : undefined}
             />
+            {#if debug && webcamHub}<Rilevamenti elementi={hub.rilevamenti[camera.id] ?? []} />{/if}
           </div>
         {/key}
       {/if}
       <div class="azioni">
         <a href={fotogramma(camera.id, 0)} download="{camera.name}.jpg">Scarica un fotogramma</a>
+        {#if webcamHub && camera.online}
+          <label><input type="checkbox" bind:checked={debug} /> Mostra debug</label>
+        {/if}
+        {#if movimenti}
         <button
           class="primario"
           onclick={() =>
@@ -100,9 +128,11 @@
           />
           Registra i movimenti
         </label>
+        {/if}
       </div>
     </section>
 
+    {#if movimenti}
     <section class="scheda">
       <h2>Clip</h2>
       {#if admin}
@@ -144,8 +174,9 @@
       </ul>
       {#if altre}<button onclick={() => leggiClip(camera.id, altre!)}>Mostra altre</button>{/if}
     </section>
+    {/if}
 
-    {#if admin && camera.online}
+    {#if admin && camera.online && movimenti && !webcamHub}
       {#key camera.id}<ZoneEscluse nodo={camera.id} />{/key}
     {/if}
   </fieldset>

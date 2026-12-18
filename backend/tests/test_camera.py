@@ -8,8 +8,9 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import create_user, ctx_of, setup_admin
+from conftest import create_user, ctx_of, make_settings, run, setup_admin
 from fastapi.testclient import TestClient
+from luma.app import create_app
 from test_nodes import GATEWAY_CFG, approve, enroll
 
 DAY = 86400
@@ -133,3 +134,87 @@ def test_live_video_goes_through_go2rtc(client: TestClient, camera: dict[str, An
         ("POST", "/api/stream.ts?dst=camera_n1"),
     ]
     assert seen[2][2] == b"ts"
+
+
+def test_hub_webcam(tmp_path, monkeypatch) -> None:
+    """Webcam dell'hub: diretta da go2rtc, comandi e clip attraverso vision, gesti che fanno partire le routine."""
+    seen: list[str] = []
+
+    async def services(request: httpx.Request) -> httpx.Response:
+        seen.append(f"{request.method} {request.url.host}{str(request.url.raw_path, 'ascii')}")
+        if request.url.path == "/events":
+            return httpx.Response(200, content=b'{"type": "ready"}\n')
+        if request.url.path.endswith(".mp4"):
+            return httpx.Response(200, content=b"video")
+        if request.url.path == "/api/stream.mjpeg":
+            return httpx.Response(200, stream=httpx.ByteStream(b"\xff\xd8\xff"))
+        return httpx.Response(200, content=b"\xff\xd8\xff")
+
+    real = httpx.AsyncClient
+    fake = lambda **kw: real(transport=httpx.MockTransport(services), **kw)  # noqa: E731
+    monkeypatch.setattr("luma.camera.service.httpx.AsyncClient", fake)
+    monkeypatch.setattr("luma.camera.hub.httpx.AsyncClient", fake)
+    app = create_app(make_settings(tmp_path, hub_camera="/dev/video0"), configure_logs=False)
+    with TestClient(app, base_url="http://hub.test") as client:
+        admin = setup_admin(client)
+        hub = client.get("/api/v1/devices/hub", headers=admin).json()
+        assert hub["capabilities"] == ["camera", "motion"] and hub["state"]["record_motion"] is True
+        assert client.get("/api/v1/camera/hub/frame", headers=admin).status_code == 200
+        r = client.get("/api/v1/camera/hub/stream.mjpeg", headers=admin)
+        assert r.status_code == 200 and r.content == b"\xff\xd8\xff"
+        assert "GET media/api/stream.mjpeg?src=camera_hub" in seen
+
+        r = client.post("/api/v1/camera/hub/record", headers=admin, json={"seconds": 10})
+        assert r.status_code == 202 and r.json()["status"] == "confirmed"
+        command = {"capability": "camera", "value": {"record_motion": False}}
+        r = client.post("/api/v1/devices/hub/commands", headers=admin, json=command)
+        assert r.json()["status"] == "confirmed"
+        assert client.post("/api/v1/camera/hub/debug", headers=admin, json={"seconds": 30}).status_code == 204
+        assert "POST vision/record?seconds=10" in seen
+        assert "POST vision/record-motion?on=0" in seen
+        assert "POST vision/analyze?seconds=30" in seen
+
+        body = {
+            "name": "Pollice",
+            "definition": {
+                "triggers": [{"type": "gesture", "params": {"gesture": "pollice_su"}}],
+                "actions": [{"type": "notify", "params": {"text": "visto"}}],
+                "options": {"cooldown_s": 0},
+            },
+        }
+        routine = client.post("/api/v1/routines", headers=admin, json=body).json()["id"]
+        hub_camera = ctx_of(client).hub_camera
+        run(client, hub_camera.handle, {"type": "motion", "active": True})
+        run(client, hub_camera.handle, {"type": "gesture", "name": "pollice_su"})
+        run(client, hub_camera.handle, {"type": "clip", "id": "hub-1", "started_at": time.time(), "duration_s": 6.0})
+        state = client.get("/api/v1/devices/hub", headers=admin).json()["state"]
+        assert state["motion"] is True and state["gesture"] == "pollice_su" and state["last_clip_at"]
+        for _ in range(50):
+            if client.get(f"/api/v1/routines/{routine}/runs", headers=admin).json():
+                break
+            time.sleep(0.1)
+        assert client.get(f"/api/v1/routines/{routine}/runs", headers=admin).json()
+        [clip] = client.get("/api/v1/camera/hub/clips", headers=admin).json()["items"]
+        assert clip["id"] == "hub-1" and "DELETE vision/clips/hub-1" in seen
+
+        # luminosità automatica: spenta non tocca lo schermo, accesa segue la luce smorzata
+        calls: list[tuple[str, dict[str, Any]]] = []
+
+        async def fake_call(command: str, args: dict[str, Any]) -> dict[str, Any]:
+            calls.append((command, args))
+            return {}
+
+        ctx_of(client).hostd.call = fake_call
+        run(client, hub_camera.handle, {"type": "light", "level": 80})
+        assert calls == []
+        assert client.get("/api/v1/devices/hub", headers=admin).json()["state"]["ambient_light"] == 80
+        client.patch("/api/v1/settings", headers=admin, json={"display": {"auto_brightness": True}})
+        run(client, hub_camera.handle, {"type": "light", "level": 0})
+        assert calls == [("display_brightness", {"percent": 63})]  # luce 80 → 56, schermo 15 + 85 × 0,56
+        run(client, hub_camera.handle, {"type": "light", "level": 0})
+        assert len(calls) == 1  # non prima di 30 secondi
+
+        # senza la variabile, al prossimo avvio la webcam sparisce
+        ctx_of(client).settings.hub_camera = ""
+        run(client, hub_camera.start)
+        assert client.get("/api/v1/devices/hub", headers=admin).status_code == 404

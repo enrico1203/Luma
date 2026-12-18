@@ -90,6 +90,9 @@
       </div>
     </nav>
     <main>
+      <a class="modo-hub" href="/hub/" target="_blank" rel="noopener">
+        <Icon name="home" size={18} />Modalità hub
+      </a>
       {#if pagina === 'casa'}<Casa ruolo={utente.role} />
       {:else if pagina === 'agente'}<Agente admin={utente.role === 'admin'} />
       {:else if pagina === 'avvisi'}<Avvisi />
@@ -111,6 +114,7 @@
   .guscio {
     display: flex;
     min-height: 100vh;
+    position: relative;
   }
   nav {
     width: 220px;
@@ -120,6 +124,11 @@
     gap: 2px;
     padding: 20px 12px;
     background: var(--luma-alpha-surface-70);
+    /* resta ferma mentre la pagina scorre, così Esci è sempre visibile */
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
   }
   .marchio {
     font-family: var(--luma-font-marchio);
@@ -155,12 +164,27 @@
     padding: 28px 32px;
     max-width: 1100px;
   }
+  .modo-hub {
+    position: absolute;
+    top: 24px;
+    right: 32px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: var(--luma-alpha-accent-18);
+    color: var(--luma-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
   @media (max-width: 760px) {
     .guscio {
       flex-direction: column;
     }
     nav {
       width: auto;
+      height: auto;
       flex-direction: row;
       overflow-x: auto;
       padding: 10px;
@@ -176,6 +200,11 @@
     }
     main {
       padding: 16px;
+    }
+    .modo-hub {
+      position: static;
+      width: fit-content;
+      margin-bottom: 12px;
     }
   }
 </style>

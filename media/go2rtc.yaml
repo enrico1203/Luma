@@ -39,5 +39,14 @@ streams:
   camera_n2:
   camera_n3:
   camera_n4:
+  # Webcam USB dell'hub (LUMA_HUB_CAMERA). go2rtc la apre solo mentre qualcuno
+  # la usa. La prima sorgente legge l'MJPEG della webcam senza ricodificarlo
+  # (v4l2 di go2rtc: con ffmpeg in copia i JPEG arrivano attaccati tra loro).
+  # Lo usano vision e i browser di casa: circa l'1% di CPU. La seconda fa
+  # l'H.264 per WebRTC (app iPhone) e parte solo in quel caso: il Pi 5 non ha
+  # un codificatore hardware, decodifica e ricodifica costano circa un core.
+  camera_hub:
+    - "v4l2:device?video=${LUMA_HUB_CAMERA:/dev/video0}&input_format=mjpeg&video_size=1280x720&framerate=15"
+    - "ffmpeg:camera_hub#video=h264#width=960"
   # Usato da scripts/smoke/media.sh.
   prova:

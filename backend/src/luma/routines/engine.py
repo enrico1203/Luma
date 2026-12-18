@@ -188,6 +188,8 @@ class RoutineEngine:
             key = parts[3]
             if key == "motion" and value is True:
                 self._match("motion", device_id, lambda a, i, p: p["device_id"] in (None, device_id))
+            if key == "gesture" and value:
+                self._match("gesture", device_id, lambda a, i, p: p["gesture"] == value)
             self._match("sensor_value", device_id, lambda a, i, p: self._crossed(a, i, p, device_id, key, value))
             self._match(
                 "device_state",

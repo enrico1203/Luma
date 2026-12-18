@@ -103,6 +103,10 @@ class Settings(BaseSettings):
 
     # Video: go2rtc, sulla rete interna
     media_url: str = "http://media:1984"
+    # Webcam USB dell'hub (es. /dev/video0), letta da go2rtc. Vuota: nessuna.
+    hub_camera: str = ""
+    # Movimento, persone, mani e gesti della webcam dell'hub
+    vision_url: str = "http://vision:8094"
     clips_max_mb: int = 10_000
 
     # "Hey Luma": servizio voice, sulla rete interna

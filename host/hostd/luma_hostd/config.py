@@ -45,7 +45,7 @@ class Config:
     )
     x_display: str = ":0"
     xauthority: str = "/home/dietpi/.Xauthority"
-    brightness: str = "auto"  # auto | sysfs | ddcutil | none
+    brightness: str = "auto"  # auto | sysfs | ddcutil | xrandr | none
     ddc_bus: str = ""
     kiosk_unit: str = "luma-kiosk.service"
     compose_dir: str = "/opt/luma"

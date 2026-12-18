@@ -21,6 +21,7 @@ export const riservate: Record<string, string> = {
   'POST /api/v1/nodes/enroll': 'Il nodo richiede un’identità.',
   'GET /api/v1/nodes/enroll/{claim_id}': 'Il nodo ritira le credenziali.',
   'GET /api/v1/camera/{device_id}/frame': 'Immagine della pagina Telecamera, letta da <img>.',
+  'GET /api/v1/camera/{device_id}/stream.mjpeg': 'Diretta della webcam dell’hub nella pagina Telecamera, letta da <img>.',
   'GET /api/v1/camera/clips/{clip_id}/thumbnail': 'Immagine della pagina Telecamera, letta da <img>.',
   'GET /api/v1/camera/clips/{clip_id}/video': 'Video della pagina Telecamera, letto da <video>.',
   'POST /api/v1/nodes/{node_id}/video': 'Il nodo trasmette la diretta con il suo token.',

@@ -10,8 +10,12 @@
     fotogramma: (t: number) => string;
     /** Il fotogramma non è arrivato. */
     onerrore?: () => void;
+    /** Diretta MJPEG senza ricodifica (webcam dell'hub, solo in casa). Se non arriva si torna a WebRTC. */
+    mjpeg?: string;
   }
-  let { descrizione, negozia, fotogramma, onerrore }: Props = $props();
+  let { descrizione, negozia, fotogramma, onerrore, mjpeg }: Props = $props();
+  let mjpegFallito = $state(false);
+  const conMjpeg = $derived(!!mjpeg && !mjpegFallito);
 
   const FOTOGRAMMA_MS = 2000;
   const CONTROLLO_MS = 10000;
@@ -39,6 +43,7 @@
 
   $effect(() => {
     void tentativo;
+    if (conMjpeg) return;
     const connessione = new RTCPeerConnection();
     collega(connessione).catch(() => undefined); // ci pensa il prossimo controllo
     let ultimo = 0;
@@ -55,13 +60,15 @@
   });
 
   $effect(() => {
-    if (visibile) return;
+    if (visibile || conMjpeg) return;
     const id = setInterval(() => (t = Date.now()), FOTOGRAMMA_MS);
     return () => clearInterval(id);
   });
 </script>
 
-{#if !visibile}<img src={fotogramma(t)} alt={descrizione} onerror={onerrore} />{/if}
+{#if conMjpeg}
+  <img src={mjpeg} alt={descrizione} onerror={() => (mjpegFallito = true)} />
+{:else if !visibile}<img src={fotogramma(t)} alt={descrizione} onerror={onerrore} />{/if}
 <video
   bind:this={video}
   aria-label={descrizione}

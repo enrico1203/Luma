@@ -1,0 +1,212 @@
+"""Webcam dell'hub: il dispositivo `hub` e il collegamento con il servizio `vision`.
+
+`vision` legge la webcam attraverso go2rtc e manda eventi: movimento, persone,
+gesti, clip. Qui diventano stato del dispositivo (che fa partire le routine),
+clip salvate come quelle dei nodi e, solo mentre qualcuno guarda il debug,
+riquadri da disegnare sopra la diretta.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+import time
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+import httpx
+import structlog
+
+from luma.core.commands import CONFIRMED, CommandView
+from luma.core.permissions import Principal
+from luma.devices.registry import DeviceRecord, iso
+from luma.errors import LumaError
+from luma.storage.db import utcnow
+
+if TYPE_CHECKING:
+    from luma.context import AppContext
+
+log = structlog.get_logger(__name__)
+
+HUB_CAMERA_ID = "hub"
+RETRY_S = 10
+GESTURE_CLEAR_S = 2  # il gesto torna vuoto, così lo stesso gesto può far ripartire una routine
+# Luminosità automatica: media sugli ultimi minuti, cambi di almeno 5 punti, al massimo ogni 30 secondi.
+LIGHT_SMOOTHING = 0.3
+BRIGHTNESS_MIN, BRIGHTNESS_STEP, BRIGHTNESS_EVERY_S = 15, 5, 30
+TIMEOUT = httpx.Timeout(10, read=60)
+
+
+class HubCamera:
+    def __init__(self, ctx: AppContext) -> None:
+        self._ctx = ctx
+        self._task: asyncio.Task[None] | None = None
+        self._debug_until = 0.0
+        self._light: float | None = None
+        self._brightness: int | None = None
+        self._brightness_at = 0.0
+
+    @property
+    def _url(self) -> str:
+        return self._ctx.settings.vision_url
+
+    async def start(self) -> None:
+        registry = self._ctx.registry
+        if not self._ctx.settings.hub_camera:
+            if registry.find(HUB_CAMERA_ID) is not None:
+                await registry.remove(HUB_CAMERA_ID)
+            return
+        registry.register_driver("hub", self)
+        device = await registry.upsert(
+            HUB_CAMERA_ID, name="Hub", kind="camera", source={"type": "hub"}, capabilities=["camera", "motion"]
+        )
+        registry.set_online(HUB_CAMERA_ID, True)
+        registry.update_state(HUB_CAMERA_ID, {"record_motion": bool(device.state.get("record_motion", True))})
+        self._task = asyncio.create_task(self._run(), name="vision")
+
+    async def stop(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
+            self._task = None
+
+    # --- comandi -----------------------------------------------------------
+
+    async def execute(
+        self, device: DeviceRecord, capability: str, value: Any, command_id: str, expires_at: datetime
+    ) -> str:
+        """Driver della sorgente `hub`: solo "registra i movimenti"."""
+        record = value.get("record_motion") if isinstance(value, dict) else None
+        if not isinstance(record, bool):
+            raise LumaError("validation_error", "Serve record_motion vero o falso", details={"field": "value"})
+        await self._post("/record-motion", {"on": int(record)})
+        self._ctx.registry.update_state(device.id, {"record_motion": record})
+        return CONFIRMED
+
+    async def record(self, principal: Principal, seconds: int) -> CommandView:
+        async def dispatch(command_id: str, expires_at: datetime) -> str:
+            await self._post("/record", {"seconds": seconds})
+            return CONFIRMED
+
+        return await self._ctx.commands.submit(
+            principal,
+            target_type="device",
+            target_id=HUB_CAMERA_ID,
+            name="camera_record",
+            value={"seconds": seconds},
+            timeout_s=self._ctx.settings.device_command_timeout_s,
+            dispatch=dispatch,
+        )
+
+    async def debug(self, seconds: int) -> None:
+        """Per qualche secondo `vision` analizza anche senza movimento e i riquadri arrivano ai client."""
+        self._debug_until = time.monotonic() + seconds
+        await self._post("/analyze", {"seconds": seconds})
+
+    async def _post(self, path: str, params: dict[str, Any]) -> None:
+        try:
+            async with httpx.AsyncClient(base_url=self._url, timeout=10) as http:
+                (await http.post(path, params=params)).raise_for_status()
+        except httpx.HTTPError as exc:
+            raise LumaError("camera_unavailable", "Il servizio della webcam non risponde") from exc
+
+    # --- eventi di vision --------------------------------------------------
+
+    async def _run(self) -> None:
+        while True:
+            try:
+                await self._listen()
+            except (httpx.HTTPError, ValueError) as exc:
+                log.warning("vision_unreachable", error=repr(exc))
+                self._status("Il servizio della webcam non risponde")
+            await asyncio.sleep(RETRY_S)
+
+    async def _listen(self) -> None:
+        record = int(bool(self._ctx.registry.get(HUB_CAMERA_ID).state.get("record_motion")))
+        async with (
+            httpx.AsyncClient(base_url=self._url, timeout=TIMEOUT) as http,
+            http.stream("GET", "/events", params={"record": record}) as response,
+        ):
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if line:
+                    await self.handle(json.loads(line))
+
+    async def handle(self, event: dict[str, Any]) -> None:
+        registry, state = self._ctx.registry, self._ctx.state
+        match event["type"]:
+            case "ready":
+                self._status(None)
+            case "error":
+                self._status(event["text"])
+            case "motion":
+                values: dict[str, Any] = {"motion": event["active"]}
+                if event["active"]:
+                    values["last_motion_at"] = iso(utcnow())
+                registry.update_state(HUB_CAMERA_ID, values)
+            case "detections" if time.monotonic() < self._debug_until:
+                state.event("camera_detections", {"device_id": HUB_CAMERA_ID, "items": event["items"]})
+            case "presence":
+                registry.update_state(HUB_CAMERA_ID, {"last_presence_at": iso(utcnow())})
+                await self._wake_display()
+            case "gesture":
+                registry.update_state(HUB_CAMERA_ID, {"gesture": event["name"], "last_gesture_at": iso(utcnow())})
+                asyncio.get_running_loop().call_later(
+                    GESTURE_CLEAR_S, registry.update_state, HUB_CAMERA_ID, {"gesture": None}
+                )
+            case "clip":
+                await self._save_clip(event)
+            case "light":
+                registry.update_state(HUB_CAMERA_ID, {"ambient_light": event["level"]})
+                await self._auto_brightness(event["level"])
+
+    def _status(self, error: str | None) -> None:
+        self._ctx.registry.update_state(HUB_CAMERA_ID, {"vision_error": error})
+
+    async def _wake_display(self) -> None:
+        """Qualcuno davanti all'hub: il display esce dal riposo e, se era spento, si accende."""
+        if not self._ctx.store.display().wake_on_presence:
+            return
+        self._ctx.state.event("display_wake", {"reason": "presence"})
+        try:
+            await self._ctx.hostd.call("display_power", {"on": True})
+        except Exception as exc:  # hostd assente o schermo senza controllo: resta il risveglio del kiosk
+            log.info("display_wake_without_power", error=repr(exc))
+
+    async def _auto_brightness(self, level: int) -> None:
+        """Più luce nella stanza, schermo più luminoso. Mai sotto il 15%, perché resti leggibile."""
+        self._light = level if self._light is None else self._light + LIGHT_SMOOTHING * (level - self._light)
+        if not self._ctx.store.display().auto_brightness:
+            self._brightness = None
+            return
+        target = round(BRIGHTNESS_MIN + (100 - BRIGHTNESS_MIN) * self._light / 100)
+        now = time.monotonic()
+        if self._brightness is not None and (
+            abs(target - self._brightness) < BRIGHTNESS_STEP or now - self._brightness_at < BRIGHTNESS_EVERY_S
+        ):
+            return
+        try:
+            await self._ctx.hostd.call("display_brightness", {"percent": target})
+        except Exception as exc:  # schermo senza controllo della luminosità
+            log.info("auto_brightness_failed", error=repr(exc))
+            return
+        self._brightness, self._brightness_at = target, now
+
+    async def _save_clip(self, event: dict[str, Any]) -> None:
+        clip_id = event["id"]
+        try:
+            async with httpx.AsyncClient(base_url=self._url, timeout=60) as http:
+                video = (await http.get(f"/clips/{clip_id}.mp4")).raise_for_status().content
+                thumbnail = (await http.get(f"/clips/{clip_id}.jpg")).raise_for_status().content
+                await self._ctx.clips.add(
+                    HUB_CAMERA_ID,
+                    clip_id,
+                    datetime.fromtimestamp(event["started_at"], UTC),
+                    float(event["duration_s"]),
+                    io.BytesIO(video),
+                    io.BytesIO(thumbnail),
+                )
+                await http.delete(f"/clips/{clip_id}")
+        except httpx.HTTPError as exc:
+            log.warning("vision_clip_lost", clip_id=clip_id, error=repr(exc))

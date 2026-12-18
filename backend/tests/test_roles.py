@@ -39,6 +39,8 @@ GUEST: set[Operation] = {
     ("GET", "/camera/{device_id}/frame"),
     ("POST", "/camera/{device_id}/record"),
     ("POST", "/camera/{device_id}/webrtc"),
+    ("POST", "/camera/{device_id}/debug"),
+    ("GET", "/camera/{device_id}/stream.mjpeg"),
     ("GET", "/capabilities"),
     ("GET", "/commands"),
     ("GET", "/commands/{command_id}"),

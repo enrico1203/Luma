@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.requests import ClientDisconnect
 
@@ -33,6 +33,10 @@ class WebRtcDescription(BaseModel):
 
 class RecordIn(BaseModel):
     seconds: int = Field(15, ge=5, le=60)
+
+
+class DebugIn(BaseModel):
+    seconds: int = Field(30, ge=5, le=120, description="Da rinnovare finché il debug resta aperto")
 
 
 def file_response(media_type: str, description: str) -> dict:
@@ -72,6 +76,20 @@ async def frame(camera: str = Depends(visible_camera), ctx: AppContext = Depends
     return Response(await ctx.camera.frame(camera), media_type="image/jpeg")
 
 
+@router.get(
+    "/camera/{device_id}/stream.mjpeg",
+    summary="Diretta MJPEG senza ricodifica, solo in casa (solo webcam dell'hub)",
+    description="Per `<img>`: quasi nessun calcolo sull'hub. Dal tunnel non passa; fuori casa si usa /frame.",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"multipart/x-mixed-replace": {}}, "description": "Fotogrammi JPEG uno dopo l'altro"}},
+)
+async def mjpeg(camera: str = Depends(visible_camera), ctx: AppContext = Depends(get_ctx)) -> StreamingResponse:
+    if ctx.registry.get(camera).source.get("type") != "hub":
+        raise LumaError("capability_not_supported", "La diretta MJPEG c'è solo per la webcam dell'hub")
+    media_type, body = await ctx.camera.mjpeg(camera)
+    return StreamingResponse(body, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+
 @router.post(
     "/camera/{device_id}/webrtc",
     response_model=WebRtcDescription,
@@ -81,6 +99,19 @@ async def webrtc(
     body: WebRtcDescription, camera: str = Depends(visible_camera), ctx: AppContext = Depends(get_ctx)
 ) -> WebRtcDescription:
     return WebRtcDescription(sdp=await ctx.camera.negotiate(camera, body.sdp))
+
+
+@router.post(
+    "/camera/{device_id}/debug",
+    status_code=204,
+    summary="Riquadri su persone, volti, mani e oggetti per qualche secondo (solo webcam dell'hub)",
+    description="Gli elementi arrivano sul WebSocket come eventi `camera_detections`.",
+)
+async def debug(body: DebugIn, camera: str = Depends(visible_camera), ctx: AppContext = Depends(get_ctx)) -> Response:
+    if ctx.registry.get(camera).source.get("type") != "hub":
+        raise LumaError("capability_not_supported", "Il debug c'è solo per la webcam dell'hub")
+    await ctx.hub_camera.debug(body.seconds)
+    return Response(status_code=204)
 
 
 # --- clip ------------------------------------------------------------------
@@ -95,7 +126,10 @@ async def record(
     principal: Principal = Depends(require(P.devices_control)),
     ctx: AppContext = Depends(get_ctx),
 ) -> CommandAccepted:
-    view = await ctx.nodes.record(principal, camera, body.seconds)
+    if ctx.registry.get(camera).source.get("type") == "hub":
+        view = await ctx.hub_camera.record(principal, body.seconds)
+    else:
+        view = await ctx.nodes.record(principal, camera, body.seconds)
     await ctx.audit.record(principal, "camera.record", camera, {"seconds": body.seconds})
     return CommandAccepted(command_id=view.command_id, status=view.status)
 

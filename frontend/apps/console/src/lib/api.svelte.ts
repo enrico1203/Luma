@@ -1,5 +1,6 @@
 // Collegamento della console all'API: chiamate tipizzate e stato in tempo reale.
 import { ApiError, createApi, LiveConnection, sameOriginWsUrl, applyPatch, type State } from '@luma/api-client';
+import type { Rilevamento } from '@luma/ui';
 
 const sessione = createApi();
 let rinnovo: Promise<boolean> | undefined;
@@ -41,6 +42,8 @@ export const api = createApi('', async (request) => {
 /** Stato del backend, aggiornato dal WebSocket (contracts/api.md). */
 class Stato {
   valore = $state<State | null>(null);
+  /** riquadri del debug della webcam, per dispositivo */
+  rilevamenti = $state.raw<Record<string, Rilevamento[]>>({});
   private live: LiveConnection | null = null;
 
   collega(scaduta: () => void) {
@@ -61,7 +64,10 @@ class Stato {
     });
     this.live = live;
     this.live.subscribe((m) => {
-      if (m.type === 'snapshot') this.valore = m.state;
+      if (m.type === 'event' && m.event.kind === 'camera_detections') {
+        const { device_id, items } = m.event as unknown as { device_id: string; items: Rilevamento[] };
+        this.rilevamenti = { ...this.rilevamenti, [device_id]: items };
+      } else if (m.type === 'snapshot') this.valore = m.state;
       else if (m.type === 'patch' && this.valore)
         applyPatch(this.valore as unknown as Record<string, unknown>, m.path, m.value, m.remove);
     });

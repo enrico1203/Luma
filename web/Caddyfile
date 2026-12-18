@@ -149,6 +149,30 @@
 	}
 }
 
+# Modalità hub: lo stesso display servito nella console sotto /hub/. Qui non
+# c'è X-Luma-Listener: l'API vede la persona collegata alla console, con i
+# suoi permessi.
+(hub) {
+	redir /hub /hub/
+	handle /hub/assets/* {
+		uri strip_prefix /hub
+		root * /srv/kiosk
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed zstd br gzip
+		}
+	}
+	handle /hub/* {
+		uri strip_prefix /hub
+		root * /srv/kiosk
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server {
+			precompressed zstd br gzip
+		}
+	}
+}
+
 # ---------------------------------------------------------------------------
 # Kiosk: solo per Chromium sul display, via 127.0.0.1 dell'host
 # ---------------------------------------------------------------------------
@@ -175,6 +199,7 @@ http://:8080 {
 
 	import deny_edge
 	import api
+	import hub
 	import spa /srv/console
 }
 
@@ -203,9 +228,17 @@ http://:8090 {
 		respond `{"error":{"code":"setup_local_only","message":"La prima accensione si fa dal display o dalla rete di casa.","details":{}}}` 403
 	}
 
+	# Dal tunnel non passa video (piano, sezione 9): fuori casa ci sono i fotogrammi singoli.
+	@mjpeg path_regexp ^/api/v1/camera/[^/]+/stream\.mjpeg$
+	handle @mjpeg {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"error":{"code":"video_local_only","message":"Il video in diretta si vede solo in casa.","details":{}}}` 403
+	}
+
 	@console host {$LUMA_CONSOLE_HOST:luma.nuvola.zip}
 	handle @console {
 		import api
+		import hub
 		import spa /srv/console
 	}
 

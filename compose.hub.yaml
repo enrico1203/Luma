@@ -1,0 +1,14 @@
+# Sviluppo sul Pi vero: nodi simulati, ma luma-hostd installato sull'host
+# (host/install.sh). Va dopo compose.dev.yaml e senza il profilo "hostd":
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml -f compose.hub.yaml --profile nodi up -d
+#
+# Il backend torna a usare /run/luma dell'host al posto del volume di sim-hostd.
+# LUMA_HOSTD_GID nel file .env: il gruppo luma dell'host (getent group luma).
+
+services:
+  backend:
+    volumes:
+      - type: bind
+        source: ${LUMA_HOSTD_RUN_DIR:-/run/luma}
+        target: /run/luma

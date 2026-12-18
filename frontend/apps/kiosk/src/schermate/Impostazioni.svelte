@@ -2,7 +2,7 @@
   // Impostazioni del display, protette da PIN (piano, sezione 6).
   // Il PIN lo verifica il backend; lo sblocco dura fino a expires_at e si
   // perde un minuto dopo essere usciti dalla schermata.
-  import { Scheda, SelettoreSegmenti, SelettorePassi, Cursore, Pulsante, Icon } from '@luma/ui';
+  import { Scheda, SelettoreSegmenti, SelettorePassi, Cursore, Pulsante, Icon, Interruttore } from '@luma/ui';
   import Sblocco from '../componenti/Sblocco.svelte';
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
@@ -23,6 +23,13 @@
 
   // La luminosità non è un'impostazione salvata: va direttamente a luma-hostd.
   let luminosita = $state(80);
+  $effect(() => {
+    if (!attiva || !luma.sbloccato) return;
+    luma.client.system
+      .readBrightness()
+      .then((r) => (luminosita = (r.result as { percent: number }).percent))
+      .catch(() => {});
+  });
   async function cambiaLuminosita(v: number) {
     luminosita = v;
     try {
@@ -96,7 +103,22 @@
             <span class="luma-etichetta">Luminosità</span>
             <span class="valore" bind:this={etichettaLuce}>{luminosita}%</span>
           </div>
-          <Cursore value={luminosita} min={5} label="Luminosità del display" etichetta={etichettaLuce} onchange={cambiaLuminosita} />
+          <Cursore
+            value={luminosita}
+            min={5}
+            label="Luminosità del display"
+            etichetta={etichettaLuce}
+            onchange={cambiaLuminosita}
+            disabled={display?.auto_brightness}
+          />
+        </div>
+        <div class="riga-et">
+          <span class="luma-etichetta">Luminosità automatica, dalla webcam</span>
+          <Interruttore
+            checked={display?.auto_brightness ?? false}
+            label="Luminosità automatica"
+            onchange={(v) => cambiaDisplay({ auto_brightness: v })}
+          />
         </div>
         <div class="campo">
           <span class="luma-etichetta">Schermo a riposo dopo</span>

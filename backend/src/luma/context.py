@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from luma.agent.service import AgentService
 from luma.auth.service import AuthService
 from luma.camera.clips import ClipService
+from luma.camera.hub import HubCamera
 from luma.camera.service import CameraService
 from luma.config import Settings
 from luma.connectors.service import ConnectorService
@@ -85,6 +86,7 @@ class AppContext:
     camera: CameraService
     clips: ClipService
     agent: AgentService = field(init=False)
+    hub_camera: HubCamera = field(init=False)
     wled: WledDriver | None = None
 
     @classmethod
@@ -170,6 +172,7 @@ class AppContext:
             ),
         )
         ctx.agent = AgentService(ctx)
+        ctx.hub_camera = HubCamera(ctx)
         if settings.wled_enabled:
             effects = store.get(WLED_EFFECTS_SETTING) or settings.wled_effects
             ctx.wled = WledDriver(
@@ -190,6 +193,7 @@ class AppContext:
         if self.wled is not None:
             await self.wled.ensure_device()
         await self.nodes.load()
+        await self.hub_camera.start()
         await self.setup.load()
         await self.rooms.load()
         self.scheduler.start()
@@ -238,6 +242,7 @@ class AppContext:
     async def stop(self) -> None:
         for step in (
             self.agent.stop,
+            self.hub_camera.stop,
             self.routines.stop,
             self.connectors.stop,
             self.system.stop,

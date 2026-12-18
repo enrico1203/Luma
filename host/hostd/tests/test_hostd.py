@@ -104,5 +104,5 @@ def test_host_info_over_socket(env):
     r = env.c.call("host_info")
     assert r["ok"]
     assert r["result"]["network_backend"] == "sysfs"
-    assert r["result"]["brightness_method"] == "none"
+    assert r["result"]["brightness_method"] == "xrandr"  # senza retroilluminazione: attenuazione software
     assert r["result"]["hostd_version"]

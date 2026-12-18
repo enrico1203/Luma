@@ -2,7 +2,7 @@
   // Guscio del kiosk: barra laterale, barra in alto, schermate sempre montate
   // e livelli sopra (WiFi, prima accensione, sveglia, riposo, avvisi).
   // Il cambio di schermata muove solo transform e opacity.
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { BarraLaterale, Chip, Pulsante, type VoceBarra } from '@luma/ui';
   import { Springs, presets, gesture, type DragState } from '@luma/motion';
   import { luma } from './lib/luma.svelte';
@@ -44,6 +44,19 @@
     { id: 'impostazioni', icona: 'settings', label: 'Impostazioni', inFondo: true },
   ];
   const schermate: IdSchermata[] = ['home', 'musica', 'luci', 'clima', 'telecamera', 'routine', 'impostazioni', 'dettaglio'];
+
+  orologio.avvia();
+
+  // Modalità hub dalla console: lo schermo da 1024×600 si ingrandisce o si
+  // rimpicciolisce per stare nella finestra.
+  let scala = $state(1);
+  $effect(() => {
+    if (!luma.remoto) return;
+    const adatta = () => (scala = Math.min(innerWidth / 1024, innerHeight / 600));
+    adatta();
+    addEventListener('resize', adatta);
+    return () => removeEventListener('resize', adatta);
+  });
 
   // --- tema: chiaro di giorno, scuro la sera ---
   const tema = $derived.by(() => {
@@ -101,6 +114,10 @@
     tocco();
     riposo = false;
   }
+  // La webcam dell'hub ha visto qualcuno (impostazione "Esci dal riposo quando arriva qualcuno").
+  $effect(() => {
+    if (luma.risvegli) untrack(sveglia_);
+  });
 
   // --- barra laterale ---
   const railAttiva = $derived(nav.attiva === 'dettaglio' ? null : nav.attiva);
@@ -253,7 +270,7 @@
 
 <svelte:window onpointerdowncapture={tocco} onkeydowncapture={tocco} />
 
-<div class="kiosk">
+<div class="kiosk" style:transform={luma.remoto ? `scale(${scala})` : undefined}>
   <BarraLaterale {voci} attiva={railAttiva} onselect={seleziona} />
   <div class="area">
     <BarraAlta

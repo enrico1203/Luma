@@ -22,6 +22,7 @@ import {
   type VoiceEvent,
 } from '@luma/api-client';
 import { createFrameQueue, type FrameQueue } from '@luma/motion';
+import type { Rilevamento } from '@luma/ui';
 
 export interface Avviso {
   id: number;
@@ -43,6 +44,8 @@ export class StatoLuma {
   connessione = $state<LiveStatus>('idle');
   schede = $state<LayoutCard[]>([]);
   sbloccato = $state(false);
+  /** Modalità hub dalla console: sessione di una persona, non del display. Niente PIN. */
+  remoto = $state(false);
   private scadenzaPin?: ReturnType<typeof setTimeout>;
   private tentativo = 0;
 
@@ -56,6 +59,7 @@ export class StatoLuma {
   }
 
   blocca(invia = true) {
+    if (this.remoto) return;
     this.tentativo++;
     clearTimeout(this.scadenzaPin);
     this.sbloccato = false;
@@ -71,6 +75,10 @@ export class StatoLuma {
   /** comandi in attesa di conferma, per chiave "dispositivo/capacità" */
   inAttesa = $state<Record<string, number>>({});
 
+  /** riquadri del debug della webcam, per dispositivo */
+  rilevamenti = $state.raw<Record<string, Rilevamento[]>>({});
+  /** cresce quando la webcam vede qualcuno: il display esce dal riposo */
+  risvegli = $state(0);
   /** ultima cosa sentita dal microfono dell'hub dopo "Hey Luma" */
   voce = $state.raw<VoiceEvent | null>(null);
   luma!: Luma;
@@ -82,6 +90,18 @@ export class StatoLuma {
 
   async avvia() {
     this.luma = connect({ baseUrl: '/api/v1', auth: { kind: 'cookie' } });
+    // Dalla console (/hub/) l'API riconosce la persona collegata: i permessi sono
+    // i suoi e le impostazioni non chiedono il PIN. Senza accesso si torna alla console.
+    try {
+      const me = await this.client.auth.me();
+      this.remoto = me.kind !== 'kiosk';
+      this.sbloccato = this.remoto;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401 && location.pathname.startsWith('/hub')) {
+        location.href = '/';
+        return;
+      }
+    }
     const live = this.luma.live;
     live.subscribe((m) => {
       if (m.type === 'status') {
@@ -97,6 +117,11 @@ export class StatoLuma {
         }
         if (m.event.kind === 'notifications_read') this.nonLette = 0;
         if (m.event.kind === 'voice') this.voce = m.event as VoiceEvent;
+        if (m.event.kind === 'display_wake') this.risvegli++;
+        if (m.event.kind === 'camera_detections') {
+          const { device_id, items } = m.event as unknown as { device_id: string; items: Rilevamento[] };
+          this.rilevamenti = { ...this.rilevamenti, [device_id]: items };
+        }
         if (m.event.kind === 'layout_changed' && m.event.layout_id === 'kiosk') void this.caricaSchede();
         return;
       }

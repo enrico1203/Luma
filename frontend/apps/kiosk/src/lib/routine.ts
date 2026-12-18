@@ -63,6 +63,16 @@ const voceStato = (s: State | null, p: Parametri): Voce => ({
   dettaglio: p.value === true ? 'acceso' : p.value === false ? 'spento' : String(p.value),
 });
 
+export const nomiGesti: Record<string, string> = {
+  pollice_su: 'pollice in su',
+  pollice_giu: 'pollice in giù',
+  mano_aperta: 'mano aperta',
+  pugno: 'pugno',
+  indice_su: 'indice in su',
+  vittoria: 'segno di vittoria',
+  ti_amo: 'segno “ti amo”',
+};
+
 export function voceTrigger(s: State | null, { type, params }: Block): Voce {
   const p: Parametri = params ?? {};
   const d = dispositivo(s, p.device_id);
@@ -75,6 +85,8 @@ export function voceTrigger(s: State | null, { type, params }: Block): Voce {
       return { icona: 'clock', titolo: 'Orario', dettaglio: `alle ${p.at}` };
     case 'motion':
       return { icona: 'motion', titolo: 'Movimento', dettaglio: d ? alLuogo(nomeLuogo(s, d)) : 'rilevato' };
+    case 'gesture':
+      return { icona: 'camera', titolo: 'Gesto', dettaglio: nomiGesti[String(p.gesture)] ?? String(p.gesture) };
     case 'sun':
       return { icona: 'sun', titolo: 'Sole', dettaglio: p.event === 'sunrise' ? 'all’alba' : 'al tramonto' };
     case 'device_unreachable':

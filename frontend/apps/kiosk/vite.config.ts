@@ -1,14 +1,15 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-// Il kiosk è servito da Caddy sotto / sull'ascoltatore locale; l'API è sulla
-// stessa origine (/api/v1 e /api/v1/ws). In sviluppo si può puntare un backend
+// Il kiosk è servito da Caddy sotto / sull'ascoltatore locale e sotto /hub/
+// nella console (modalità hub). L'API è sulla stessa origine (/api/v1 e
+// /api/v1/ws). In sviluppo si può puntare un backend
 // vero con LUMA_API=http://host:porta npm run dev.
 const api = process.env.LUMA_API;
 
 export default defineConfig({
   plugins: [svelte()],
-  base: '/',
+  base: './',
   build: {
     target: 'chrome120',
     outDir: 'dist',

@@ -240,3 +240,20 @@ def test_password_change_revokes_sessions(client: TestClient) -> None:
     assert (
         client.post("/api/v1/auth/login", json={"username": "anna", "password": "nuova-password-1"}).status_code == 200
     )
+
+
+def test_reset_password_from_command_line(client: TestClient, settings, monkeypatch) -> None:
+    import luma.config
+    from luma.__main__ import main
+
+    admin = setup_admin(client)
+    monkeypatch.setattr(luma.config, "Settings", lambda: settings)
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "password-nuova-1")
+    assert main(["reset-password", "nessuno"]) == 1
+    assert main(["reset-password", ADMIN["username"]]) == 0
+
+    assert client.get("/api/v1/auth/me", headers=admin).status_code == 401
+    r = client.post("/api/v1/auth/login", json=ADMIN)
+    assert r.json()["error"]["code"] == "invalid_credentials"
+    r = client.post("/api/v1/auth/login", json={"username": ADMIN["username"], "password": "password-nuova-1"})
+    assert r.status_code == 200
