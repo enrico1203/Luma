@@ -52,7 +52,7 @@ La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` 
 
 - `hostd`: pronto, 137 test passati. Protocollo JSON a righe su `/run/luma/hostd.sock`, elenco chiuso di comandi. La rete passa da NetworkManager se c'è, altrimenti resta in sola lettura con errore `wifi_unavailable`. Senza retroilluminazione la luminosità passa da `xrandr --brightness`, che scurisce i colori.
 - `kiosk`: script, unità systemd, variante in container e strumenti di misura in `host/kiosk/tools`. Le misure di H-01 e H-04 sono in `host/kiosk/MISURE.md`: host e container tengono 60 fps.
-- `install.sh`: eseguito sul Pi il 18/12 con `--no-kiosk --kiosk-user dietpi`. Il kiosk si apre ancora con `apri-display.sh`.
+- `install.sh`: eseguito sul Pi il 18/12 con `--kiosk-user dietpi --packages`. Il kiosk parte da solo a ogni accensione con `luma-kiosk.service`, sopra la sessione MATE; provato con due riavvii. La pagina d'attesa (`file://`) non passava mai all'interfaccia, perché Caddy rispondeva con `Cross-Origin-Resource-Policy: same-origin`. Ora controlla `/api/v1/health`, che sull'ascoltatore del kiosk risponde `cross-origin`.
 
 ### `backend/`
 
@@ -90,7 +90,7 @@ Le chiamate usano il contratto OpenAPI. Per rigenerare i tipi eseguire `npm run 
 `docker compose -p luma -f compose.yaml -f compose.dev.yaml -f compose.hub.yaml --profile nodi up -d --build` (con `DOCKER_BUILDKIT=0`). Nel `.env` del Pi: `LUMA_HOSTD_GID=986` (gruppo `luma`) e `LUMA_HUB_CAMERA`. In `/etc/luma/hostd.env`: cartella del progetto e file compose.
 Rete del Pi dal 18/12: NetworkManager gestisce la WiFi, eth0 resta a ifupdown (in NetworkManager risulta `unmanaged`). Sono stati tolti `dtoverlay=disable-wifi` e il blocco di `brcmfmac` di DietPi. Le copie dei file originali hanno il suffisso `.prima-di-luma`: `/etc/network/interfaces`, `/boot/firmware/config.txt`, `/etc/modprobe.d/dietpi-disable_wifi.conf`. Tutti i servizi risultano sani. `https://luma.nuvola.zip/api/v1/health` risponde da internet. I segreti sono in `locale/secrets` sul Pi (`scripts/gen-secrets.sh --dev`); il token del tunnel è stato copiato nel volume `luma_tunnel`.
 Sicurezza: sull'ascoltatore del tunnel Caddy blocca `/api/v1/setup*` con 403 (`setup_local_only`), altrimenti chiunque da internet potrebbe creare l'amministratore di un hub nuovo. La prima accensione è ancora da fare.
-Per aprire il display sul Pi si usa `sh host/kiosk/apri-display.sh`.
+Per riavviare il display sul Pi: `systemctl restart luma-kiosk`.
 Il kiosk gira sopra la sessione MATE dell'utente `dietpi`. Il 18/12 il pannello MATE è stato nascosto e privato dell'orologio, perché toccando l'ora di LUMA si apriva il calendario di MATE. Per tornare indietro: `gsettings set org.mate.panel object-id-list "['menu-bar', 'notification-area', 'clock']"` e `auto-hide false` sul pannello `top`, come utente `dietpi`.
 Se l'amministratore non ricorda la password: `docker exec -it luma-backend-1 python -m luma reset-password <utente>`. La password si scrive nel terminale e le sessioni aperte di quell'utente si chiudono. Le immagini di sviluppo compilate per le prove hanno nomi separati da quelle dello stack principale.
 

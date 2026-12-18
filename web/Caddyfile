@@ -63,7 +63,8 @@
 		Referrer-Policy "same-origin"
 		X-Frame-Options "DENY"
 		Cross-Origin-Opener-Policy "same-origin"
-		Cross-Origin-Resource-Policy "same-origin"
+		# "?": solo se non c'è già (il kiosk la allenta per /api/v1/health)
+		?Cross-Origin-Resource-Policy "same-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.scdn.co; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	}
@@ -185,6 +186,10 @@ http://:8081 {
 	# Unico punto in cui X-Luma-Listener viene impostato, dopo che base lo ha
 	# tolto (le direttive con lo stesso nome restano nell'ordine scritto).
 	request_header X-Luma-Listener kiosk
+
+	# La pagina d'attesa del kiosk (file://, host/kiosk/attesa.html) controlla qui
+	# se Caddy risponde: con "same-origin" Chromium le nasconderebbe la risposta.
+	header /api/v1/health Cross-Origin-Resource-Policy "cross-origin"
 
 	import api
 	import spa /srv/kiosk

@@ -23,7 +23,8 @@
     tentativi++;
     if (tentativi === 5) document.documentElement.classList.add('lento');
     try {
-      await fetch(url, { mode: 'no-cors', cache: 'no-store' });
+      // /api/v1/health è l'unico indirizzo che Caddy concede a una pagina file://.
+      await fetch(new URL('api/v1/health', url), { mode: 'no-cors', cache: 'no-store' });
       location.replace(url);
       return;
     } catch (e) { /* non ancora pronto */ }
