@@ -22,6 +22,7 @@
   import Routine from './schermate/Routine.svelte';
   import Impostazioni from './schermate/Impostazioni.svelte';
   import Dettaglio from './schermate/Dettaglio.svelte';
+  import Calendario from './schermate/Calendario.svelte';
   import Wifi from './schermate/Wifi.svelte';
   import PrimaAccensione from './schermate/PrimaAccensione.svelte';
   import Sveglia from './schermate/Sveglia.svelte';
@@ -43,7 +44,7 @@
     { id: 'routine', icona: 'routine', label: 'Routine' },
     { id: 'impostazioni', icona: 'settings', label: 'Impostazioni', inFondo: true },
   ];
-  const schermate: IdSchermata[] = ['home', 'musica', 'luci', 'clima', 'telecamera', 'routine', 'impostazioni', 'dettaglio'];
+  const schermate: IdSchermata[] = ['home', 'musica', 'luci', 'clima', 'telecamera', 'routine', 'impostazioni', 'dettaglio', 'calendario'];
 
   orologio.avvia();
 
@@ -120,7 +121,7 @@
   });
 
   // --- barra laterale ---
-  const railAttiva = $derived(nav.attiva === 'dettaglio' ? null : nav.attiva);
+  const railAttiva = $derived(nav.attiva === 'dettaglio' || nav.attiva === 'calendario' ? null : nav.attiva);
   function seleziona(id: string) {
     if (id === 'impostazioni') nav.impostazioni = 'menu';
     nav.vai(id as IdSchermata);
@@ -263,6 +264,10 @@
         return nav.impostazioni === 'aggiungi-nodo' ? { icona: 'radio', testo: 'Nodo trovato' } : { icona: 'settings', testo: 'Impostazioni' };
       case 'dettaglio':
         return { icona: 'calendar', testo: 'Dettaglio' };
+      case 'calendario': {
+        const collegati = (s.calendar?.calendars ?? []).filter((c) => c.id !== 'local').map((c) => c.name);
+        return { icona: 'calendar', testo: collegati.length ? `LUMA, ${collegati.join(', ')}` : 'Calendario di LUMA' };
+      }
     }
   });
   const senzaInternet = $derived(stato?.system.network.state === 'no_internet');
@@ -315,6 +320,8 @@
           <Impostazioni attiva={nav.attiva === 'impostazioni' && !riposo && !mostraWifi && !primaAccensione} />
         {:else if id === 'dettaglio'}
           <Dettaglio attiva={nav.attiva === 'dettaglio' && !riposo} />
+        {:else if id === 'calendario'}
+          <Calendario attiva={nav.attiva === 'calendario' && !riposo} />
         {/if}
       </section>
     {/each}

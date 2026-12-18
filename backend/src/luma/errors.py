@@ -82,6 +82,10 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "item_not_found": (404, "Elemento non trovato"),
     "alarm_not_found": (404, "Sveglia non trovata"),
     "reminder_not_found": (404, "Promemoria non trovato"),
+    "calendar_event_not_found": (404, "Evento non trovato"),
+    "calendar_not_found": (404, "Calendario non trovato o non collegato"),
+    "calendar_read_only": (409, "Questo calendario si può solo leggere"),
+    "calendar_range_invalid": (422, "L'evento deve finire dopo l'inizio"),
     "layout_not_found": (404, "Disposizione non trovata"),
     # connettori e routine
     "connector_type_unknown": (422, "Tipo di connettore sconosciuto"),

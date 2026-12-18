@@ -260,7 +260,7 @@ class RoutineEngine:
                 return any(
                     params["contains"].lower() in event["title"].lower()
                     and _same_minute(datetime.fromisoformat(event["start"]) - shift, minute)
-                    for event in self._connector_data("calendar").get("events", [])
+                    for event in self._state.get("calendar/events") or []
                 )
             case "waste":
                 tomorrow = (minute.date() + timedelta(days=1)).isoformat()

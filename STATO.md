@@ -2,9 +2,9 @@
 
 Aggiornato il 18 dicembre 2026. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
 
-Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, indirizzo iCal del calendario, Client ID di Spotify. Si inseriscono dalla console.
+Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, Client ID di Spotify, ID client di Google (con chiave segreta) o di Microsoft per il calendario. Si inseriscono dalla console.
 
-Regole e requisiti stanno in `AGENTS.md` e `piano.md`. I contratti condivisi stanno in `contracts/`.
+L'idea d'insieme sta in `docs/panoramica.md`. Regole e requisiti stanno in `AGENTS.md` e `piano.md`. I contratti condivisi stanno in `contracts/`.
 
 ## Come si lavora
 
@@ -56,10 +56,11 @@ La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` 
 
 ### `backend/`
 
-Sul Pi passano 108 test in Docker con Python 3.14 e PostgreSQL 18. Il backend gestisce accesso, ruoli, dispositivi, WLED, nodi, storico, WebSocket, liste, sveglie, promemoria, sistema e prima accensione. Dalla fase 6 ci sono anche:
+Sul Pi passa tutta la suite in Docker con Python 3.14 e PostgreSQL 18 (ultima prova il 18/12 sera, con i test del calendario). Il backend gestisce accesso, ruoli, dispositivi, WLED, nodi, storico, WebSocket, liste, sveglie, promemoria, sistema e prima accensione. Dalla fase 6 ci sono anche:
 
 - `routines/`: motore, blocchi con i loro parametri (`models.py`), obiettivi (`goals.py`), azioni (`actions.py`);
-- `connectors/types/`: meteo, notizie, calendario, raccolta, pacchi, Telegram, Spotify (con le rotte in `api/routes/media.py`);
+- `connectors/types/`: meteo, notizie, calendario iCal, Google Calendar e calendario Microsoft (`cloud_calendar.py`), raccolta, pacchi, Telegram, Spotify (con le rotte in `api/routes/media.py`), speed test;
+- `calendar/`: calendario dell'hub. Tiene gli eventi locali nel database e li unisce a quelli dei calendari collegati in `calendar.events`; rotte in `api/routes/calendar.py`. Google e Microsoft sono provati solo con risposte simulate (`tests/test_calendar.py`);
 - `nodes/`: configurazione e ponti (`service.py`), abbinamento (`enrollment.py`), messaggi MQTT (`messages.py`), duplicati (`seen.py`), comandi (`commands.py`);
 - `notifications/` e `parcels/`;
 - `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`), webcam dell'hub con il servizio `vision` (`hub.py`: movimento, clip, gesti, risveglio del display, luminosità automatica);
@@ -79,9 +80,9 @@ Guarda la webcam dell'hub con MediaPipe: movimento, persone, volti, mani, gesti,
 
 Le chiamate usano il contratto OpenAPI. Per rigenerare i tipi eseguire `npm run genera-tipi -w packages/api-client` da `frontend/`. La demo è stata rimossa.
 
-- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Musica, Nodi, Routine, Connettori, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette undici eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
-- Il kiosk usa lo stato WebSocket e le disposizioni salvate dall’API. Il PIN si conferma con OK dopo 4–8 cifre. Dopo la prima accensione le impostazioni WiFi richiedono un PIN impostato dalla console. Se manca il PIN e il WiFi è già assente, serve una connessione via Ethernet per configurarlo.
-- Sul Mac sono passati 58 test Vitest, i controlli di token e icone e la compilazione. Svelte non segnala errori o avvertenze. Il kiosk carica 81,4 KB iniziali di JavaScript compresso su 150 KB disponibili.
+- La console comprende prima accensione, Casa, Luma Agent, Notifiche e pacchi, Telecamera, Musica, Nodi, Routine, Connettori, Calendario, Liste e sveglie, Persone, Display e Sistema. `apps/console/src/copertura.ts` associa le pagine ai file. Il test confronta le chiamate con le operazioni di OpenAPI e ammette undici eccezioni motivate per nodi, display, iPhone e per immagini e video letti da `<img>` e `<video>`. È un controllo statico. Connettori e blocchi delle routine usano `ModuloSchema.svelte`, che genera i campi dallo schema.
+- Il kiosk usa lo stato WebSocket e le disposizioni salvate dall’API. Widget della Home in `componenti/schede/` (calcoli in `lib/widget.ts`, cielo animato in `componenti/widget/ScenaMeteo.svelte`). La schermata Calendario si apre dalle schede del calendario; sul display vero sono provate creazione, modifica ed eliminazione di un evento locale. Sul Pi la Home ha due pagine di widget, disposte il 18/12. Il PIN si conferma con OK dopo 4–8 cifre. Dopo la prima accensione le impostazioni WiFi richiedono un PIN impostato dalla console. Se manca il PIN e il WiFi è già assente, serve una connessione via Ethernet per configurarlo.
+- Sul Mac sono passati 73 test Vitest, i controlli di token e icone e la compilazione. Svelte non segnala errori o avvertenze. Il kiosk carica 81,4 KB iniziali di JavaScript compresso su 150 KB disponibili.
 - Playwright verifica prima accensione da telefono, rete nascosta, rinnovo e revoca della sessione, campi JSON, PIN e aggiornamento della Home. Sul cursore di luminosità a 1024 × 600, con CPU rallentata sei volte, cinque prove consecutive hanno dato 16,67 ms al 95° percentile e 21,94–23,84 ms al primo movimento. Il comando parte una volta al rilascio. Mancano le misure degli altri gesti sul display fisico.
 
 ### Infrastruttura
@@ -132,6 +133,7 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Cronologia
 
+- 18/12 sera: dieci widget per la Home e speed test (la prima misura automatica sul Pi: 355 Mb/s giù, 191 su, 54 ms). Calendario completo: eventi locali senza account, Google e Microsoft con OAuth anche insieme, iCal in sola lettura, schermata sul display e pagina in console. Il trigger `calendar_event` ora guarda tutti i calendari. Documento d'insieme in `docs/panoramica.md`. Lo speed test scarica fino a 25 MB e ne carica fino a 10 a misura, circa 1,7 GB al giorno.
 - 18/12 pomeriggio: servizio `vision` e webcam dell'hub completa: movimento, clip di almeno 30 secondi, persone, volti, mani, gesti come trigger delle routine, risveglio del display, debug con i riquadri in console e sul display. Sul Pi, con la webcam ferma, vision usa circa il 2% di un core e go2rtc l'1%; durante un movimento vision sale al 35–70%. In casa la diretta della webcam dell'hub è MJPEG senza ricodifica (prima l'H.264 costava un core intero). Errore corretto: la fine del movimento (10 s) e quella della clip (5 s) non coincidevano, e in quei secondi a ogni fotogramma partiva una clip vuota; cancellate 296 clip da 0 secondi. `luma-hostd` vero installato al posto di sim-hostd. Luminosità con xrandr, provata sullo schermo: xrandr la applica ma esce con BadMatch, quindi hostd controlla il valore riletto. Luminosità automatica dalla webcam. WiFi riattivata con NetworkManager e Pi riavviato: la ricerca delle reti è reale (4 reti trovate) e cavo e Tailscale sono rimasti attivi. PIN delle impostazioni: il display spiega dove si imposta e mostra il QR della console.
 - 18/12: prima accensione fatta dal display (utente `admin`, Pordenone). L'orologio del kiosk non partiva e restava sull'ora di caricamento della pagina; corretto. Comando `reset-password` nel backend. Microfono della webcam provato sul Pi: registra, la voce resta spenta finché non si attiva dalla console. Webcam dell'hub in diretta (dispositivo `hub`, `LUMA_HUB_CAMERA` nel `.env` del Pi): go2rtc ricodifica in software, circa 90% di un core mentre qualcuno guarda.
 

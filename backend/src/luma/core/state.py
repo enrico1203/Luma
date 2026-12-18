@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-TOP_KEYS = ("devices", "rooms", "nodes", "connectors", "routines", "system", "media", "alarms")
+TOP_KEYS = ("devices", "rooms", "nodes", "connectors", "routines", "system", "media", "alarms", "calendar")
 
 _MISSING = object()
 

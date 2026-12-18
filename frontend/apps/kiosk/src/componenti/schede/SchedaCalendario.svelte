@@ -11,7 +11,6 @@
   }
   let { misura }: Props = $props();
 
-  const conn = $derived(luma.stato?.connectors?.calendar);
   const eventi = $derived.by(() => {
     const adesso = orologio.adesso;
     return impegni(luma.stato)
@@ -25,9 +24,7 @@
     <h3>Oggi</h3>
     {#if misura === 'large'}<span class="data">{dataLunga(orologio.adesso)}</span>{/if}
   </div>
-  {#if conn?.status === 'error'}
-    <p class="vuoto">Calendario non disponibile</p>
-  {:else if !eventi.length}
+  {#if !eventi.length}
     <p class="vuoto">Nessun altro impegno</p>
   {:else}
     <ul>

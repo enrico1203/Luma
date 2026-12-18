@@ -11,6 +11,7 @@ export const pagineApi = {
   nodi: ['pagine/Nodi.svelte'],
   routine: ['pagine/Routine.svelte'],
   connettori: ['pagine/Connettori.svelte'],
+  calendario: ['pagine/Calendario.svelte'],
   personali: ['pagine/Personali.svelte'],
   persone: ['pagine/Persone.svelte'],
   display: ['pagine/Display.svelte'],

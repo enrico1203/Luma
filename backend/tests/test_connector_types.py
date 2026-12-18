@@ -365,3 +365,37 @@ def test_spotify_login_player_and_commands(client: TestClient, monkeypatch: pyte
     wait_for(lambda: media() is None)
     wait_for(lambda: client.get(f"{base}/data", headers=admin).json()["login_url"])
     assert client.get(base, headers=admin).json()["secrets_set"] == []
+
+
+def test_speedtest_measures_and_keeps_history(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from luma.connectors.types import speedtest
+
+    seen: list[str] = []
+
+    async def cloudflare(request: httpx.Request) -> httpx.Response:
+        seen.append(f"{request.method} {request.url.path}")
+        if request.url.path == "/__down":
+            return httpx.Response(200, stream=httpx.ByteStream(bytes(int(request.url.params["bytes"]))))
+        if request.url.path == "/__up":
+            await request.aread()
+            return httpx.Response(200)
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(cloudflare)
+    monkeypatch.setattr(ConnectorContext, "http", lambda self: httpx.AsyncClient(transport=transport))
+    monkeypatch.setattr(speedtest, "FIRST_DELAY_S", 0)
+    monkeypatch.setattr(speedtest, "DOWNLOAD_BYTES", 2_000_000)
+    monkeypatch.setattr(speedtest, "UPLOAD_BYTES", 1_000_000)
+    admin = setup_admin(client)
+    add(client, admin, "speedtest")
+
+    def measured() -> Any:
+        data = client.get("/api/v1/connectors/speedtest/data", headers=admin).json()
+        return data if data.get("history") else None
+
+    data = wait_for(measured)
+    assert data["download_mbps"] > 0 and data["upload_mbps"] > 0 and data["ping_ms"] >= 0
+    assert data["running"] is False and len(data["history"]) == 1
+    assert seen.count("GET /__down") == speedtest.PINGS + 1 and "POST /__up" in seen
+    # la storia resta salvata: al riavvio del connettore riappare subito
+    assert ctx_of(client).store.get("connector_data:speedtest")["history"][0]["download_mbps"] == data["download_mbps"]

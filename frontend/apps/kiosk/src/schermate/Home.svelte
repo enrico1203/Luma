@@ -20,6 +20,15 @@
   import SchedaCalendario from '../componenti/schede/SchedaCalendario.svelte';
   import SchedaMusica from '../componenti/schede/SchedaMusica.svelte';
   import SchedaInfo from '../componenti/schede/SchedaInfo.svelte';
+  import SchedaMeteo from '../componenti/schede/SchedaMeteo.svelte';
+  import SchedaPrevisioni from '../componenti/schede/SchedaPrevisioni.svelte';
+  import SchedaOrologio from '../componenti/schede/SchedaOrologio.svelte';
+  import SchedaMondo from '../componenti/schede/SchedaMondo.svelte';
+  import SchedaSole from '../componenti/schede/SchedaSole.svelte';
+  import SchedaLuna from '../componenti/schede/SchedaLuna.svelte';
+  import SchedaMese from '../componenti/schede/SchedaMese.svelte';
+  import SchedaAria from '../componenti/schede/SchedaAria.svelte';
+  import SchedaVelocita from '../componenti/schede/SchedaVelocita.svelte';
 
   interface Props {
     attiva: boolean;
@@ -162,8 +171,13 @@
     if (s.kind === 'camera' || k === 'camera') return { id: 'telecamera' };
     if (s.kind === 'sensor' || k === 'sensor') return { id: 'clima' };
     if (s.kind === 'routines') return { id: 'routine' };
+    if (s.kind === 'forecast' || s.kind === 'sun' || s.kind === 'air') return { id: 'dettaglio', tipo: 'weather' };
+    if (s.kind === 'month' || s.kind === 'calendar') return { id: 'calendario' };
     return { id: 'dettaglio', tipo: s.kind };
   }
+
+  // Schede che si guardano e basta: il tocco non apre niente.
+  const soloDaGuardare = new Set<CardKind>(['clock_analog', 'clock_digital', 'clock_words', 'world_clock', 'moon', 'speedtest']);
 
   function rettangolo(id: string): Rettangolo | null {
     const p = disp.posizioni.get(id);
@@ -173,7 +187,7 @@
   }
 
   function apri(s: LayoutCard) {
-    if (nav.modifica) return;
+    if (nav.modifica || soloDaGuardare.has(s.kind)) return;
     const d = destinazione(s);
     nav.vai(d.id, { origine: rettangolo(s.id), riferimento: { tipo: d.tipo ?? s.kind, id: s.ref ?? null } });
   }
@@ -314,7 +328,17 @@
     const servizi: Array<[CardKind, string, CardSize]> = [
       ['calendar', 'Impegni di oggi', 'large'],
       ['media', 'Musica', 'medium'],
-      ['weather', 'Meteo', 'medium'],
+      ['weather', 'Meteo animato', 'medium'],
+      ['forecast', 'Previsioni', 'large'],
+      ['clock_analog', 'Orologio analogico', 'medium'],
+      ['clock_digital', 'Orologio digitale', 'large'],
+      ['clock_words', 'Orologio a parole', 'medium'],
+      ['world_clock', 'Orologi del mondo', 'medium'],
+      ['sun', 'Alba e tramonto', 'medium'],
+      ['moon', 'Fase lunare', 'medium'],
+      ['month', 'Calendario del mese', 'large'],
+      ['air', 'Aria fuori', 'medium'],
+      ['speedtest', 'Velocità di internet', 'medium'],
       ['news', 'Notizie', 'medium'],
       ['waste', 'Raccolta differenziata', 'small'],
       ['parcels', 'Pacchi', 'small'],
@@ -377,6 +401,28 @@
                 <SchedaMusica misura={s.size} />
               {:else if s.kind === 'calendar'}
                 <SchedaCalendario misura={s.size} />
+              {:else if s.kind === 'weather'}
+                <SchedaMeteo misura={s.size} {attiva} />
+              {:else if s.kind === 'forecast'}
+                <SchedaPrevisioni misura={s.size} />
+              {:else if s.kind === 'clock_analog'}
+                <SchedaOrologio tipo="analogico" misura={s.size} />
+              {:else if s.kind === 'clock_digital'}
+                <SchedaOrologio tipo="digitale" misura={s.size} />
+              {:else if s.kind === 'clock_words'}
+                <SchedaOrologio tipo="parole" misura={s.size} />
+              {:else if s.kind === 'world_clock'}
+                <SchedaMondo misura={s.size} />
+              {:else if s.kind === 'sun'}
+                <SchedaSole misura={s.size} />
+              {:else if s.kind === 'moon'}
+                <SchedaLuna misura={s.size} />
+              {:else if s.kind === 'month'}
+                <SchedaMese misura={s.size} />
+              {:else if s.kind === 'air'}
+                <SchedaAria misura={s.size} />
+              {:else if s.kind === 'speedtest'}
+                <SchedaVelocita misura={s.size} />
               {:else if s.ref && !d}
                 <div class="mancante">
                   <span>Dispositivo non trovato</span>
@@ -622,6 +668,9 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
+    max-height: 300px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .proposta {
     display: flex;

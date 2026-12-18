@@ -392,6 +392,10 @@ class ConnectorService:
         except RuntimeError as exc:
             raise LumaError("connector_action_failed", str(exc)) from exc
 
+    def active(self) -> dict[str, str]:
+        """Connettori in funzione: id dell'istanza e tipo."""
+        return {i: rt.connector.manifest.type for i, rt in self._runtime.items() if rt.connector is not None}
+
     def active_types(self) -> frozenset[str]:
         return frozenset(rt.connector.manifest.type for rt in self._runtime.values() if rt.connector is not None)
 

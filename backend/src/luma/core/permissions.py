@@ -40,6 +40,8 @@ class P(StrEnum):
     alarms_ack = "alarms.ack"
     reminders_read = "reminders.read"
     reminders_write = "reminders.write"
+    calendar_read = "calendar.read"
+    calendar_write = "calendar.write"
     layouts_read = "layouts.read"
     layouts_write = "layouts.write"
     system_read = "system.read"
@@ -75,6 +77,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.alarms_ack,
             P.reminders_read,
             P.reminders_write,
+            P.calendar_read,
+            P.calendar_write,
             P.layouts_read,
             P.system_read,
             P.self_manage,
@@ -99,6 +103,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.alarms_read,
             P.alarms_ack,
             P.reminders_read,
+            P.calendar_read,
+            P.calendar_write,
             P.layouts_read,
             P.layouts_write,
             P.system_read,

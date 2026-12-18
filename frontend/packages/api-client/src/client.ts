@@ -119,6 +119,14 @@ export function createClient(options: HttpOptions | Http = {}) {
         r('POST', '/api/v1/camera/{device_id}/debug', { device_id: id }, { body: { seconds } satisfies S<'DebugIn'> }),
     },
 
+    calendar: {
+      events: () => r('GET', '/api/v1/calendar/events'),
+      create: (body: S<'CalendarEventIn'>) => r('POST', '/api/v1/calendar/events', {}, { body }),
+      update: (calendar: string, id: string, body: S<'CalendarEventPatch'>) =>
+        r('PATCH', '/api/v1/calendar/{calendar_id}/events/{event_id}', { calendar_id: calendar, event_id: id }, { body }),
+      remove: (calendar: string, id: string) =>
+        r('DELETE', '/api/v1/calendar/{calendar_id}/events/{event_id}', { calendar_id: calendar, event_id: id }),
+    },
     notifications: {
       list: () => r('GET', '/api/v1/notifications'),
       markRead: () => r('POST', '/api/v1/notifications/read'),

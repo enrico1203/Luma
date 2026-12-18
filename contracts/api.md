@@ -26,7 +26,7 @@ Lo stato di ciascuna routine comprende solo `id`, `name`, `enabled` e `updated_a
 
 Le sveglie sono in `alarms.items`, indicizzate per identificativo. La sveglia in corso è in `alarms.ringing`, altrimenti il valore è nullo. Per un dispositivo associato a un nodo si legge `source.node_id`. Il display consulta `system.setup`, `system.network`, `system.display` e `system.display_pin_set`. Dopo `layout_changed` rilegge la disposizione indicata da `layout_id`. Dopo `display_locked` chiude le impostazioni protette.
 
-Chiavi principali dello stato: `devices`, `rooms`, `nodes`, `connectors`, `routines`, `system`, `media`, `alarms`.
+Chiavi principali dello stato: `devices`, `rooms`, `nodes`, `connectors`, `routines`, `system`, `media`, `alarms`, `calendar`.
 
 ## Dispositivi e capacità
 
@@ -76,6 +76,19 @@ Il nodo usa `Authorization: Bearer <api_token>`, il token ricevuto all'abbinamen
 I connettori che esistono in un solo esemplare hanno per `id` il loro tipo: il meteo sta in `connectors.weather.data`. Lo stesso contenuto si legge da `GET /connectors/{id}/data`. Le azioni si chiamano con `POST /connectors/{id}/actions/{action}`.
 
 Ogni notifica arriva dal WebSocket come evento `notification` con `title`, `text` e `level`. `notifications_read` dice che sono state lette o cancellate. I promemoria da fare con una scadenza sono in `alarms.reminders`.
+
+Lo speed test (`connectors.speedtest.data`) ha `download_mbps`, `upload_mbps`, `ping_ms`, `measured_at`, `running` e `history`, le ultime 48 misure con gli stessi campi. Misura ogni 30 minuti; la prima volta 5 minuti dopo l'avvio del backend.
+
+## Calendario
+
+Il calendario dell'hub (`local`) esiste sempre. Google Calendar (`google_calendar`) e il calendario Microsoft (`microsoft_calendar`) sono connettori che si possono collegare anche insieme; il connettore `calendar` legge indirizzi iCal in sola lettura.
+
+- `GET /calendar/events` restituisce `calendars` (ognuno con `id`, `type`, `name`, `writable`, `connected`) e `items`, gli eventi di tutti i calendari da 35 giorni fa a 120 giorni da oggi. `start` ed `end` filtrano il periodo.
+- Un evento ha `id`, `calendar`, `title`, `start`, `end`, `all_day`, `location`, `notes`, `editable`. `end` è esclusa: un evento di tutto il giorno va dalla mezzanotte locale alla mezzanotte del giorno dopo.
+- `POST /calendar/events` crea un evento; `calendar` dice dove (predefinito `local`). `PATCH` e `DELETE /calendar/{calendar_id}/events/{event_id}` lo modificano e lo eliminano. Un calendario in sola lettura risponde `calendar_read_only`; una fine non successiva all'inizio, `calendar_range_invalid`.
+- Nello stato: `calendar.calendars` e `calendar.events`, con lo stesso contenuto. Il trigger delle routine `calendar_event` guarda questi eventi.
+
+Google e Microsoft si collegano come Spotify: `connectors.<id>.data.login_url` apre l'accesso e l'indirizzo di ritorno va all'azione `connect`. Il parametro `state` comincia con l'id del connettore e un punto, così la console sa a chi passarlo. Dopo l'accesso `data` ha `connected: true` ed `events`. Le azioni `create_event`, `update_event` e `delete_event` le usa il servizio del calendario: dall'esterno si passa da `/calendar`.
 
 ## Musica
 

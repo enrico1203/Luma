@@ -20,7 +20,8 @@
     bot_token: 'Token del bot (da @BotFather)',
     ical_urls: 'Indirizzi iCal privati, uno per riga',
     track17_key: 'Chiave 17TRACK (facoltativa)',
-    refresh_token: 'Accesso a Spotify',
+    refresh_token: 'Accesso al servizio (si ottiene con il pulsante di accesso)',
+    client_secret: 'Chiave segreta del client (per Google è obbligatoria)',
   };
   // Spotify rimanda alla console con il codice nell'indirizzo: basta passarlo all'hub
   const ritorno = new URLSearchParams(location.search).has('code') ? location.href : '';
@@ -34,7 +35,7 @@
   const { stato, esegui } = operazione(async () => {
     if (ritorno) {
       history.replaceState(null, '', location.pathname + location.hash);
-      await collegaSpotify(ritorno);
+      await collega(destinatario(ritorno), ritorno);
     }
     await carica();
   });
@@ -43,13 +44,20 @@
     catalogo = (await api.GET('/api/v1/connectors/catalog')).data!;
     elenco = (await api.GET('/api/v1/connectors')).data!.items;
   }
-  const collegaSpotify = (url: string) =>
+  // Google e Microsoft mettono l'id del connettore prima del punto nel parametro state; Spotify no
+  const destinatario = (url: string) => {
+    const s = new URL(url).searchParams.get('state') ?? '';
+    return s.includes('.') ? s.split('.')[0] : 'spotify';
+  };
+  const collega = (id: string, url: string) =>
     api.POST('/api/v1/connectors/{connector_id}/actions/{action}', {
-      params: { path: { connector_id: 'spotify', action: 'connect' } },
+      params: { path: { connector_id: id, action: 'connect' } },
       body: { params: { url } },
     });
+  const conAccesso = ['spotify', 'google_calendar', 'microsoft_calendar'];
+  const nomiAccesso: Record<string, string> = { spotify: 'Spotify', google_calendar: 'Google', microsoft_calendar: 'Microsoft' };
   function apri(t: string, c: S<'ConnectorOut'> | null = null) {
-    if (t === 'spotify') void leggiIndirizzo();
+    if (conAccesso.includes(t)) void leggiIndirizzo();
     corrente = c;
     tipo = t;
     nome = c?.name ?? '';
@@ -147,21 +155,21 @@
               </button>
             </div>
           {/if}
-        {:else if c.type === 'spotify' && diretta.valore?.connectors.spotify?.data}
-          {@const s = diretta.valore.connectors.spotify.data as { login_url: string | null; redirect_uri: string }}
+        {:else if conAccesso.includes(c.type) && diretta.valore?.connectors[c.id]?.data}
+          {@const s = diretta.valore.connectors[c.id].data as { login_url: string | null; redirect_uri: string; events?: unknown[] }}
           {#if s.login_url}
             <p>
-              Nell’app su developer.spotify.com l’indirizzo di ritorno deve essere <strong>{s.redirect_uri}</strong>. Poi
-              <a href={s.login_url}>accedi a Spotify</a>.
+              Nell’app del servizio l’indirizzo di ritorno deve essere <strong>{s.redirect_uri}</strong>. Poi
+              <a href={s.login_url}>accedi a {nomiAccesso[c.type]}</a>.
             </p>
             <form
               class="azioni"
               onsubmit={(e) => {
                 e.preventDefault();
                 void esegui(async () => {
-                  await collegaSpotify(indirizzo);
+                  await collega(c.id, indirizzo);
                   await carica();
-                }, 'Spotify collegato.');
+                }, `${nomiAccesso[c.type]} collegato.`);
               }}
             >
               <label class="campo">
@@ -169,6 +177,8 @@
               </label>
               <button type="submit">Completa l’accesso</button>
             </form>
+          {:else if s.events}
+            <p>Collegato: {s.events.length} eventi letti. Si vedono e si modificano nella pagina <a href="#/calendario">Calendario</a>.</p>
           {/if}
         {:else if dati[c.id]}
           <pre>{JSON.stringify(dati[c.id], null, 2)}</pre>
@@ -201,7 +211,7 @@
           }}
         >
           <p>{schema.description}</p>
-          {#if tipo === 'spotify'}<p>Indirizzo di ritorno: <strong>{indirizzoRitorno}</strong></p>{/if}
+          {#if conAccesso.includes(tipo)}<p>Indirizzo di ritorno: <strong>{indirizzoRitorno}</strong></p>{/if}
           <label class="campo">Nome<input bind:value={nome} placeholder={schema.name} /></label>
           <label><input type="checkbox" bind:checked={attivo} /> Attivo</label>
           <ModuloSchema

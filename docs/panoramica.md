@@ -1,0 +1,168 @@
+# LUMA, panoramica
+
+Questo documento descrive LUMA com'è oggi: l'hardware, i servizi, le funzioni e dove sta il codice. Serve a chi arriva sul progetto e vuole un'idea d'insieme prima di aprire `piano.md` (requisiti, decisioni, fasi) e `STATO.md` (cosa è provato, cosa manca, come si prova).
+
+Ultimo aggiornamento: 18 dicembre 2026.
+
+## Cos'è
+
+LUMA è un hub per la casa che gira su un Raspberry Pi 5 con un display touch da 7" (1024 × 600). Mostra e comanda luci, sensori, telecamere, musica, calendario e servizi esterni; si usa dal display, dalla console web, dall'app iPhone e con la voce ("Hey Luma"). Da fuori casa si raggiunge solo attraverso un tunnel Cloudflare, senza porte aperte.
+
+## Hardware
+
+| Parte | Ruolo | Collegamento |
+|---|---|---|
+| Raspberry Pi 5 (8 GB) | hub: backend, database, interfaccia, webcam | Ethernet o WiFi |
+| Display touch 7" | interfaccia del kiosk in Chromium | HDMI e USB |
+| Webcam con microfono | movimento, persone, gesti, luce della stanza, "Hey Luma" | USB |
+| Nodo 1, Pi Zero 2 W | sensori, e-ink, telecamera, ponte LoRa | WiFi verso l'hub, LoRa verso il nodo 2 |
+| Nodo 2, Pi Zero 2 W | sensori all'esterno, e-ink | solo LoRa, verso il nodo 1 |
+| ESP32 | striscia LED con WLED | WiFi |
+
+L'hub non ha LoRa: il nodo 2 parla con il nodo 1, che inoltra all'hub via MQTT. Modelli, pin e valori ancora da verificare sull'hardware sono i punti H in `piano.md`.
+
+## Come è fatto
+
+```
+                       internet
+                          │ tunnel Cloudflare (cloudflared)
+ ┌────────────────────────┼─────────────────────────────────────────┐
+ │ Raspberry Pi 5         │                                         │
+ │                    ┌───┴───┐  /           console web            │
+ │  Chromium kiosk ──▶│ Caddy │  /hub/       display, per le prove  │
+ │  (luma-kiosk)      │ (web) │  /api/v1     API e WebSocket        │
+ │                    └───┬───┘                                     │
+ │                        ▼                                         │
+ │   ┌──────────┐   ┌───────────┐   ┌──────────┐   ┌────────────┐   │
+ │   │PostgreSQL│◀──│  backend  │──▶│ Mosquitto│◀──│ nodi (WiFi)│◀── LoRa ── nodo 2
+ │   │   (db)   │   │ (FastAPI) │   │  (mqtt)  │   └────────────┘   │
+ │   └──────────┘   └─────┬─────┘   └──────────┘                    │
+ │        ┌───────────────┼───────────────┬──────────────┐          │
+ │        ▼               ▼               ▼              ▼          │
+ │   ┌─────────┐    ┌──────────┐    ┌──────────┐   ┌───────────┐    │
+ │   │  media  │    │  vision  │    │  voice   │   │ luma-hostd│    │
+ │   │ (go2rtc)│    │(MediaPipe│    │("Hey     │   │ (sull'host│    │
+ │   │         │    │ webcam)  │    │  Luma")  │   │  : rete,  │    │
+ │   └─────────┘    └──────────┘    └──────────┘   │  display) │    │
+ │                                                 └───────────┘    │
+ └──────────────────────────────────────────────────────────────────┘
+```
+
+### Servizi Docker (`compose.yaml`)
+
+| Servizio | Cosa fa | Codice |
+|---|---|---|
+| `backend` | API REST e WebSocket, routine, connettori, Luma Agent | `backend/` (Python 3.14, FastAPI) |
+| `db` | PostgreSQL 18 | immagine ufficiale |
+| `web` | Caddy: console, display, proxy dell'API, regole per il tunnel | `web/` e `frontend/` |
+| `mqtt` | Mosquitto, per nodi e WLED | `mqtt/` |
+| `media` | go2rtc: diretta delle telecamere (WebRTC, MJPEG) | `media/` |
+| `vision` | analisi della webcam dell'hub | `vision/` |
+| `voice` | parola di attivazione e trascrizione | `voice/` |
+| `cloudflared` | tunnel verso `luma.nuvola.zip` | `cloudflared/` |
+
+In sviluppo `compose.dev.yaml` aggiunge i simulatori (nodi, LoRa, WLED, modello per l'agente, hostd), che stanno in `simulators/`. `compose.hub.yaml` collega il backend al `luma-hostd` vero.
+
+### Fuori da Docker, sull'host
+
+- `luma-hostd` (`host/hostd/`): servizio di sistema con un elenco chiuso di comandi su un socket Unix: WiFi con NetworkManager, luminosità e accensione del display, backup, aggiornamenti.
+- `luma-kiosk.service` (`host/kiosk/`): apre Chromium a schermo intero a ogni accensione. Una pagina d'attesa locale aspetta che il server risponda.
+- `install.sh` (`host/`): installa hostd, il kiosk e i pacchetti di sistema.
+
+### Nodi (`nodes/`, `shared/`)
+
+Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console, aggiorna l'e-ink e manda telemetria e clip. Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) è in `shared/luma_proto` e funziona da Python 3.13 in su.
+
+## Interfacce
+
+- **Display** (`frontend/apps/kiosk`): Home a pagine di schede, Musica, Luci, Clima, Telecamera, Routine, Calendario, Impostazioni protette dal PIN. Si animano solo `transform` e `opacity`; i colori vengono da `docs/design/token.css`.
+- **Console web** (`frontend/apps/console`): tutto quello che fa l'API, compresa la configurazione (nodi, connettori, utenti, rete, backup). Il pulsante in alto a destra apre il display in una scheda, per provarlo da remoto.
+- **App iPhone**: repository separata `Luma-IOS`, usa la stessa API.
+- **API**: `/api/v1`, contratto in `contracts/openapi.json`, regole comuni in `contracts/api.md`. Un test della console controlla che ogni operazione sia raggiungibile da una pagina.
+
+### Ruoli
+
+| Ruolo | Può |
+|---|---|
+| `admin` | tutto |
+| `member` | dispositivi, routine, liste, sveglie, calendario, musica, agente |
+| `guest` | solo i dispositivi scelti dall'amministratore |
+| `display` | uso quotidiano del display; il PIN sblocca per poco i permessi di amministratore |
+
+## Funzioni
+
+### Casa
+
+- Dispositivi con capacità (`switch`, `brightness`, `color`, `temperature`...), stanze, storico delle misure con grafici.
+- Striscia LED WLED: accensione, colore, effetti, modalità suono.
+- Nodi: abbinamento con QR, sensori attivabili dalla console, segnale LoRa.
+
+### Telecamere
+
+- Nodo 1: movimento e clip caricate sull'hub.
+- Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. I gesti possono far partire le routine. Vede qualcuno e accende lo schermo; stima la luce della stanza e regola la luminosità del display. "Mostra debug" disegna i riquadri di quello che riconosce.
+- Diretta: WebRTC o MJPEG in casa, un fotogramma ogni due secondi da fuori.
+
+### Routine
+
+"SE trigger ALLORA azioni", con condizioni. Trigger: sensore, movimento, orario, alba e tramonto, evento del calendario, gesto, messaggio Telegram, dispositivo non raggiungibile. Si possono anche creare da un obiettivo ("voglio sapere se piove prima di uscire"): LUMA propone cosa collegare.
+
+### Calendario
+
+Il calendario dell'hub funziona senza nessun account: gli eventi si creano, si modificano e si eliminano dal display, dalla console o con l'API, e restano nel database.
+
+Si possono collegare Google Calendar e il calendario Microsoft (Outlook, Microsoft 365), anche tutti e due insieme, più indirizzi iCal in sola lettura. Gli eventi di tutti i calendari si vedono insieme, ciascuno con il suo colore. Un evento nuovo va nel calendario scelto; modificare o eliminare un evento di Google o Microsoft lo cambia anche lì. I calendari collegati si rileggono ogni 10 minuti.
+
+Codice: `backend/src/luma/calendar/` (servizio che unisce gli eventi), `connectors/types/cloud_calendar.py` (Google e Microsoft con OAuth), `api/routes/calendar.py`, `frontend/apps/kiosk/src/schermate/Calendario.svelte`, `frontend/apps/console/src/pagine/Calendario.svelte`.
+
+### Servizi collegati (connettori)
+
+Ogni connettore si configura dalla console e pubblica i suoi dati nello stato condiviso.
+
+| Connettore | Cosa porta |
+|---|---|
+| Meteo | condizioni, previsioni, UV, pollini, alba e tramonto (Open-Meteo) |
+| Notizie | titoli da feed RSS |
+| Calendario iCal | eventi da indirizzi iCal, in sola lettura |
+| Google Calendar, Calendario Microsoft | eventi in lettura e scrittura |
+| Raccolta differenziata | i giorni di raccolta del comune |
+| Pacchi | stato delle spedizioni (17TRACK facoltativo) |
+| Telegram | bot per avvisi e foto, trigger delle routine |
+| Spotify | musica sui dispositivi Spotify |
+| Speed test | velocità di internet ogni 30 minuti, la prima volta 5 minuti dopo l'accensione |
+
+Lo speed test usa i server di Cloudflare: ogni misura scarica fino a 25 MB e ne carica fino a 10, circa 1,7 GB al giorno.
+
+### Widget della Home
+
+Le schede della Home si aggiungono e si spostano dal display. Oltre a dispositivi e servizi ci sono: meteo animato, previsioni, orologio analogico, digitale e a parole, orologi del mondo, alba e tramonto, fase lunare, calendario del mese, aria fuori (UV, umidità, vento), velocità di internet.
+
+### Personali
+
+Liste (cose da fare e spesa), sveglie, promemoria, notifiche.
+
+### Luma Agent
+
+Assistente collegato a un modello cloud scelto dall'utente. Usa l'API come strumenti, quindi può fare quello che fa l'utente; le azioni che cambiano qualcosa chiedono conferma. Si usa a testo dal display, dalla console e dall'iPhone, e a voce sul display dopo "Hey Luma" (l'hub risponde a testo).
+
+## Dove sono le cose
+
+| Cartella | Contenuto |
+|---|---|
+| `backend/` | API, servizi, connettori, test (`sh backend/scripts/test-docker.sh`) |
+| `frontend/` | console, display e pacchetti condivisi (`ui`, `api-client`) |
+| `contracts/` | OpenAPI generato dal backend e convenzioni dell'API |
+| `nodes/`, `shared/` | programma dei nodi e protocollo LoRa |
+| `host/` | hostd, kiosk, installazione |
+| `vision/`, `voice/`, `media/` | servizi della webcam, della voce e della diretta |
+| `simulators/` | simulatori per lavorare senza hardware |
+| `web/`, `mqtt/`, `cloudflared/` | configurazione di Caddy, Mosquitto, tunnel |
+| `docs/design/` | schermate di riferimento, token dei colori, icone |
+| `scripts/` | segreti di sviluppo e utilità |
+
+## Come si lavora
+
+- Prima di cominciare: `AGENTS.md`, poi `STATO.md` e `piano.md`. Per l'interfaccia, `docs/design/README.md`.
+- Test e build Docker si fanno sul Pi di sviluppo; il frontend si compila e si prova anche sul Mac. I comandi esatti sono in `STATO.md`.
+- La repository è pubblica: niente segreti, indirizzi privati o dati personali nei commit.
+- Ogni funzione nuova si aggiunge a questo documento, oltre che a `STATO.md` e, se cambia l'API, a `contracts/api.md`.

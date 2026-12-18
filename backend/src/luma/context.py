@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from luma.agent.service import AgentService
 from luma.auth.service import AuthService
+from luma.calendar.service import CalendarService
 from luma.camera.clips import ClipService
 from luma.camera.hub import HubCamera
 from luma.camera.service import CameraService
@@ -76,6 +77,7 @@ class AppContext:
     scheduler: AsyncIOScheduler
     lists: ListService
     alarms: AlarmService
+    calendar: CalendarService
     hostd: HostdClient
     tunnel: TunnelService
     system: SystemService
@@ -159,6 +161,7 @@ class AppContext:
             scheduler=scheduler,
             lists=ListService(sessions, bus),
             alarms=AlarmService(sessions, scheduler, state, bus, settings.timezone),
+            calendar=CalendarService(sessions, state, connectors, scheduler, settings.timezone),
             hostd=hostd,
             tunnel=tunnel,
             system=SystemService(hostd, tunnel, state, mqtt, settings.hostd_poll_s),
@@ -198,6 +201,7 @@ class AppContext:
         await self.rooms.load()
         self.scheduler.start()
         await self.alarms.load()
+        await self.calendar.load()
         self.scheduler.add_job(
             self._daily_maintenance,
             "cron",
@@ -244,6 +248,7 @@ class AppContext:
             self.agent.stop,
             self.hub_camera.stop,
             self.routines.stop,
+            self.calendar.stop,
             self.connectors.stop,
             self.system.stop,
             self.mqtt.stop,

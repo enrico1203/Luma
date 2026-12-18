@@ -111,6 +111,22 @@
     }
   });
 
+  // Elenco vuoto: dice se manca il collegamento o se semplicemente non c'è niente.
+  const connettori: Record<string, string> = {
+    weather: 'Meteo',
+    news: 'Notizie',
+    waste: 'Raccolta differenziata',
+    parcels: 'Pacchi',
+  };
+  const vuoto = $derived.by(() => {
+    const tipo = nav.riferimento?.tipo ?? '';
+    const nome = connettori[tipo];
+    if (nome && !luma.stato?.connectors?.[tipo]) {
+      return `${nome} non è collegato. Si aggiunge dalla console, in Connettori.`;
+    }
+    return 'Niente da mostrare.';
+  });
+
   // Le notifiche si leggono dall'API: nello stato passa solo l'avviso di quelle nuove.
   let notifiche = $state<S<'NotificationOut'>[]>([]);
   const sonoNotifiche = $derived(nav.riferimento?.tipo === 'notifications');
@@ -142,7 +158,7 @@
     {#if sonoNotifiche && notifiche.length}<Pulsante onclick={cancellaNotifiche}>Cancella tutte</Pulsante>{/if}
   </div>
   {#if vista.righe.length === 0}
-    <p class="vuoto">Niente da mostrare.</p>
+    <p class="vuoto">{vuoto}</p>
   {:else}
     <ul>
       {#each vista.righe as riga, i (i)}

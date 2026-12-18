@@ -8,7 +8,8 @@ export const pagine = [
   { id: 'nodi', titolo: 'Nodi', icona: 'radio' },
   { id: 'routine', titolo: 'Routine', icona: 'routine' },
   { id: 'connettori', titolo: 'Connettori', icona: 'package' },
-  { id: 'personali', titolo: 'Liste e sveglie', icona: 'calendar' },
+  { id: 'calendario', titolo: 'Calendario', icona: 'calendar' },
+  { id: 'personali', titolo: 'Liste e sveglie', icona: 'check' },
   { id: 'persone', titolo: 'Persone', icona: 'check' },
   { id: 'display', titolo: 'Display', icona: 'light' },
   { id: 'sistema', titolo: 'Sistema', icona: 'settings' },
@@ -17,7 +18,7 @@ export const pagine = [
 export type IdPagina = (typeof pagine)[number]['id'];
 
 function leggi(): IdPagina {
-  // ritorno dall'accesso a Spotify: lo completa la pagina Connettori
+  // ritorno dall'accesso a Spotify, Google o Microsoft: lo completa la pagina Connettori
   if (new URLSearchParams(location.search).has('code')) return 'connettori';
   const id = location.hash.replace(/^#\//, '');
   return pagine.some((p) => p.id === id) ? (id as IdPagina) : 'casa';

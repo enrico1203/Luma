@@ -17,6 +17,7 @@
   import Routine from './pagine/Routine.svelte';
   import Connettori from './pagine/Connettori.svelte';
   import Personali from './pagine/Personali.svelte';
+  import Calendario from './pagine/Calendario.svelte';
   import Persone from './pagine/Persone.svelte';
   import Display from './pagine/Display.svelte';
   import Sistema from './pagine/Sistema.svelte';
@@ -101,6 +102,7 @@
       {:else if pagina === 'nodi'}<Nodi admin={utente.role === 'admin'} />
       {:else if pagina === 'routine'}<Routine />
       {:else if pagina === 'connettori'}<Connettori admin={utente.role === 'admin'} />
+      {:else if pagina === 'calendario'}<Calendario />
       {:else if pagina === 'personali'}<Personali />
       {:else if pagina === 'persone'}<Persone {utente} />
       {:else if pagina === 'display'}<Display />

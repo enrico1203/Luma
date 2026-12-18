@@ -44,6 +44,7 @@ TOP_PERMS: dict[str, P] = {
     "system": P.system_read,
     "media": P.media,
     "alarms": P.alarms_read,
+    "calendar": P.calendar_read,
 }
 
 EVENT_PERMS: dict[str, P] = {

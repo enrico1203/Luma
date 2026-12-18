@@ -185,7 +185,7 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 |---|---|---|---|
 | D-12 | Video da fuori casa | Fotogrammi aggiornati ogni pochi secondi nel tunnel. Per il video continuo, WebRTC con Cloudflare Realtime TURN (sezione 9) | fase 7 |
 | D-13 | Firmware dell'ESP32 | WLED, controllato via MQTT. Da chiedere al professore, perché la mail dice "sviluppato da zero" | fase 6 |
-| D-14 | Google Calendar | Lettura con l'indirizzo iCal segreto, OAuth solo se serve scrivere eventi | fase 6 |
+| D-14 | Calendario | Calendario locale dell'hub sempre presente. Google e Microsoft con OAuth (PKCE), in lettura e scrittura, anche insieme; gli indirizzi iCal restano in sola lettura. Il backend unisce gli eventi in `calendar.events` | fase 6, rivista il 18/12 |
 | D-15 | Riproduzione Spotify | La Web API controlla i dispositivi Spotify già accesi (fatto). Per suonare dall'hub: Spotify Soloist, il client ufficiale, installato sull'host. Richiede un altoparlante (H-05), PipeWire e una chiave personale; non si può mettere in un'immagine Docker. Alternativa: librespot | con l'altoparlante |
 | D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |
 | D-17 | Uso di webcam e microfono dell'hub | Il microfono serve a "Hey Luma" (fatto). La webcam dell'hub è il dispositivo `hub` (se `LUMA_HUB_CAMERA` è impostata): diretta, movimento, clip, persone, volti, mani e gesti con il servizio `vision`. Un gesto può far partire una routine; una persona fa uscire il display dal riposo. In casa la diretta è MJPEG senza ricodifica, perché il Pi 5 non codifica H.264 in hardware | presa il 18/12 |
@@ -405,7 +405,8 @@ Una cartella con un manifest (nome, schema della configurazione, capacità, trig
 | To-do, spesa, sveglie, promemoria | interni | Nessun servizio esterno |
 | Raccolta differenziata | regole ricorrenti, eccezioni e file ICS | Non ho trovato un'API del gestore locale: i calendari sono PDF |
 | Telegram | token del bot | Interrogazione in uscita, quindi nessun indirizzo pubblico. Accetta solo chat abbinate con un codice |
-| Google Calendar | iCal segreto oppure OAuth | Con l'app Google in stato "Testing" l'autorizzazione scade dopo 7 giorni |
+| Google Calendar | OAuth, oppure iCal segreto in sola lettura | Con l'app Google in stato "Testing" l'autorizzazione scade dopo 7 giorni |
+| Calendario Microsoft | OAuth con Microsoft Graph | Serve un'app registrata su Entra per account personali e aziendali |
 | Spotify | OAuth, account Premium | Accesso con PKCE, senza chiave segreta; dura sei mesi e poi va ripetuto. Si torna sull'indirizzo pubblico della console, perché Spotify non accetta http fuori da 127.0.0.1. Limiti: cinque utenti oltre al proprietario e una quota di richieste che Spotify non dichiara; l'hub legge lo stato ogni 10 secondi con la musica accesa, ogni minuto a musica ferma |
 | Striscia LED | MQTT verso WLED | Le animazioni con il suono sono effetti separati, non un'opzione che si somma a ogni animazione |
 
@@ -731,3 +732,9 @@ Consultate il 16 dicembre 2026.
 - Il servizio dei nodi è diviso in abbinamento, messaggi, comandi, duplicati e configurazione. Lo script di cloudflared è passato da 120 a circa 40 righe e lascia i riavvii a Docker. L'immagine web non ha più pagine provvisorie.
 - Passano 108 test del backend, le prove su hub vuoto di console, display e telecamera, e il tunnel si ricollega. gitleaks su tutta la storia segnala solo due valori di esempio, ora tra le eccezioni.
 - Ho confrontato le schermate del display con quelle in `docs/design/schermate/`. L'elenco delle routine ora dice quando partono, come nel riferimento. La Home piena e la Musica in riproduzione si confrontano quando ci sono i dati veri.
+
+### 18 dicembre 2026, widget, speed test e calendario
+
+- Dieci widget nuovi per la Home: meteo animato, previsioni, tre orologi, orologi del mondo, alba e tramonto, fase lunare, calendario del mese, aria fuori. Le animazioni del meteo muovono solo `transform` e `opacity`.
+- Connettore Speed test: ogni 30 minuti, la prima volta 5 minuti dopo l'avvio, verso i server di Cloudflare. Sul Pi la prima misura ha dato 355 Mb/s in download, 191 in upload e 54 ms di ping.
+- D-14 rivista: il calendario dell'hub funziona senza account; Google e Microsoft si collegano con OAuth in lettura e scrittura, anche insieme. Sul display: schermata Calendario con mese, giornata, creazione e modifica. In console: pagina Calendario. Provati sul display vero creazione, modifica ed eliminazione di un evento locale; Google e Microsoft solo con risposte simulate.

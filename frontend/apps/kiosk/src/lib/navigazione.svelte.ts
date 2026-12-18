@@ -1,7 +1,7 @@
 // Quale schermata è visibile, da dove è stata aperta e lo stato dei pannelli.
 // Le schermate restano tutte montate: qui cambia solo quale si vede.
 
-export type IdSchermata = 'home' | 'musica' | 'luci' | 'clima' | 'telecamera' | 'routine' | 'impostazioni' | 'dettaglio';
+export type IdSchermata = 'home' | 'musica' | 'luci' | 'clima' | 'telecamera' | 'routine' | 'impostazioni' | 'dettaglio' | 'calendario';
 
 export interface Rettangolo {
   x: number;

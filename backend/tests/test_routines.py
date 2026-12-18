@@ -156,7 +156,7 @@ def test_clock_triggers(client: TestClient) -> None:
 
     async def connectors_data() -> None:
         ctx.state.set("connectors/waste/data", {"next": [{"date": "2026-12-18", "types": ["plastica"]}]})
-        ctx.state.set("connectors/calendar/data", {"events": [event]})
+        ctx.state.set("calendar/events", [event])
 
     run(client, connectors_data)
     at = create(client, admin, {"type": "time", "params": {"at": "21:30", "days": [3]}})

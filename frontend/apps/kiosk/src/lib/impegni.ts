@@ -1,9 +1,10 @@
 // Impegni da mostrare: eventi del calendario e promemoria con una scadenza.
 
-import type { CalendarData, State } from '@luma/api-client';
+import type { State } from '@luma/api-client';
 
 export interface Impegno {
   id: string;
+  calendario: string;
   inizio: Date;
   fine: Date;
   titolo: string;
@@ -12,11 +13,12 @@ export interface Impegno {
 }
 
 export function impegni(stato: State | null): Impegno[] {
-  const eventi = (stato?.connectors?.calendar?.data as CalendarData | undefined)?.events ?? [];
+  const eventi = stato?.calendar?.events ?? [];
   const promemoria = Object.entries(stato?.alarms?.reminders ?? {});
   return [
     ...eventi.map((e) => ({
-      id: e.id,
+      id: `${e.calendar ?? 'local'}:${e.id}`,
+      calendario: e.calendar ?? 'local',
       inizio: new Date(e.start),
       fine: new Date(e.end ?? e.start),
       titolo: e.title,
@@ -24,7 +26,8 @@ export function impegni(stato: State | null): Impegno[] {
       tuttoIlGiorno: !!e.all_day,
     })),
     ...promemoria.map(([id, r]) => ({
-      id,
+      id: `promemoria:${id}`,
+      calendario: 'promemoria',
       inizio: new Date(r.due_at),
       fine: new Date(r.due_at),
       titolo: r.text,

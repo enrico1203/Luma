@@ -338,6 +338,24 @@ class Reminder(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class CalendarEvent(Base):
+    """Evento del calendario dell'hub. Per un evento di tutto il giorno, start e end sono
+    mezzanotti locali e end è esclusa (come in iCal)."""
+
+    __tablename__ = "calendar_events"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    title: Mapped[str] = mapped_column(String(200))
+    start: Mapped[datetime] = mapped_column(index=True)
+    end: Mapped[datetime]
+    all_day: Mapped[bool] = mapped_column(Boolean, default=False)
+    location: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 # --- connettori e routine --------------------------------------------------
 
 

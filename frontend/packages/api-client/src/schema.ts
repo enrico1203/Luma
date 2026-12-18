@@ -110,9 +110,30 @@ export interface WeatherData {
   temperature_c: number;
   condition: string;
   place: string;
+  humidity?: number;
+  wind_kmh?: number;
+  uv_index?: number | null;
   sunrise?: string;
   sunset?: string;
-  days?: Array<{ date: string; condition: string; min_c: number; max_c: number; rain_percent: number | null }>;
+  pollen?: Array<{ name: string; grains_m3: number }>;
+  days?: Array<{
+    date: string;
+    condition: string;
+    min_c: number;
+    max_c: number;
+    rain_percent: number | null;
+    uv_index?: number | null;
+  }>;
+}
+
+export interface SpeedtestData {
+  download_mbps?: number;
+  upload_mbps?: number;
+  ping_ms?: number;
+  measured_at?: string;
+  /** misura in corso */
+  running?: boolean;
+  history?: Array<{ measured_at: string; download_mbps: number; upload_mbps: number; ping_ms: number }>;
 }
 
 export interface NewsData {
@@ -121,10 +142,30 @@ export interface NewsData {
 
 export interface CalendarEvent {
   id: string;
+  /** `local` per il calendario dell'hub, altrimenti l'id del connettore */
+  calendar?: string;
   start: string;
+  /** esclusa: per un evento di tutto il giorno è la mezzanotte del giorno dopo */
   end?: string | null;
   title: string;
   all_day?: boolean;
+  location?: string | null;
+  notes?: string | null;
+  editable?: boolean;
+}
+
+export interface CalendarInfo {
+  id: string;
+  type: 'local' | 'google_calendar' | 'microsoft_calendar' | 'calendar' | string;
+  name: string;
+  writable: boolean;
+  connected: boolean;
+}
+
+/** Calendario dell'hub nello stato: eventi locali più quelli dei calendari collegati. */
+export interface CalendarState {
+  calendars?: CalendarInfo[];
+  events?: CalendarEvent[];
 }
 
 export interface CalendarData {
@@ -241,7 +282,17 @@ export type CardKind =
   | 'news'
   | 'alarm'
   | 'routines'
-  | 'nodes';
+  | 'nodes'
+  | 'forecast'
+  | 'clock_analog'
+  | 'clock_digital'
+  | 'clock_words'
+  | 'world_clock'
+  | 'sun'
+  | 'moon'
+  | 'month'
+  | 'air'
+  | 'speedtest';
 
 export type CardSize = 'small' | 'medium' | 'large';
 
@@ -268,6 +319,7 @@ export interface State {
   system: SystemState;
   media: MediaState | null;
   alarms: AlarmsState;
+  calendar?: CalendarState;
 }
 
 export type CommandStatus = 'sent' | 'confirmed' | 'expired' | 'failed';
