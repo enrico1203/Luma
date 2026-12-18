@@ -63,7 +63,8 @@
   const tema = $derived.by(() => {
     if (temaForzato) return temaForzato;
     const w = luma.stato?.connectors?.weather?.data as WeatherData | undefined;
-    return temaDa(luma.stato?.system?.display?.theme ?? 'auto', orologio.adesso, w?.sunrise, w?.sunset);
+    const buia = luma.stato?.devices?.hub?.state?.room_dark as boolean | undefined;
+    return temaDa(luma.stato?.system?.display?.theme ?? 'auto', orologio.adesso, w?.sunrise, w?.sunset, buia);
   });
   $effect(() => {
     document.documentElement.dataset.tema = tema;

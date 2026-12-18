@@ -15,12 +15,14 @@ GENERAL_KEY = "general"
 
 
 class DisplaySettings(BaseModel):
-    theme: Literal["light", "dark", "auto"] = "auto"
+    theme: Literal["light", "dark", "auto"] = Field(
+        "auto",
+        description="auto: scuro quando la webcam dell'hub vede la stanza buia; senza webcam, dopo il tramonto",
+    )
     idle_s: int = Field(120, ge=0, le=3600, description="Secondi senza tocchi prima dello schermo a riposo (0 = mai)")
     idle_brightness: int = Field(20, ge=0, le=100)
     quiet_hours: dict[str, str] | None = Field(None, description='Per esempio {"from":"23:00","to":"07:00"}')
     wake_on_presence: bool = Field(True, description="Esce dal riposo quando la webcam dell'hub vede qualcuno")
-    auto_brightness: bool = Field(False, description="Luminosità calcolata dalla luce che vede la webcam dell'hub")
 
 
 class SettingsStore:

@@ -3,9 +3,11 @@
 Sul Pi 5 di sviluppo (7" HDMI MPI7002, tocco USB 0484:5750) la luminosità non è
 regolabile: /sys/class/backlight è vuoto e il monitor non risponde a DDC/CI
 (`ddcutil detect` vede l'EDID su /dev/i2c-14 ma la comunicazione fallisce).
-Quindi `brightness=auto` sceglie /sys/class/backlight se esiste, altrimenti
-`xrandr --brightness`: la retroilluminazione resta uguale, X scurisce i colori
-(punto H-03). `ddcutil` si usa solo se configurato.
+Non funziona neanche `xrandr --brightness`: il CRTC non ha la tabella gamma,
+xrandr esce con BadMatch e X ricorda il valore senza applicarlo. Quindi
+`brightness=auto` usa /sys/class/backlight se esiste, altrimenti risponde
+`unsupported`; il display lo dice e, con il tema automatico, la sera passa al
+tema scuro (punto H-03). `ddcutil` si usa solo se configurato.
 
 L'accensione usa il DPMS di X (`xset dpms force on|off`) sull'X server del
 display. Con X attivo né `vcgencmd display_power` (non registrato con il driver
@@ -46,7 +48,7 @@ class Display:
     def brightness_method(self) -> str:
         m = self.cfg.brightness
         if m == "auto":
-            return "sysfs" if self._backlight_dir() else "xrandr"
+            return "sysfs" if self._backlight_dir() else "none"
         return m
 
     def brightness(self, percent: int | None) -> dict[str, Any]:
@@ -76,32 +78,7 @@ class Display:
                 raise _unsupported_brightness()
             cur, mx = int(m.group(1)), int(m.group(2))
             return {"percent": round(cur * 100 / mx) if mx else 0, "method": "ddcutil"}
-        if method == "xrandr":
-            return self._xrandr_brightness(percent)
         raise _unsupported_brightness()
-
-    def _xrandr_brightness(self, percent: int | None) -> dict[str, Any]:
-        """Luminosità software sul primo schermo collegato. Mai sotto il 10%, altrimenti diventa nero.
-
-        Sul Pi 5 (driver KMS) xrandr applica la luminosità e poi esce con BadMatch,
-        quando riprova a impostare il CRTC: conta il valore riletto, non il codice di uscita.
-        """
-        output, current = self._xrandr_read()
-        if percent is not None:
-            value = max(percent, 10) / 100
-            argv = ["xrandr", "--output", output, "--brightness", f"{value:.2f}"]
-            self.runner.run(argv, timeout=10, env=self._xenv())
-            output, current = self._xrandr_read()
-            if abs(current - value) > 0.01:
-                raise _unsupported_brightness()
-        return {"percent": round(current * 100), "method": "xrandr"}
-
-    def _xrandr_read(self) -> tuple[str, float]:
-        r = self.runner.run(["xrandr", "--verbose", "--current"], timeout=10, env=self._xenv())
-        m = re.search(r"^(\S+) connected.*?^\s+Brightness: ([\d.]+)", r.stdout, re.M | re.S)
-        if not r.ok or not m:
-            raise _unsupported_brightness()
-        return m.group(1), float(m.group(2))
 
     # -- accensione
 

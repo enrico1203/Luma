@@ -22,4 +22,10 @@ describe('tema', () => {
     expect(temaDa('auto', alle(7, 40), alba, tramonto)).toBe('scuro');
     expect(temaDa('auto', alle(8), alba, tramonto)).toBe('chiaro');
   });
+
+  it('in automatico segue la luce della stanza, se la webcam la vede', () => {
+    expect(temaDa('auto', alle(12), null, null, true)).toBe('scuro');
+    expect(temaDa('auto', alle(23), null, null, false)).toBe('chiaro');
+    expect(temaDa('light', alle(12), null, null, true)).toBe('chiaro');
+  });
 });

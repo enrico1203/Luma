@@ -1,5 +1,6 @@
-// Tema chiaro di giorno e scuro la sera (R-08). In automatico si usano alba e
-// tramonto del connettore meteo; senza, la sera va dalle 19 alle 7.
+// Tema chiaro di giorno e scuro la sera (R-08). In automatico conta la luce della
+// stanza vista dalla webcam dell'hub; senza webcam si usano alba e tramonto del
+// connettore meteo e, se mancano anche quelli, la sera va dalle 19 alle 7.
 
 export type Tema = 'chiaro' | 'scuro';
 
@@ -13,9 +14,11 @@ export function temaDa(
   adesso: Date,
   alba?: string | null,
   tramonto?: string | null,
+  stanzaBuia?: boolean | null,
 ): Tema {
   if (scelta === 'light') return 'chiaro';
   if (scelta === 'dark') return 'scuro';
+  if (typeof stanzaBuia === 'boolean') return stanzaBuia ? 'scuro' : 'chiaro';
   const m = minutiDelGiorno(adesso);
   let inizio = 19 * 60;
   let fine = 7 * 60;

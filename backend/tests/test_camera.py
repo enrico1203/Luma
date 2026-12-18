@@ -197,22 +197,19 @@ def test_hub_webcam(tmp_path, monkeypatch) -> None:
         [clip] = client.get("/api/v1/camera/hub/clips", headers=admin).json()["items"]
         assert clip["id"] == "hub-1" and "DELETE vision/clips/hub-1" in seen
 
-        # luminosità automatica: spenta non tocca lo schermo, accesa segue la luce smorzata
-        calls: list[tuple[str, dict[str, Any]]] = []
+        # luce della stanza, smorzata: buia sotto 25, di nuovo chiara solo sopra 40
+        def hub_state() -> dict[str, Any]:
+            return client.get("/api/v1/devices/hub", headers=admin).json()["state"]
 
-        async def fake_call(command: str, args: dict[str, Any]) -> dict[str, Any]:
-            calls.append((command, args))
-            return {}
-
-        ctx_of(client).hostd.call = fake_call
         run(client, hub_camera.handle, {"type": "light", "level": 80})
-        assert calls == []
-        assert client.get("/api/v1/devices/hub", headers=admin).json()["state"]["ambient_light"] == 80
-        client.patch("/api/v1/settings", headers=admin, json={"display": {"auto_brightness": True}})
-        run(client, hub_camera.handle, {"type": "light", "level": 0})
-        assert calls == [("display_brightness", {"percent": 63})]  # luce 80 → 56, schermo 15 + 85 × 0,56
-        run(client, hub_camera.handle, {"type": "light", "level": 0})
-        assert len(calls) == 1  # non prima di 30 secondi
+        assert hub_state()["ambient_light"] == 80 and hub_state()["room_dark"] is False
+        for _ in range(4):  # 80 → 56 → 39 → 27 → 19
+            run(client, hub_camera.handle, {"type": "light", "level": 0})
+        assert hub_state()["room_dark"] is True
+        run(client, hub_camera.handle, {"type": "light", "level": 70})  # 19 → 34: resta buia
+        assert hub_state()["room_dark"] is True
+        run(client, hub_camera.handle, {"type": "light", "level": 70})  # 34 → 45
+        assert hub_state()["room_dark"] is False
 
         # senza la variabile, al prossimo avvio la webcam sparisce
         ctx_of(client).settings.hub_camera = ""

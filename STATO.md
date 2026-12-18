@@ -50,7 +50,7 @@ La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` 
 
 ### `host/`: `luma-hostd`, kiosk, installazione
 
-- `hostd`: pronto, 137 test passati. Protocollo JSON a righe su `/run/luma/hostd.sock`, elenco chiuso di comandi. La rete passa da NetworkManager se c'è, altrimenti resta in sola lettura con errore `wifi_unavailable`. Senza retroilluminazione la luminosità passa da `xrandr --brightness`, che scurisce i colori.
+- `hostd`: pronto, 136 test passati. Protocollo JSON a righe su `/run/luma/hostd.sock`, elenco chiuso di comandi. La rete passa da NetworkManager se c'è, altrimenti resta in sola lettura con errore `wifi_unavailable`. Senza retroilluminazione la luminosità non si regola: risponde `unsupported` e il display nasconde il cursore. `xrandr --brightness` è stato tolto: sul Pi 5 X ricordava il valore senza applicarlo.
 - `kiosk`: script, unità systemd, variante in container e strumenti di misura in `host/kiosk/tools`. Le misure di H-01 e H-04 sono in `host/kiosk/MISURE.md`: host e container tengono 60 fps.
 - `install.sh`: eseguito sul Pi il 18/12 con `--kiosk-user dietpi --packages`. Il kiosk parte da solo a ogni accensione con `luma-kiosk.service`, sopra la sessione MATE; provato con due riavvii. La pagina d'attesa (`file://`) non passava mai all'interfaccia, perché Caddy rispondeva con `Cross-Origin-Resource-Policy: same-origin`. Ora controlla `/api/v1/health`, che sull'ascoltatore del kiosk risponde `cross-origin`.
 
@@ -63,7 +63,7 @@ Sul Pi passa tutta la suite in Docker con Python 3.14 e PostgreSQL 18 (ultima pr
 - `calendar/`: calendario dell'hub. Tiene gli eventi locali nel database e li unisce a quelli dei calendari collegati in `calendar.events`; rotte in `api/routes/calendar.py`. Google e Microsoft sono provati solo con risposte simulate (`tests/test_calendar.py`);
 - `nodes/`: configurazione e ponti (`service.py`), abbinamento (`enrollment.py`), messaggi MQTT (`messages.py`), duplicati (`seen.py`), comandi (`commands.py`);
 - `notifications/` e `parcels/`;
-- `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`), webcam dell'hub con il servizio `vision` (`hub.py`: movimento, clip, gesti, risveglio del display, luminosità automatica);
+- `camera/`: diretta e fotogrammi attraverso go2rtc (`service.py`), clip sul disco in `/data/clips` (`clips.py`), webcam dell'hub con il servizio `vision` (`hub.py`: movimento, clip, gesti, risveglio del display, luce della stanza e `room_dark` per il tema automatico);
 - `agent/`: client del modello (`llm.py`), strumenti ricavati da OpenAPI e regole delle conferme (`tools.py`), istruzioni (`prompt.py`), conversazioni (`service.py`), collegamento con `voice` (`voice.py`).
 
 Test: `sh backend/scripts/test-docker.sh`, dalla radice della repository e sul Pi. Per file o opzioni: `sh backend/scripts/test-docker.sh "tests/test_ws.py -x"`.
@@ -123,7 +123,7 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 1. Provare i gesti con il dito sul display (H-02). Le schermate luci, clima, telecamera e routine corrispondono ai riferimenti nella disposizione; Home piena e Musica in riproduzione vanno riviste con i dati veri.
 
-2. Webcam dell'hub: puntarla dove passano le persone e controllare di giorno e di sera le soglie di persone, gesti e luce. La luce si stima da luminosità dell'immagine e fotogrammi al secondo, perché la webcam regola da sola l'esposizione e non dice quanto espone.
+2. Webcam dell'hub: puntarla dove passano le persone e controllare di giorno e di sera le soglie di persone, gesti e luce. Per il tema automatico la stanza è buia sotto 25 e torna chiara sopra 40: da verificare la sera con le luci accese. La luce si stima da luminosità dell'immagine e fotogrammi al secondo, perché la webcam regola da sola l'esposizione e non dice quanto espone.
 3. H-06: ora che sul Pi c'è NetworkManager si può provare il passaggio da Ethernet a WiFi.
 4. Revisione della semplicità (`docs/revisione-semplicita.md`): restano 2, 3, 12, 15 e 16.
 5. Fase 4. Verificare sul display fisico le modifiche fatte dalla console.
@@ -133,6 +133,7 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Cronologia
 
+- 18/12 sera, dopo: la luminosità del display non cambiava, né manuale né automatica. Questo schermo non la permette (niente retroilluminazione, DDC muto) e xrandr ricordava il valore senza applicarlo, quindi il controllo riletto passava comunque. Tolti xrandr e la luminosità automatica; al loro posto, con il tema automatico il display diventa scuro quando la webcam vede la stanza buia. Provato sul Pi: luce 2 su 100, tema scuro.
 - 18/12 sera: dieci widget per la Home e speed test (la prima misura automatica sul Pi: 355 Mb/s giù, 191 su, 54 ms). Calendario completo: eventi locali senza account, Google e Microsoft con OAuth anche insieme, iCal in sola lettura, schermata sul display e pagina in console. Il trigger `calendar_event` ora guarda tutti i calendari. Documento d'insieme in `docs/panoramica.md`. Lo speed test scarica fino a 25 MB e ne carica fino a 10 a misura, circa 1,7 GB al giorno.
 - 18/12 pomeriggio: servizio `vision` e webcam dell'hub completa: movimento, clip di almeno 30 secondi, persone, volti, mani, gesti come trigger delle routine, risveglio del display, debug con i riquadri in console e sul display. Sul Pi, con la webcam ferma, vision usa circa il 2% di un core e go2rtc l'1%; durante un movimento vision sale al 35–70%. In casa la diretta della webcam dell'hub è MJPEG senza ricodifica (prima l'H.264 costava un core intero). Errore corretto: la fine del movimento (10 s) e quella della clip (5 s) non coincidevano, e in quei secondi a ogni fotogramma partiva una clip vuota; cancellate 296 clip da 0 secondi. `luma-hostd` vero installato al posto di sim-hostd. Luminosità con xrandr, provata sullo schermo: xrandr la applica ma esce con BadMatch, quindi hostd controlla il valore riletto. Luminosità automatica dalla webcam. WiFi riattivata con NetworkManager e Pi riavviato: la ricerca delle reti è reale (4 reti trovate) e cavo e Tailscale sono rimasti attivi. PIN delle impostazioni: il display spiega dove si imposta e mostra il QR della console.
 - 18/12: prima accensione fatta dal display (utente `admin`, Pordenone). L'orologio del kiosk non partiva e restava sull'ora di caricamento della pagina; corretto. Comando `reset-password` nel backend. Microfono della webcam provato sul Pi: registra, la voce resta spenta finché non si attiva dalla console. Webcam dell'hub in diretta (dispositivo `hub`, `LUMA_HUB_CAMERA` nel `.env` del Pi): go2rtc ricodifica in software, circa 90% di un core mentre qualcuno guarda.

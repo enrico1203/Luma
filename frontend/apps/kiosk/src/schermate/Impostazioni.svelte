@@ -2,7 +2,7 @@
   // Impostazioni del display, protette da PIN (piano, sezione 6).
   // Il PIN lo verifica il backend; lo sblocco dura fino a expires_at e si
   // perde un minuto dopo essere usciti dalla schermata.
-  import { Scheda, SelettoreSegmenti, SelettorePassi, Cursore, Pulsante, Icon, Interruttore } from '@luma/ui';
+  import { Scheda, SelettoreSegmenti, SelettorePassi, Cursore, Pulsante, Icon } from '@luma/ui';
   import Sblocco from '../componenti/Sblocco.svelte';
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
@@ -22,13 +22,18 @@
   const sistema = $derived(luma.stato?.system);
 
   // La luminosità non è un'impostazione salvata: va direttamente a luma-hostd.
+  // Se lo schermo non la regola (come il 7" HDMI di sviluppo) il cursore non compare.
   let luminosita = $state(80);
+  let regolabile = $state(false);
   $effect(() => {
     if (!attiva || !luma.sbloccato) return;
     luma.client.system
       .readBrightness()
-      .then((r) => (luminosita = (r.result as { percent: number }).percent))
-      .catch(() => {});
+      .then((r) => {
+        luminosita = (r.result as { percent: number }).percent;
+        regolabile = true;
+      })
+      .catch(() => (regolabile = false));
   });
   async function cambiaLuminosita(v: number) {
     luminosita = v;
@@ -96,30 +101,27 @@
             valore={display?.theme ?? 'auto'}
             onchange={(v) => cambiaDisplay({ theme: v as 'auto' | 'light' | 'dark' })}
           />
-          <span class="nota">In automatico diventa scuro dopo il tramonto.</span>
+          <span class="nota">
+            {luma.stato?.devices?.hub ? 'In automatico diventa scuro quando la stanza è buia.' : 'In automatico diventa scuro dopo il tramonto.'}
+          </span>
         </div>
-        <div class="campo">
-          <div class="riga-et">
-            <span class="luma-etichetta">Luminosità</span>
-            <span class="valore" bind:this={etichettaLuce}>{luminosita}%</span>
+        {#if regolabile}
+          <div class="campo">
+            <div class="riga-et">
+              <span class="luma-etichetta">Luminosità</span>
+              <span class="valore" bind:this={etichettaLuce}>{luminosita}%</span>
+            </div>
+            <Cursore
+              value={luminosita}
+              min={5}
+              label="Luminosità del display"
+              etichetta={etichettaLuce}
+              onchange={cambiaLuminosita}
+            />
           </div>
-          <Cursore
-            value={luminosita}
-            min={5}
-            label="Luminosità del display"
-            etichetta={etichettaLuce}
-            onchange={cambiaLuminosita}
-            disabled={display?.auto_brightness}
-          />
-        </div>
-        <div class="riga-et">
-          <span class="luma-etichetta">Luminosità automatica, dalla webcam</span>
-          <Interruttore
-            checked={display?.auto_brightness ?? false}
-            label="Luminosità automatica"
-            onchange={(v) => cambiaDisplay({ auto_brightness: v })}
-          />
-        </div>
+        {:else}
+          <span class="nota">La luminosità di questo schermo si regola con i suoi tasti.</span>
+        {/if}
         <div class="campo">
           <span class="luma-etichetta">Schermo a riposo dopo</span>
           <SelettorePassi

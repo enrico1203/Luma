@@ -75,7 +75,7 @@ Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console,
 
 ## Interfacce
 
-- **Display** (`frontend/apps/kiosk`): Home a pagine di schede, Musica, Luci, Clima, Telecamera, Routine, Calendario, Impostazioni protette dal PIN. Si animano solo `transform` e `opacity`; i colori vengono da `docs/design/token.css`.
+- **Display** (`frontend/apps/kiosk`): tema chiaro o scuro, anche automatico (stanza buia per la webcam, altrimenti dopo il tramonto). Home a pagine di schede, Musica, Luci, Clima, Telecamera, Routine, Calendario, Impostazioni protette dal PIN. Si animano solo `transform` e `opacity`; i colori vengono da `docs/design/token.css`.
 - **Console web** (`frontend/apps/console`): tutto quello che fa l'API, compresa la configurazione (nodi, connettori, utenti, rete, backup). Il pulsante in alto a destra apre il display in una scheda, per provarlo da remoto.
 - **App iPhone**: repository separata `Luma-IOS`, usa la stessa API.
 - **API**: `/api/v1`, contratto in `contracts/openapi.json`, regole comuni in `contracts/api.md`. Un test della console controlla che ogni operazione sia raggiungibile da una pagina.
@@ -100,7 +100,7 @@ Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console,
 ### Telecamere
 
 - Nodo 1: movimento e clip caricate sull'hub.
-- Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. I gesti possono far partire le routine. Vede qualcuno e accende lo schermo; stima la luce della stanza e regola la luminosità del display. "Mostra debug" disegna i riquadri di quello che riconosce.
+- Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. I gesti possono far partire le routine. Vede qualcuno e accende lo schermo; stima la luce della stanza e, con il tema automatico, rende scuro il display quando la stanza è buia. Lo schermo di sviluppo non permette di regolare la luminosità via software: si usano i suoi tasti. "Mostra debug" disegna i riquadri di quello che riconosce.
 - Diretta: WebRTC o MJPEG in casa, un fotogramma ogni due secondi da fuori.
 
 ### Routine

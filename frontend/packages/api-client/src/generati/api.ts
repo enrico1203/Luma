@@ -2951,12 +2951,6 @@ export interface components {
         /** DisplaySettings */
         DisplaySettings: {
             /**
-             * Auto Brightness
-             * @description Luminosità calcolata dalla luce che vede la webcam dell'hub
-             * @default false
-             */
-            auto_brightness?: boolean;
-            /**
              * Idle Brightness
              * @default 20
              */
@@ -2976,6 +2970,7 @@ export interface components {
             } | null;
             /**
              * Theme
+             * @description auto: scuro quando la webcam dell'hub vede la stanza buia; senza webcam, dopo il tramonto
              * @default auto
              * @enum {string}
              */

@@ -110,10 +110,7 @@
         <label class="campo">Dalle<input type="time" bind:value={inizio} /></label>
         <label class="campo">Alle<input type="time" bind:value={fine} /></label>
       </div>
-      <label>
-        <input type="checkbox" bind:checked={impostazioni.display.auto_brightness} />
-        Luminosità automatica, calcolata dalla luce che vede la webcam dell'hub
-      </label>
+      <p>Con il tema automatico il display diventa scuro quando la webcam dell'hub vede la stanza buia; senza webcam, dopo il tramonto.</p>
       <label>
         <input type="checkbox" bind:checked={impostazioni.display.wake_on_presence} />
         Esci dal riposo quando la webcam dell'hub vede qualcuno

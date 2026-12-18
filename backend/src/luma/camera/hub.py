@@ -34,7 +34,8 @@ RETRY_S = 10
 GESTURE_CLEAR_S = 2  # il gesto torna vuoto, così lo stesso gesto può far ripartire una routine
 # Luminosità automatica: media sugli ultimi minuti, cambi di almeno 5 punti, al massimo ogni 30 secondi.
 LIGHT_SMOOTHING = 0.3
-BRIGHTNESS_MIN, BRIGHTNESS_STEP, BRIGHTNESS_EVERY_S = 15, 5, 30
+# stanza buia sotto 25, di nuovo chiara sopra 40: lo scarto evita che il tema del display cambi di continuo
+DARK_BELOW, LIGHT_ABOVE = 25, 40
 TIMEOUT = httpx.Timeout(10, read=60)
 
 
@@ -44,8 +45,6 @@ class HubCamera:
         self._task: asyncio.Task[None] | None = None
         self._debug_until = 0.0
         self._light: float | None = None
-        self._brightness: int | None = None
-        self._brightness_at = 0.0
 
     @property
     def _url(self) -> str:
@@ -158,8 +157,7 @@ class HubCamera:
             case "clip":
                 await self._save_clip(event)
             case "light":
-                registry.update_state(HUB_CAMERA_ID, {"ambient_light": event["level"]})
-                await self._auto_brightness(event["level"])
+                self._room_light(event["level"])
 
     def _status(self, error: str | None) -> None:
         self._ctx.registry.update_state(HUB_CAMERA_ID, {"vision_error": error})
@@ -174,24 +172,16 @@ class HubCamera:
         except Exception as exc:  # hostd assente o schermo senza controllo: resta il risveglio del kiosk
             log.info("display_wake_without_power", error=repr(exc))
 
-    async def _auto_brightness(self, level: int) -> None:
-        """Più luce nella stanza, schermo più luminoso. Mai sotto il 15%, perché resti leggibile."""
+    def _room_light(self, level: int) -> None:
+        """Luce della stanza, smorzata, e `room_dark`: con il tema automatico il display diventa scuro."""
         self._light = level if self._light is None else self._light + LIGHT_SMOOTHING * (level - self._light)
-        if not self._ctx.store.display().auto_brightness:
-            self._brightness = None
-            return
-        target = round(BRIGHTNESS_MIN + (100 - BRIGHTNESS_MIN) * self._light / 100)
-        now = time.monotonic()
-        if self._brightness is not None and (
-            abs(target - self._brightness) < BRIGHTNESS_STEP or now - self._brightness_at < BRIGHTNESS_EVERY_S
-        ):
-            return
-        try:
-            await self._ctx.hostd.call("display_brightness", {"percent": target})
-        except Exception as exc:  # schermo senza controllo della luminosità
-            log.info("auto_brightness_failed", error=repr(exc))
-            return
-        self._brightness, self._brightness_at = target, now
+        rec = self._ctx.registry.find(HUB_CAMERA_ID)
+        dark = rec.state.get("room_dark") if rec else None
+        if self._light < DARK_BELOW:
+            dark = True
+        elif self._light > LIGHT_ABOVE:
+            dark = False
+        self._ctx.registry.update_state(HUB_CAMERA_ID, {"ambient_light": level, "room_dark": bool(dark)})
 
     async def _save_clip(self, event: dict[str, Any]) -> None:
         clip_id = event["id"]

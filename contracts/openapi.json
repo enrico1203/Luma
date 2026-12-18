@@ -1898,12 +1898,6 @@
       },
       "DisplaySettings": {
         "properties": {
-          "auto_brightness": {
-            "default": false,
-            "description": "Luminosità calcolata dalla luce che vede la webcam dell'hub",
-            "title": "Auto Brightness",
-            "type": "boolean"
-          },
           "idle_brightness": {
             "default": 20,
             "maximum": 100.0,
@@ -1936,6 +1930,7 @@
           },
           "theme": {
             "default": "auto",
+            "description": "auto: scuro quando la webcam dell'hub vede la stanza buia; senza webcam, dopo il tramonto",
             "enum": [
               "light",
               "dark",
