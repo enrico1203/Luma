@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -10,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import structlog
 
+from luma.camera.clips import ClipService
 from luma.connectors.service import ConnectorService
 from luma.core.permissions import Principal, Role
 from luma.core.state import StateStore
@@ -19,6 +21,10 @@ from luma.nodes.service import NodeService
 from luma.notifications.service import NotificationService
 
 log = structlog.get_logger(__name__)
+
+HUB_CAMERA = "hub"
+CLIP_WAIT_S = 180  # una clip di movimento dura al massimo 90 secondi, poi va salvata
+CLIP_POLL_S = 2
 
 
 class ActionRunner:
@@ -30,8 +36,12 @@ class ActionRunner:
         connectors: ConnectorService,
         notifications: NotificationService,
         timezone: str,
+        clips: ClipService | None = None,
     ) -> None:
         self._state = state
+        self._clips = clips
+        # registrazione con la webcam dell'hub; la imposta il contesto quando la webcam c'è
+        self.hub_record: Callable[[Principal, int], Awaitable[Any]] | None = None
         self._devices = devices
         self._nodes = nodes
         self._connectors = connectors
@@ -81,8 +91,16 @@ class ActionRunner:
         return "done"
 
     async def _telegram(self, routine: str, p: dict[str, Any]) -> str:
+        bots = [p["connector_id"]] if p.get("connector_id") else self._connectors.active_of("telegram")
+        if not bots:
+            raise RuntimeError("Nessun bot Telegram attivo")
+        params: dict[str, Any] = {"text": self.fill(p["text"]), "chat_id": p.get("chat_id")}
         action = "send_photo" if p["photo"] else "send_message"
-        await self._connectors.run_action("telegram", action, {"text": self.fill(p["text"])})
+        if p.get("video"):
+            action = "send_video"
+            params["clip_id"] = await self._event_clip(routine, p.get("camera_id") or HUB_CAMERA, p["video_seconds"])
+        for bot in bots:
+            await self._connectors.run_action(bot, action, params)
         return "done"
 
     async def _music(self, routine: str, p: dict[str, Any]) -> str:
@@ -90,8 +108,31 @@ class ActionRunner:
         return "done"
 
     async def _record(self, routine: str, p: dict[str, Any]) -> str:
-        view = await self._nodes.record(self._principal(routine), p["device_id"], p["seconds"])
-        return self._command_status(view)
+        return self._command_status(await self._start_recording(routine, p["device_id"], p["seconds"]))
+
+    async def _start_recording(self, routine: str, device_id: str | None, seconds: int) -> Any:
+        if device_id == HUB_CAMERA:
+            if self.hub_record is None:
+                raise LumaError("camera_unavailable", "La webcam dell'hub non è configurata")
+            return await self.hub_record(self._principal(routine), seconds)
+        return await self._nodes.record(self._principal(routine), device_id, seconds)
+
+    async def _event_clip(self, routine: str, device_id: str, seconds: int) -> str:
+        """La clip dell'evento in corso. Se la telecamera sta già registrando il movimento si aspetta
+        quella; altrimenti se ne chiede una di `seconds` secondi. Restituisce l'id appena è salvata."""
+        if self._clips is None:
+            raise RuntimeError("Clip non disponibili")
+        known = {c.id for c in await self._clips.list(device_id, 20, 0)}
+        state = self._state.get(f"devices/{device_id}/state") or {}
+        if not (state.get("record_motion") and state.get("motion")):
+            self._command_status(await self._start_recording(routine, device_id, seconds))
+        deadline = time.monotonic() + CLIP_WAIT_S
+        while time.monotonic() < deadline:
+            await asyncio.sleep(CLIP_POLL_S)
+            new = [c for c in await self._clips.list(device_id, 5, 0) if c.id not in known]
+            if new:
+                return new[-1].id  # la più vecchia tra le nuove: quella dell'evento
+        raise RuntimeError("La telecamera non ha salvato il video in tempo")
 
     async def _wait(self, routine: str, p: dict[str, Any]) -> str:
         await asyncio.sleep(p["seconds"])

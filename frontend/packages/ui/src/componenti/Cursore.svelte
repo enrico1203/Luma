@@ -41,7 +41,11 @@
   let root: HTMLDivElement;
   let fill: HTMLDivElement;
   let handle: HTMLDivElement;
+  // larghezza di layout, per disegnare: non cambia con le trasformazioni degli
+  // antenati (zoom d'ingresso della schermata, kiosk scalato in remoto)
   let width = 0;
+  // larghezza sullo schermo, per convertire il movimento del dito
+  let schermo = 0;
   let dragging = false;
   let startV = 0;
   let current = 0;
@@ -74,7 +78,7 @@
   });
 
   function measure() {
-    width = root?.getBoundingClientRect().width ?? 0;
+    width = root?.offsetWidth ?? 0;
     paint(current);
   }
 
@@ -97,24 +101,27 @@
 
   function pointToP(x: number) {
     const r = root.getBoundingClientRect();
-    width = r.width;
-    return clamp((x - r.left) / r.width, 0, 1);
+    return r.width ? clamp((x - r.left) / r.width, 0, 1) : current;
   }
 
   function onDown(pt: GesturePoint) {
     if (disabled) return;
     spring.stop();
+    width = root.offsetWidth;
+    schermo = root.getBoundingClientRect().width || width;
     startV = current;
     if (variante !== 'grande') {
       // tocco diretto: il pomello salta sotto il dito
       startV = pointToP(pt.x);
       paint(startV);
-    } else width = root.getBoundingClientRect().width;
+    }
   }
+
+  const relativo = (dx: number) => clamp(startV + dx / (schermo || 1), 0, 1);
 
   function onDrag(s: DragState) {
     dragging = true;
-    const p = variante === 'grande' ? clamp(startV + s.dx / width, 0, 1) : pointToP(s.x);
+    const p = variante === 'grande' ? relativo(s.dx) : pointToP(s.x);
     paint(p);
     emitInput(p);
   }
@@ -168,7 +175,7 @@
     dragThreshold: 4,
     onDown,
     onDrag,
-    onDragEnd: (s) => commit(variante === 'grande' ? clamp(startV + s.dx / width, 0, 1) : pointToP(s.x)),
+    onDragEnd: (s) => commit(variante === 'grande' ? relativo(s.dx) : pointToP(s.x)),
     onTap,
     onCancel: () => (dragging = false),
   }}

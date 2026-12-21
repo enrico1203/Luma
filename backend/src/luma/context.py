@@ -131,10 +131,19 @@ class AppContext:
         hostd = HostdClient(settings.hostd_socket, settings.hostd_timeout_s)
         notifications = NotificationService(sessions, state, bus)
         camera = CameraService(registry, settings.media_url)
+        clips = ClipService(sessions, store, registry, settings.data_dir / "clips", settings.clips_max_mb * 1_000_000)
         connectors = ConnectorService(
-            sessions, keys.box, state, bus, store, camera.frame, settings.timezone, settings.public_url
+            sessions,
+            keys.box,
+            state,
+            bus,
+            store,
+            camera.frame,
+            settings.timezone,
+            settings.public_url,
+            clip_video=clips.video,
         )
-        actions = ActionRunner(state, devices, nodes, connectors, notifications, settings.timezone)
+        actions = ActionRunner(state, devices, nodes, connectors, notifications, settings.timezone, clips)
         routine_engine = RoutineEngine(sessions, state, bus, registry, store, actions, settings.timezone)
         ctx = cls(
             settings=settings,
@@ -170,12 +179,12 @@ class AppContext:
             notifications=notifications,
             parcels=ParcelService(sessions, connectors),
             camera=camera,
-            clips=ClipService(
-                sessions, store, registry, settings.data_dir / "clips", settings.clips_max_mb * 1_000_000
-            ),
+            clips=clips,
         )
         ctx.agent = AgentService(ctx)
         ctx.hub_camera = HubCamera(ctx)
+        if settings.hub_camera:
+            actions.hub_record = ctx.hub_camera.record
         if settings.wled_enabled:
             effects = store.get(WLED_EFFECTS_SETTING) or settings.wled_effects
             ctx.wled = WledDriver(

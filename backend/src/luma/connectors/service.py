@@ -72,7 +72,9 @@ class ConnectorService:
         camera_frame: Callable[[], Awaitable[bytes]],
         timezone: str,
         public_url: str,
+        clip_video: Callable[[str], Awaitable[bytes]] | None = None,
     ) -> None:
+        self._clip_video = clip_video
         self._sessions = sessions
         self._box = box
         self._state = state
@@ -157,8 +159,10 @@ class ConnectorService:
                 if exists:
                     raise LumaError("conflict", "Questo connettore è già configurato", details={"type": type_id})
             row = ConnectorInstance(type=type_id, name=name or cls.manifest.name, enabled=enabled, config=config)
-            if not cls.manifest.multiple:
-                row.id = type_id  # i client lo trovano nello stato come connectors/<tipo>
+            # i client trovano il primo nello stato come connectors/<tipo>; con più
+            # istanze le altre hanno un id generato
+            if not cls.manifest.multiple or await s.get(ConnectorInstance, type_id) is None:
+                row.id = type_id
             s.add(row)
             await s.flush()
             if secrets:
@@ -322,6 +326,7 @@ class ConnectorService:
             timezone=self._tz,
             public_url=self._public_url,
             location=self._store.get("location"),
+            clip_video=self._clip_video,
         )
 
     async def _supervise(self, row: ConnectorInstance, cls: type[Connector], rt: Runtime) -> None:
@@ -395,6 +400,10 @@ class ConnectorService:
     def active(self) -> dict[str, str]:
         """Connettori in funzione: id dell'istanza e tipo."""
         return {i: rt.connector.manifest.type for i, rt in self._runtime.items() if rt.connector is not None}
+
+    def active_of(self, type_id: str) -> list[str]:
+        """Id delle istanze attive di un tipo, la prima con l'id uguale al tipo."""
+        return sorted((i for i, t in self.active().items() if t == type_id), key=lambda i: (i != type_id, i))
 
     def active_types(self) -> frozenset[str]:
         return frozenset(rt.connector.manifest.type for rt in self._runtime.values() if rt.connector is not None)

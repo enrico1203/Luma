@@ -57,6 +57,21 @@ class Gesture(Params):
     )
 
 
+Detectable = Literal[
+    "persona", "mano", "pollice_su", "pollice_giu", "mano_aperta", "pugno", "indice_su", "vittoria", "ti_amo"
+]
+
+
+class CameraDetection(Params):
+    """La webcam dell'hub riconosce qualcosa"""
+
+    object: Detectable = Field(
+        "persona",
+        title="Cosa",
+        description="Persona (dopo almeno 30 secondi senza nessuno), una mano qualsiasi o un gesto",
+    )
+
+
 class Time(Params):
     """Orario"""
 
@@ -88,6 +103,7 @@ class TelegramMessage(Params):
     """Messaggio Telegram"""
 
     contains: str = Field("", max_length=64, title="Il testo contiene")
+    connector_id: str | None = Field(None, max_length=32, title="Bot", description="Vuoto = qualsiasi bot")
 
 
 class DeviceUnreachable(Params):
@@ -140,6 +156,15 @@ class Telegram(Params):
         min_length=1, max_length=1000, title="Testo", description="Può contenere {meteo}, {impegni}, {rifiuti}"
     )
     photo: bool = Field(False, title="Allega il fotogramma della telecamera")
+    video: bool = Field(
+        False,
+        title="Allega il video",
+        description="La clip che la telecamera sta registrando, o una nuova se non registra",
+    )
+    video_seconds: int = Field(15, ge=5, le=60, title="Durata del video, se va registrato (secondi)")
+    camera_id: str | None = Field(None, max_length=32, title="Telecamera", description="Vuoto = quella dell'hub")
+    connector_id: str | None = Field(None, max_length=32, title="Bot", description="Vuoto = tutti i bot Telegram")
+    chat_id: int | None = Field(None, title="Chat", description="Vuoto = tutte le chat collegate al bot")
 
 
 class Music(Params):
@@ -176,6 +201,7 @@ TRIGGERS: dict[str, type[Params]] = {
     "device_state": DeviceState,
     "motion": Motion,
     "gesture": Gesture,
+    "camera_detection": CameraDetection,
     "time": Time,
     "sun": Sun,
     "calendar_event": CalendarEvent,

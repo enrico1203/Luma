@@ -188,7 +188,7 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 | D-14 | Calendario | Calendario locale dell'hub sempre presente. Google e Microsoft con OAuth (PKCE), in lettura e scrittura, anche insieme; gli indirizzi iCal restano in sola lettura. Il backend unisce gli eventi in `calendar.events` | fase 6, rivista il 18/12 |
 | D-15 | Riproduzione Spotify | La Web API controlla i dispositivi Spotify già accesi (fatto). Per suonare dall'hub: Spotify Soloist, il client ufficiale, installato sull'host. Richiede un altoparlante (H-05), PipeWire e una chiave personale; non si può mettere in un'immagine Docker. Alternativa: librespot | con l'altoparlante |
 | D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |
-| D-17 | Uso di webcam e microfono dell'hub | Il microfono serve a "Hey Luma" (fatto). La webcam dell'hub è il dispositivo `hub` (se `LUMA_HUB_CAMERA` è impostata): diretta, movimento, clip, persone, volti, mani e gesti con il servizio `vision`. Un gesto può far partire una routine; una persona fa uscire il display dal riposo. In casa la diretta è MJPEG senza ricodifica, perché il Pi 5 non codifica H.264 in hardware | presa il 18/12 |
+| D-17 | Uso di webcam e microfono dell'hub | Il microfono serve a "Hey Luma" (fatto). La webcam dell'hub è il dispositivo `hub` (se `LUMA_HUB_CAMERA` è impostata): diretta, movimento, clip, persone, volti, mani e gesti con il servizio `vision`. Un gesto, una mano o una persona possono far partire una routine (trigger `camera_detection`), che può mandare su Telegram la clip dell'evento; una persona fa uscire il display dal riposo. In casa la diretta è MJPEG senza ricodifica, perché il Pi 5 non codifica H.264 in hardware | presa il 18/12 |
 | D-18 | Servizio per i pacchi | Inserimento manuale del codice con un fornitore sostituibile | fase 6 |
 | D-19 | Dove finiscono le registrazioni | Disco dell'hub con cancellazione automatica dopo 14 giorni, modificabile dalla console, e un limite di 10 GB. L'FTP esterno resta facoltativo e non è scritto | fase 7 |
 | D-20 | Modelli per Luma Agent | API compatibile con OpenAI (chat completions con strumenti): copre DeepSeek e la maggior parte dei provider. Indirizzo, modello e chiave si scelgono nelle impostazioni | fase 6 |
@@ -404,7 +404,7 @@ Una cartella con un manifest (nome, schema della configurazione, capacità, trig
 | Pacchi | da scegliere (D-18) | Fornitore sostituibile |
 | To-do, spesa, sveglie, promemoria | interni | Nessun servizio esterno |
 | Raccolta differenziata | regole ricorrenti, eccezioni e file ICS | Non ho trovato un'API del gestore locale: i calendari sono PDF |
-| Telegram | token del bot | Interrogazione in uscita, quindi nessun indirizzo pubblico. Accetta solo chat abbinate con un codice |
+| Telegram | token del bot, uno per bot | Interrogazione in uscita, quindi nessun indirizzo pubblico. Più bot possibili. Accetta solo chat abbinate con un codice o aggiunte per ID dalla console (privati, gruppi, canali) |
 | Google Calendar | OAuth, oppure iCal segreto in sola lettura | Con l'app Google in stato "Testing" l'autorizzazione scade dopo 7 giorni |
 | Calendario Microsoft | OAuth con Microsoft Graph | Serve un'app registrata su Entra per account personali e aziendali |
 | Spotify | OAuth, account Premium | Accesso con PKCE, senza chiave segreta; dura sei mesi e poi va ripetuto. Si torna sull'indirizzo pubblico della console, perché Spotify non accetta http fuori da 127.0.0.1. Limiti: cinque utenti oltre al proprietario e una quota di richieste che Spotify non dichiara; l'hub legge lo stato ogni 10 secondi con la musica accesa, ogni minuto a musica ferma |
@@ -412,9 +412,9 @@ Una cartella con un manifest (nome, schema della configurazione, capacità, trig
 
 ### Motore delle routine
 
-- **Trigger:** valore di un sensore, movimento, orario, alba e tramonto, evento del calendario, messaggio Telegram, dispositivo non raggiungibile.
+- **Trigger:** valore di un sensore, movimento, gesto, persona o mano riconosciuta dalla webcam dell'hub, orario, alba e tramonto, evento del calendario, messaggio Telegram, dispositivo non raggiungibile.
 - **Condizioni:** fascia oraria, stato di un dispositivo, presenza.
-- **Azioni:** comando a un dispositivo, notifica, Telegram, musica, registrazione, attesa.
+- **Azioni:** comando a un dispositivo, notifica, Telegram (testo, foto o video dell'evento), musica, registrazione, attesa.
 - **Protezioni:** soglia con margine per non scattare a ripetizione, tempo minimo tra due esecuzioni, blocco dei cicli tra routine.
 - **Prova:** esegue le azioni subito e mostra quali condizioni sarebbero state vere.
 

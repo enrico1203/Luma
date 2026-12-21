@@ -7,7 +7,7 @@
   type Obiettivo = S<'GoalOut'>;
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
-  import { quandoParte, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
+  import { nomiRiconosciuti, quandoParte, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
   import { effetti } from '../lib/effetti';
   import { nomiSensori, unitaSensori } from '../lib/sensori';
   import { plurale } from '../lib/formato';
@@ -117,7 +117,9 @@
 
   // --- foglio "Aggiungi condizione" ---
   let fSe = $state(false);
-  let seTipo = $state<'sensore' | 'orario' | 'movimento' | 'sole'>('sensore');
+  let seTipo = $state<'sensore' | 'orario' | 'movimento' | 'telecamera' | 'sole'>('sensore');
+  let seOggetto = $state('persona');
+  const webcamHub = $derived(!!luma.stato?.devices?.hub);
   let seDispositivo = $state<string | null>(null);
   let seCapacita = $state<Capability>('temperature');
   let seOp = $state<'lt' | 'gt'>('lt');
@@ -153,6 +155,8 @@
       else bozza.conditions = [...bozza.conditions, { type: 'time_range', params: { [seOraModo === 'dopo' ? 'after' : 'before']: hhmm(seMinuti) } }];
     } else if (seTipo === 'movimento' && conMovimento[0]) {
       bozza.triggers = [...bozza.triggers, { type: 'motion', params: { device_id: seDispositivo ?? conMovimento[0].id } }];
+    } else if (seTipo === 'telecamera' && webcamHub) {
+      bozza.triggers = [...bozza.triggers, { type: 'camera_detection', params: { object: seOggetto } }];
     } else if (seTipo === 'sole') {
       bozza.triggers = [...bozza.triggers, { type: 'sun', params: { event: seSole } }];
     }
@@ -161,7 +165,12 @@
 
   // --- foglio "Aggiungi azione" ---
   let fAllora = $state(false);
-  let aTipo = $state<'luce' | 'musica' | 'avviso'>('luce');
+  let aTipo = $state<'luce' | 'musica' | 'avviso' | 'telegram'>('luce');
+  let aAllegato = $state<'testo' | 'foto' | 'video'>('testo');
+  // i bot Telegram si riconoscono dai dati che pubblicano: nome del bot e codice di abbinamento
+  const botTelegram = $derived(
+    Object.values(luma.stato?.connectors ?? {}).filter((c) => (c.data as { pair_code?: string } | undefined)?.pair_code !== undefined),
+  );
   let aLuce = $state<string | null>(null);
   let aEffetto = $state<string>('onda');
   let aLuminosita = $state(70);
@@ -188,6 +197,8 @@
       else nuove.push(comando('switch', false));
     } else if (aTipo === 'musica') nuove.push({ type: 'music', params: { action: aMusica } });
     else if (aTipo === 'avviso' && aTesto.trim()) nuove.push({ type: 'notify', params: { text: aTesto.trim() } });
+    else if (aTipo === 'telegram' && aTesto.trim())
+      nuove.push({ type: 'telegram', params: { text: aTesto.trim(), photo: aAllegato === 'foto', video: aAllegato === 'video' } });
     bozza.actions = [...bozza.actions, ...nuove];
     fAllora = false;
   }
@@ -360,6 +371,7 @@
         { id: 'sensore', label: 'Sensore' },
         { id: 'orario', label: 'Orario' },
         { id: 'movimento', label: 'Movimento' },
+        ...(webcamHub ? [{ id: 'telecamera', label: 'Telecamera' }] : []),
         { id: 'sole', label: 'Alba e tramonto' },
       ]}
       valore={seTipo}
@@ -431,6 +443,13 @@
           {/each}
         </div>
       {/if}
+    {:else if seTipo === 'telecamera'}
+      <div class="scelte">
+        {#each Object.entries(nomiRiconosciuti) as [id, nome] (id)}
+          <button type="button" class="scelta" class:attiva={seOggetto === id} onclick={() => (seOggetto = id)}>{nome[0].toUpperCase() + nome.slice(1)}</button>
+        {/each}
+      </div>
+      <p class="nota">La routine parte quando la webcam dell’hub vede: {nomiRiconosciuti[seOggetto]}. Una persona conta solo dopo almeno 30 secondi senza nessuno davanti.</p>
     {:else}
       <SelettoreSegmenti
         label="Momento"
@@ -445,9 +464,14 @@
   </div>
 </Foglio>
 
-<Foglio aperto={fAllora} titolo="Cosa fare" onchiudi={() => (fAllora = false)} altezza={aTipo === 'avviso' ? 540 : 430}>
+<Foglio aperto={fAllora} titolo="Cosa fare" onchiudi={() => (fAllora = false)} altezza={aTipo === 'avviso' || aTipo === 'telegram' ? 540 : 430}>
   {#snippet azioni()}
-    <Pulsante variante="primario" onclick={aggiungiAllora} disabled={(aTipo === 'luce' && !aLuce) || (aTipo === 'avviso' && !aTesto.trim())}>Aggiungi</Pulsante>
+    <Pulsante
+      variante="primario"
+      onclick={aggiungiAllora}
+      disabled={(aTipo === 'luce' && !aLuce) || ((aTipo === 'avviso' || aTipo === 'telegram') && !aTesto.trim()) || (aTipo === 'telegram' && !botTelegram.length)}
+      >Aggiungi</Pulsante
+    >
   {/snippet}
   <div class="foglio-corpo">
     <SelettoreSegmenti
@@ -456,6 +480,7 @@
         { id: 'luce', label: 'Luce' },
         { id: 'musica', label: 'Musica' },
         { id: 'avviso', label: 'Avviso' },
+        { id: 'telegram', label: 'Telegram' },
       ]}
       valore={aTipo}
       onchange={(v) => (aTipo = v as typeof aTipo)}
@@ -496,6 +521,23 @@
         valore={aMusica}
         onchange={(v) => (aMusica = v as 'play' | 'pause')}
       />
+    {:else if aTipo === 'telegram'}
+      {#if !botTelegram.length}
+        <p class="nota">Nessun bot Telegram collegato. Si collega dalla console, nella pagina Connettori.</p>
+      {:else}
+        <SelettoreSegmenti
+          label="Cosa mandare"
+          segmenti={[
+            { id: 'testo', label: 'Solo il messaggio' },
+            { id: 'foto', label: 'Con la foto' },
+            { id: 'video', label: 'Con il video' },
+          ]}
+          valore={aAllegato}
+          onchange={(v) => (aAllegato = v as typeof aAllegato)}
+        />
+        <Campo etichetta="Messaggio" valore={aTesto} segnaposto="Per esempio: c’è qualcuno in casa" attivo />
+        <Tastiera bind:valore={aTesto} lunghezzaMax={200} invio="Aggiungi" invioAttivo={!!aTesto.trim()} oninvio={aggiungiAllora} />
+      {/if}
     {:else}
       <Campo etichetta="Testo dell’avviso" valore={aTesto} segnaposto="Per esempio: chiudi le finestre" attivo />
       <Tastiera bind:valore={aTesto} lunghezzaMax={120} invio="Aggiungi" invioAttivo={!!aTesto.trim()} oninvio={aggiungiAllora} />

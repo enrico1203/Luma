@@ -376,7 +376,8 @@
         <div
           class="cella"
           class:sollevata={sollevata === s.id}
-          style="width:{m.w}px;height:{m.h}px"
+          style:width="{m.w}px"
+          style:height="{m.h}px"
           data-id={s.id}
           data-testid="scheda"
           use:cella={s.id}

@@ -162,11 +162,16 @@ class FakeTelegram:
     """Server di Telegram finto: una coda di messaggi in arrivo, un elenco di quelli mandati."""
 
     def __init__(self) -> None:
-        self.inbox: list[dict[str, Any]] = []
+        self.inbox: list[tuple[str, dict[str, Any]]] = []
         self.sent: list[tuple[str, str]] = []
+        self.to: list[Any] = []
+        # chat che il bot può vedere con getChat
+        self.known = {"-1001": {"id": -1001, "type": "supergroup", "title": "Famiglia"}}
+        self.known["@luma_casa"] = {"id": -1002, "type": "channel", "title": "Casa"}
 
-    def receive(self, chat_id: int, text: str) -> None:
-        self.inbox.append({"chat": {"id": chat_id, "first_name": "Anna"}, "text": text})
+    def receive(self, chat_id: int, text: str, kind: str = "message", title: str | None = None) -> None:
+        chat = {"id": chat_id, "title": title} if title else {"id": chat_id, "first_name": "Anna"}
+        self.inbox.append((kind, {"chat": chat, "text": text}))
 
     async def call(self, _: Any, method: str, data: Any = None, files: Any = None) -> Any:
         import asyncio
@@ -176,8 +181,13 @@ class FakeTelegram:
         if method == "getUpdates":
             await asyncio.sleep(0.02)
             offset = data["offset"]
-            return [{"update_id": i, "message": m} for i, m in enumerate(self.inbox) if i >= offset]
+            return [{"update_id": i, kind: m} for i, (kind, m) in enumerate(self.inbox) if i >= offset]
+        if method == "getChat":
+            if data["chat_id"] not in self.known:
+                raise RuntimeError("Telegram: Bad Request: chat not found")
+            return self.known[data["chat_id"]]
         self.sent.append((method, data.get("text") or data.get("caption")))
+        self.to.append(data["chat_id"])
         return {}
 
 
@@ -210,6 +220,71 @@ def test_telegram_pairing_messages_and_routines(client: TestClient, monkeypatch:
     fake.receive(7, "accendi la LUCE")
     wait_for(lambda: ("sendMessage", "Risposta: Richiesta da Telegram") in fake.sent)
     assert fake.sent.count(("sendMessage", "Risposta: Richiesta da Telegram")) == 1
+
+
+def test_telegram_chat_ids_channels_and_more_bots(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeTelegram()
+
+    async def call(self: Any, method: str, data: Any = None, files: Any = None) -> Any:
+        return await fake.call(self, method, data, files)
+
+    monkeypatch.setattr(telegram.TelegramConnector, "_call", call)
+    admin = setup_admin(client)
+    data = add(client, admin, "telegram", secrets={"bot_token": "1:segreto"})
+    actions = "/api/v1/connectors/telegram/actions"
+
+    # chat aggiunta con l'ID e canale con il @nome; una chat che il bot non vede viene rifiutata
+    r = client.post(f"{actions}/add_chat", headers=admin, json={"params": {"chat": "-1001"}})
+    assert r.status_code == 200 and r.json()["chat"] == {"id": -1001, "name": "Famiglia"}
+    client.post(f"{actions}/add_chat", headers=admin, json={"params": {"chat": "@luma_casa"}})
+    r = client.post(f"{actions}/add_chat", headers=admin, json={"params": {"chat": "-1009"}})
+    assert r.status_code == 502 and "aggiungi il bot" in r.json()["error"]["message"]
+    assert client.post(f"{actions}/add_chat", headers=admin, json={"params": {"chat": "ciao"}}).status_code == 422
+
+    # abbinamento con il codice in un gruppo (/abbina) e in un canale (channel_post)
+    fake.receive(-1003, f"/abbina@luma_bot {data['pair_code']}", title="Vicini")
+    wait_for(lambda: -1003 in fake.to)
+    code = client.get("/api/v1/connectors/telegram/data", headers=admin).json()["pair_code"]
+    fake.receive(-1004, code, kind="channel_post", title="Avvisi")
+    wait_for(lambda: -1004 in fake.to)
+    chats = client.get("/api/v1/connectors/telegram/data", headers=admin).json()["chats"]
+    assert [c["id"] for c in chats] == [-1001, -1002, -1003, -1004]
+
+    # a una sola chat, poi a tutte
+    fake.to.clear()
+    client.post(f"{actions}/send_message", headers=admin, json={"params": {"text": "uno", "chat_id": -1002}})
+    assert fake.to == [-1002]
+    r = client.post(f"{actions}/send_message", headers=admin, json={"params": {"text": "x", "chat_id": 5}})
+    assert r.status_code == 502
+    fake.to.clear()
+    client.post(f"{actions}/send_message", headers=admin, json={"params": {"text": "tutti"}})
+    assert fake.to == [-1001, -1002, -1003, -1004]
+
+    # secondo bot: id generato, il primo resta "telegram"
+    r = client.post("/api/v1/connectors", headers=admin, json={"type": "telegram", "secrets": {"bot_token": "2:altro"}})
+    assert r.status_code == 201, r.text
+    second = r.json()["id"]
+    assert second != "telegram"
+    wait_for(lambda: client.get(f"/api/v1/connectors/{second}/data", headers=admin).status_code == 200)
+    client.post(
+        f"/api/v1/connectors/{second}/actions/add_chat", headers=admin, json={"params": {"chat": "-1001"}}
+    )
+
+    # routine: solo il secondo bot, solo la chat del gruppo
+    body = {
+        "name": "Solo il secondo",
+        "definition": {
+            "triggers": [{"type": "telegram_message", "params": {"contains": "prova", "connector_id": "telegram"}}],
+            "actions": [
+                {"type": "telegram", "params": {"text": "dal secondo", "connector_id": second, "chat_id": -1001}}
+            ],
+        },
+    }
+    assert client.post("/api/v1/routines", headers=admin, json=body).status_code == 201
+    fake.to.clear()
+    fake.receive(-1001, "una prova", title="Famiglia")
+    wait_for(lambda: ("sendMessage", "dal secondo") in fake.sent)
+    assert fake.to == [-1001]
 
 
 class FakeSpotify:

@@ -108,6 +108,8 @@ class ConnectorContext:
     public_url: str
     location: dict[str, Any] | None = None
     http_timeout_s: float = 15.0
+    # file MP4 di una clip della telecamera
+    clip_video: Callable[[str], Awaitable[bytes]] | None = None
 
     def http(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=self.http_timeout_s, headers={"User-Agent": "LUMA-hub"})

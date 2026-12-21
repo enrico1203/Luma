@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { S } from '@luma/api-client';
-  import { api } from '../lib/api.svelte';
+  import { api, stato as diretta } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from '../componenti/Avviso.svelte';
   import ModuloSchema, { type Schema } from '../componenti/ModuloSchema.svelte';
@@ -25,7 +25,8 @@
   let tipi = $state<S<'BlocksOut'>>({ triggers: [], conditions: [], actions: [] });
   let dispositivi = $state<S<'DeviceOut'>[]>([]),
     nodi = $state<S<'NodeOut'>[]>([]),
-    capacita = $state<S<'CapabilityOut'>[]>([]);
+    capacita = $state<S<'CapabilityOut'>[]>([]),
+    bot = $state<S<'ConnectorOut'>[]>([]);
   let motore = $state(false),
     prova = $state<S<'TestOut'>>(),
     cronologia = $state<S<'RunOut'>[]>();
@@ -47,7 +48,11 @@
     dispositivi = (await api.GET('/api/v1/devices')).data!.items;
     nodi = (await api.GET('/api/v1/nodes')).data!.items;
     capacita = (await api.GET('/api/v1/capabilities')).data!;
+    bot = (await api.GET('/api/v1/connectors')).data!.items.filter((c) => c.type === 'telegram');
   }
+  // chat collegate a un bot Telegram, dallo stato in diretta
+  const chatDi = (id: string) =>
+    ((diretta.valore?.connectors[id]?.data as { chats?: Array<{ id: number; name: string }> } | undefined)?.chats ?? []);
   // Gli schemi dei blocchi non sanno cosa c'è in casa: qui si aggiungono gli elenchi.
   function adatta(nome: string, schema: Schema, oggetto: Record<string, unknown>): Schema {
     const scelto = dispositivi.find((d) => d.id === oggetto.device_id);
@@ -62,6 +67,28 @@
         nodi.map((n) => n.id),
         nodi.map((n) => n.name),
       );
+    if (nome === 'connector_id')
+      return tra(
+        bot.map((c) => c.id),
+        bot.map((c) => c.name),
+      );
+    if (nome === 'chat_id') {
+      const chats = (oggetto.connector_id ? [oggetto.connector_id as string] : bot.map((c) => c.id)).flatMap(chatDi);
+      const uniche = [...new Map(chats.map((c) => [c.id, c])).values()];
+      return { ...schema, enum: uniche.map((c) => c.id), nomi: uniche.map((c) => c.name) };
+    }
+    if (nome === 'object')
+      return {
+        ...schema,
+        nomi: ['persona', 'mano qualsiasi', 'pollice in su', 'pollice in giù', 'mano aperta', 'pugno', 'indice in su', 'segno di vittoria', 'segno “ti amo”'],
+      };
+    if (nome === 'camera_id') {
+      const telecamere = dispositivi.filter((d) => d.capabilities.includes('camera'));
+      return tra(
+        telecamere.map((d) => d.id),
+        telecamere.map((d) => d.name),
+      );
+    }
     if (nome === 'days') return { ...schema, items: { type: 'integer', enum: [0, 1, 2, 3, 4, 5, 6], nomi: GIORNI } };
     if (nome === 'capability') {
       const ammesse = capacita.filter(

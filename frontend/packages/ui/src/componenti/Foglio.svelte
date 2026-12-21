@@ -56,7 +56,7 @@
   <div
     class="pannello"
     bind:this={pannello}
-    style="height:{altezza}px"
+    style:height="{altezza}px"
     role="dialog"
     aria-modal="true"
     aria-label={titolo}

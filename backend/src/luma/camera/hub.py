@@ -1,7 +1,7 @@
 """Webcam dell'hub: il dispositivo `hub` e il collegamento con il servizio `vision`.
 
 `vision` legge la webcam attraverso go2rtc e manda eventi: movimento, persone,
-gesti, clip. Qui diventano stato del dispositivo (che fa partire le routine),
+mani, gesti, clip. Qui diventano stato del dispositivo (che fa partire le routine),
 clip salvate come quelle dei nodi e, solo mentre qualcuno guarda il debug,
 riquadri da disegnare sopra la diretta.
 """
@@ -148,16 +148,32 @@ class HubCamera:
                 state.event("camera_detections", {"device_id": HUB_CAMERA_ID, "items": event["items"]})
             case "presence":
                 registry.update_state(HUB_CAMERA_ID, {"last_presence_at": iso(utcnow())})
+                self._detected("persona")
                 await self._wake_display()
+            case "hand":
+                self._detected("mano")
             case "gesture":
                 registry.update_state(HUB_CAMERA_ID, {"gesture": event["name"], "last_gesture_at": iso(utcnow())})
                 asyncio.get_running_loop().call_later(
                     GESTURE_CLEAR_S, registry.update_state, HUB_CAMERA_ID, {"gesture": None}
                 )
+                self._detected(event["name"])
             case "clip":
                 await self._save_clip(event)
             case "light":
                 self._room_light(event["level"])
+
+    def _detected(self, name: str) -> None:
+        """Cosa ha riconosciuto la webcam (persona, mano o un gesto): fa partire il trigger camera_detection."""
+        registry = self._ctx.registry
+        registry.update_state(HUB_CAMERA_ID, {"detected": name, "last_detected_at": iso(utcnow())})
+        loop = asyncio.get_running_loop()
+        loop.call_later(GESTURE_CLEAR_S, self._clear_detected, name)
+
+    def _clear_detected(self, name: str) -> None:
+        rec = self._ctx.registry.find(HUB_CAMERA_ID)
+        if rec and rec.state.get("detected") == name:
+            self._ctx.registry.update_state(HUB_CAMERA_ID, {"detected": None})
 
     def _status(self, error: str | None) -> None:
         self._ctx.registry.update_state(HUB_CAMERA_ID, {"vision_error": error})

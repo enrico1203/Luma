@@ -50,7 +50,7 @@ Comando: `POST /devices/{id}/commands` con `{"capability":"brightness","value":7
 
 Un nodo con il modulo `camera` attivo è un dispositivo con le capacità `camera` e `motion`. Nello stato: `motion`, `last_motion_at`, `last_clip_at`, `record_motion`. La capacità `camera` accetta il comando `{"record_motion": bool}`, che cambia la configurazione del nodo.
 
-- **Webcam dell'hub**: se `LUMA_HUB_CAMERA` è impostata, c'è il dispositivo `hub` con le capacità `camera` e `motion`, come un nodo. In più, nello stato: `gesture` (il gesto appena visto, torna `null` dopo 2 secondi), `last_gesture_at`, `last_presence_at`, `vision_error`. Solo per questa webcam:
+- **Webcam dell'hub**: se `LUMA_HUB_CAMERA` è impostata, c'è il dispositivo `hub` con le capacità `camera` e `motion`, come un nodo. In più, nello stato: `gesture` (il gesto appena visto, torna `null` dopo 2 secondi), `last_gesture_at`, `detected` (`persona`, `mano` o il nome di un gesto, torna `null` dopo 2 secondi; fa partire il trigger `camera_detection`), `last_detected_at`, `last_presence_at`, `vision_error`. Solo per questa webcam:
   - `GET /camera/hub/stream.mjpeg`: diretta MJPEG per `<img>`, senza ricodifica. Il tunnel risponde 403 `video_local_only`.
   - `POST /camera/hub/debug` con `{"seconds": 5–120}`: per quel tempo arrivano sul WebSocket gli eventi `camera_detections` con `device_id` e `items` (ogni elemento: `kind` tra person, object, face, hand; `label`; `score`; `box` [x, y, larghezza, altezza] in frazioni dell'immagine; per le mani `points`). Va rinnovato finché il debug resta aperto.
   - Quando vede qualcuno e `display.wake_on_presence` è vero, manda l'evento `display_wake` e chiede a hostd di accendere lo schermo.
@@ -74,11 +74,19 @@ Il nodo usa `Authorization: Bearer <api_token>`, il token ricevuto all'abbinamen
 
 ## Connettori, notifiche e promemoria
 
-I connettori che esistono in un solo esemplare hanno per `id` il loro tipo: il meteo sta in `connectors.weather.data`. Lo stesso contenuto si legge da `GET /connectors/{id}/data`. Le azioni si chiamano con `POST /connectors/{id}/actions/{action}`.
+I connettori che esistono in un solo esemplare hanno per `id` il loro tipo; per quelli che ne ammettono più di uno, come Telegram, vale per il primo: il meteo sta in `connectors.weather.data`. Lo stesso contenuto si legge da `GET /connectors/{id}/data`. Le azioni si chiamano con `POST /connectors/{id}/actions/{action}`.
 
 Ogni notifica arriva dal WebSocket come evento `notification` con `title`, `text` e `level`. `notifications_read` dice che sono state lette o cancellate. I promemoria da fare con una scadenza sono in `alarms.reminders`.
 
 Lo speed test (`connectors.speedtest.data`) ha `download_mbps`, `upload_mbps`, `ping_ms`, `measured_at`, `running` e `history`, le ultime 48 misure con gli stessi campi. Misura ogni 30 minuti; la prima volta 5 minuti dopo l'avvio del backend.
+
+## Telegram
+
+Si possono collegare più bot. Il primo ha `id` `telegram`, gli altri un id generato; `GET /connectors` li elenca. `connectors.<id>.data` ha `bot` (il nome utente del bot), `pair_code` e `chats`, ognuna con `id` e `name`.
+
+- Una chat si collega scrivendo `pair_code` al bot: in privato da solo, in un gruppo come `/abbina <codice>`, in un canale come post (il bot deve essere amministratore). Oppure con l'azione `add_chat` e `{"chat": "-100…"}` o `{"chat": "@nomecanale"}`: il bot controlla con `getChat` di vedere la chat. Se non la vede, risponde `connector_action_failed`.
+- `send_message` e `send_photo` hanno `text` e `chat_id` facoltativo: senza, il messaggio va a tutte le chat del bot. `send_video` ha in più `clip_id` e manda una clip salvata. `forget_chat` scollega una chat.
+- Nelle routine l'azione `telegram` ha `connector_id` e `chat_id` facoltativi: vuoti, il messaggio va a tutti i bot attivi e a tutte le loro chat. Con `video: true` allega la clip dell'evento: se la telecamera (`camera_id`, predefinita `hub`) sta registrando il movimento si aspetta quella clip, altrimenti se ne registra una di `video_seconds` secondi; il messaggio parte quando la clip è salvata, al massimo dopo 3 minuti. Il trigger `telegram_message` accetta `connector_id` per ascoltare un solo bot.
 
 ## Calendario
 

@@ -73,6 +73,9 @@ export const nomiGesti: Record<string, string> = {
   ti_amo: 'segno “ti amo”',
 };
 
+/** Cosa può riconoscere la webcam dell'hub (trigger camera_detection). */
+export const nomiRiconosciuti: Record<string, string> = { persona: 'una persona', mano: 'una mano', ...nomiGesti };
+
 export function voceTrigger(s: State | null, { type, params }: Block): Voce {
   const p: Parametri = params ?? {};
   const d = dispositivo(s, p.device_id);
@@ -87,6 +90,8 @@ export function voceTrigger(s: State | null, { type, params }: Block): Voce {
       return { icona: 'motion', titolo: 'Movimento', dettaglio: d ? alLuogo(nomeLuogo(s, d)) : 'rilevato' };
     case 'gesture':
       return { icona: 'camera', titolo: 'Gesto', dettaglio: nomiGesti[String(p.gesture)] ?? String(p.gesture) };
+    case 'camera_detection':
+      return { icona: 'camera', titolo: 'La telecamera vede', dettaglio: nomiRiconosciuti[String(p.object)] ?? String(p.object) };
     case 'sun':
       return { icona: 'sun', titolo: 'Sole', dettaglio: p.event === 'sunrise' ? 'all’alba' : 'al tramonto' };
     case 'device_unreachable':
@@ -172,7 +177,7 @@ function voceAzione(type: string, p: Parametri): Voce {
     case 'notify':
       return { icona: 'bell', titolo: 'Avviso', dettaglio: p.text };
     case 'telegram':
-      return { icona: 'chat', titolo: p.photo ? 'Telegram, con foto' : 'Telegram', dettaglio: p.text };
+      return { icona: 'chat', titolo: p.video ? 'Telegram, con video' : p.photo ? 'Telegram, con foto' : 'Telegram', dettaglio: p.text };
     case 'record':
       return { icona: 'camera', titolo: 'Registrazione', dettaglio: `${p.seconds} secondi` };
     case 'wait':

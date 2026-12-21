@@ -1,7 +1,9 @@
 """Bot Telegram. Interroga i server di Telegram, quindi non serve un indirizzo pubblico.
 
-Una chat si abbina scrivendo al bot il codice mostrato in console. I messaggi
-delle chat non abbinate vengono ignorati.
+Una chat si collega in due modi: scrivendo al bot il codice mostrato in console
+(in privato, in un gruppo con /abbina <codice>, o come post di un canale), oppure
+indicandone l'ID o il @nome dalla console. I messaggi delle chat non collegate
+vengono ignorati. Si possono configurare più bot: il primo ha id "telegram".
 """
 
 from __future__ import annotations
@@ -24,11 +26,22 @@ API_URL = "https://api.telegram.org"
 POLL_S = 50
 MAX_WRONG_CODES = 5
 
-TEXT_SCHEMA = {
+# ID numerico (i gruppi e i canali iniziano con -100) oppure @nome di un canale pubblico
+CHAT_REF = r"^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$"
+
+SEND_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
     "required": ["text"],
-    "properties": {"text": {"type": "string", "title": "Testo", "minLength": 1, "maxLength": 1000}},
+    "properties": {
+        "text": {"type": "string", "title": "Testo", "minLength": 1, "maxLength": 1000},
+        "chat_id": {
+            "anyOf": [{"type": "integer"}, {"type": "null"}],
+            "title": "Chat",
+            "description": "Vuoto = tutte le chat collegate al bot",
+            "default": None,
+        },
+    },
 }
 
 
@@ -37,8 +50,10 @@ class TelegramConnector(Connector):
     manifest = ConnectorManifest(
         type="telegram",
         name="Telegram",
-        description="Riceve notifiche e fotogrammi sul telefono. Crea un bot con @BotFather e incolla qui il token. "
-        "Poi scrivi al bot il codice di abbinamento.",
+        description="Riceve notifiche e fotogrammi sul telefono, in un gruppo o in un canale. Crea un bot con "
+        "@BotFather e incolla qui il token. Poi scrivi al bot il codice di abbinamento, oppure aggiungi la chat "
+        "con il suo ID. Si possono collegare più bot.",
+        multiple=True,
         config_schema={
             "type": "object",
             "additionalProperties": False,
@@ -53,8 +68,36 @@ class TelegramConnector(Connector):
         secret_fields=("bot_token",),
         triggers=(TriggerSpec("telegram_message", "Messaggio ricevuto"),),
         actions=(
-            ActionSpec("send_message", "Manda un messaggio", TEXT_SCHEMA),
-            ActionSpec("send_photo", "Manda il fotogramma della telecamera", TEXT_SCHEMA),
+            ActionSpec("send_message", "Manda un messaggio", SEND_SCHEMA),
+            ActionSpec("send_photo", "Manda il fotogramma della telecamera", SEND_SCHEMA),
+            ActionSpec(
+                "send_video",
+                "Manda una clip della telecamera",
+                {
+                    **SEND_SCHEMA,
+                    "required": ["text", "clip_id"],
+                    "properties": {
+                        **SEND_SCHEMA["properties"],
+                        "clip_id": {"type": "string", "title": "Clip", "minLength": 1, "maxLength": 40},
+                    },
+                },
+            ),
+            ActionSpec(
+                "add_chat",
+                "Collega una chat con il suo ID",
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["chat"],
+                    "properties": {
+                        "chat": {
+                            "type": "string",
+                            "title": "ID della chat o @nome del canale",
+                            "pattern": CHAT_REF,
+                        }
+                    },
+                },
+            ),
             ActionSpec(
                 "forget_chat",
                 "Scollega una chat",
@@ -112,7 +155,8 @@ class TelegramConnector(Connector):
                 continue
             for update in updates:
                 offset = update["update_id"] + 1
-                message = update.get("message") or {}
+                # nei canali i messaggi arrivano come channel_post
+                message = update.get("message") or update.get("channel_post") or {}
                 if message.get("text"):
                     await self._on_message(message["chat"], message["text"].strip())
 
@@ -120,16 +164,31 @@ class TelegramConnector(Connector):
         if any(c["id"] == chat["id"] for c in self._chats):
             self.ctx.emit("telegram_message", {"text": text, "chat_id": chat["id"]})
             return
-        if not hmac.compare_digest(text.encode(), self._code.encode()):
+        if not hmac.compare_digest(_pair_text(text).encode(), self._code.encode()):
             self._wrong_codes += 1
             if self._wrong_codes >= MAX_WRONG_CODES:
                 self._new_code()
                 self._publish()
             return
-        self._chats.append({"id": chat["id"], "name": chat.get("title") or chat.get("first_name") or str(chat["id"])})
+        self._chats.append({"id": chat["id"], "name": _chat_name(chat)})
         self._new_code()
         await self._save_chats()
         await self._call("sendMessage", {"chat_id": chat["id"], "text": "Chat abbinata a LUMA."})
+
+    async def _add_chat(self, ref: str) -> dict[str, Any]:
+        try:
+            info = await self._call("getChat", {"chat_id": ref})
+        except RuntimeError as exc:
+            if "not found" in str(exc).lower():
+                raise RuntimeError(
+                    "Chat non trovata: aggiungi il bot al gruppo, o come amministratore al canale, e riprova"
+                ) from None
+            raise
+        chat = {"id": info["id"], "name": _chat_name(info)}
+        if not any(c["id"] == chat["id"] for c in self._chats):
+            self._chats.append(chat)
+            await self._save_chats()
+        return chat
 
     def _new_code(self) -> None:
         self._code = f"{secrets.randbelow(10**8):08d}"
@@ -149,11 +208,22 @@ class TelegramConnector(Connector):
             title = event.data["title"]
             await self._send(f"{title}: {event.data['text']}" if title else event.data["text"])
 
-    async def _send(self, text: str, photo: bytes | None = None) -> None:
+    async def _send(
+        self, text: str, photo: bytes | None = None, chat_id: int | None = None, video: bytes | None = None
+    ) -> None:
         if not self._chats:
             raise RuntimeError("Nessuna chat abbinata al bot")
-        for chat in self._chats:
-            if photo is None:
+        chats = [c for c in self._chats if chat_id is None or c["id"] == chat_id]
+        if not chats:
+            raise RuntimeError("Questa chat non è collegata al bot")
+        for chat in chats:
+            if video is not None:
+                await self._call(
+                    "sendVideo",
+                    {"chat_id": chat["id"], "caption": text, "supports_streaming": "true"},
+                    files={"video": ("luma.mp4", video, "video/mp4")},
+                )
+            elif photo is None:
                 await self._call("sendMessage", {"chat_id": chat["id"], "text": text})
             else:
                 await self._call(
@@ -163,10 +233,29 @@ class TelegramConnector(Connector):
     async def run_action(self, action: str, params: dict[str, Any]) -> dict[str, Any] | None:
         match action:
             case "send_message":
-                await self._send(params["text"])
+                await self._send(params["text"], chat_id=params["chat_id"])
             case "send_photo":
-                await self._send(params["text"], await self.ctx.camera_frame())
+                await self._send(params["text"], await self.ctx.camera_frame(), params["chat_id"])
+            case "send_video":
+                if self.ctx.clip_video is None:
+                    raise RuntimeError("Clip non disponibili")
+                video = await self.ctx.clip_video(params["clip_id"])
+                await self._send(params["text"], chat_id=params["chat_id"], video=video)
+            case "add_chat":
+                return {"chat": await self._add_chat(params["chat"])}
             case "forget_chat":
                 self._chats = [c for c in self._chats if c["id"] != params["chat_id"]]
                 await self._save_chats()
         return None
+
+
+def _chat_name(chat: dict[str, Any]) -> str:
+    return str(chat.get("title") or chat.get("first_name") or chat.get("username") or chat["id"])
+
+
+def _pair_text(text: str) -> str:
+    """Il codice da solo, oppure dopo un comando: "/abbina 123", "/abbina@luma_bot 123", "/start 123"."""
+    parts = text.split()
+    if len(parts) == 2 and parts[0].split("@")[0] in ("/abbina", "/start"):
+        return parts[1]
+    return text

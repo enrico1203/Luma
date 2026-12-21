@@ -12,6 +12,7 @@ Il backend apre `GET /events?record=0|1` e riceve una riga JSON per evento
 - {"type": "detections", "items": [...]}      al massimo 5 al secondo, mentre analizza
 - {"type": "presence", "people": n}           compare qualcuno dopo almeno 30 secondi
 - {"type": "gesture", "name": "pollice_su"}   un gesto tenuto per circa mezzo secondo
+- {"type": "hand"}                            una mano qualsiasi, tenuta per circa mezzo secondo
 - {"type": "clip", "id": ..., "started_at": ..., "duration_s": ...}
 - {"type": "light", "level": 0-100}           luce della stanza, ogni 10 secondi
 - {"type": "error", "text": ...}
@@ -413,6 +414,7 @@ class Vision:
         self._models: Any = None
         self.motion = MotionDetector()
         self.gestures = GestureFilter()
+        self.hands = GestureFilter()  # la stessa regola per "una mano qualsiasi"
         self.light = LightMeter()
         self.events: queue.Queue[Event] = queue.Queue()
         self._pre_roll: deque[bytes] = deque(maxlen=PRE_ROLL_S * CAMERA_FPS)
@@ -473,6 +475,8 @@ class Vision:
 
         if name := self.gestures.feed(gesture, now):
             out.append({"type": "gesture", "name": name})
+        if self.hands.feed("mano" if any(i["kind"] == "hand" for i in items) else None, now):
+            out.append({"type": "hand"})
         return out
 
     def _record(self, jpeg: bytes, now: float) -> None:

@@ -190,6 +190,8 @@ class RoutineEngine:
                 self._match("motion", device_id, lambda a, i, p: p["device_id"] in (None, device_id))
             if key == "gesture" and value:
                 self._match("gesture", device_id, lambda a, i, p: p["gesture"] == value)
+            if key == "detected" and value:
+                self._match("camera_detection", device_id, lambda a, i, p: p["object"] == value)
             self._match("sensor_value", device_id, lambda a, i, p: self._crossed(a, i, p, device_id, key, value))
             self._match(
                 "device_state",
@@ -274,9 +276,15 @@ class RoutineEngine:
         if event.data["trigger"] != "telegram_message":
             return
         text = str(event.data["data"].get("text", ""))
+        bot = event.data.get("connector_id")
         for active in list(self._active.values()):
             for i, trigger in enumerate(active.triggers):
-                if trigger["type"] == "telegram_message" and trigger["params"]["contains"].lower() in text.lower():
+                if trigger["type"] != "telegram_message":
+                    continue
+                p = trigger["params"]
+                if p.get("connector_id") not in (None, bot):
+                    continue
+                if p["contains"].lower() in text.lower():
                     self._fire(active, i, frozenset(), {"text": text[:200]})
 
     # --- esecuzione --------------------------------------------------------

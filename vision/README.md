@@ -24,7 +24,7 @@ Una clip di movimento comincia 3 secondi prima del movimento, dura almeno 30 sec
 
 ## Gesti
 
-`pollice_su`, `pollice_giu`, `mano_aperta`, `pugno`, `indice_su`, `vittoria`, `ti_amo`. Un gesto vale se resta uguale per tre analisi di fila (circa mezzo secondo) e lo stesso gesto non si ripete prima di 3 secondi. Nelle routine è il trigger `gesture`.
+`pollice_su`, `pollice_giu`, `mano_aperta`, `pugno`, `indice_su`, `vittoria`, `ti_amo`. Un gesto vale se resta uguale per tre analisi di fila (circa mezzo secondo) e lo stesso gesto non si ripete prima di 3 secondi. Nelle routine è il trigger `gesture`, oppure `camera_detection`. Con la stessa regola una mano qualsiasi produce l'evento `hand`, che `camera_detection` chiama `mano`.
 
 ## Limiti
 

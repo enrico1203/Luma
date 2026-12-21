@@ -94,6 +94,11 @@ class ClipService:
             raise LumaError("clip_not_found")
         return clip
 
+    async def video(self, clip_id: str) -> bytes:
+        """Il file MP4 di una clip, per mandarlo fuori casa (per esempio su Telegram)."""
+        await self.get(clip_id)
+        return await asyncio.to_thread(self.video_path(clip_id).read_bytes)
+
     async def delete(self, clip_id: str) -> None:
         await self._remove([await self.get(clip_id)])
 

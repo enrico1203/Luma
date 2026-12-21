@@ -215,3 +215,67 @@ def test_hub_webcam(tmp_path, monkeypatch) -> None:
         ctx_of(client).settings.hub_camera = ""
         run(client, hub_camera.start)
         assert client.get("/api/v1/devices/hub", headers=admin).status_code == 404
+
+
+def test_hub_detection_sends_the_event_video_on_telegram(tmp_path, monkeypatch) -> None:
+    """La webcam riconosce una mano: la routine registra una clip e la manda su Telegram."""
+    from luma.connectors.types import telegram
+    from luma.routines import actions
+    from test_connector_types import FakeTelegram
+
+    async def services(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/events":
+            return httpx.Response(200, content=b'{"type": "ready"}\n')
+        if request.url.path.endswith(".mp4"):
+            return httpx.Response(200, content=b"video-mano")
+        return httpx.Response(200, content=b"\xff\xd8\xff")
+
+    real = httpx.AsyncClient
+    fake_http = lambda **kw: real(transport=httpx.MockTransport(services), **kw)  # noqa: E731
+    monkeypatch.setattr("luma.camera.hub.httpx.AsyncClient", fake_http)
+    fake = FakeTelegram()
+    videos: list[bytes] = []
+
+    async def call(self: Any, method: str, data: Any = None, files: Any = None) -> Any:
+        if method == "sendVideo":
+            videos.append(files["video"][1])
+        return await fake.call(self, method, data, files)
+
+    monkeypatch.setattr(telegram.TelegramConnector, "_call", call)
+    monkeypatch.setattr(actions, "CLIP_POLL_S", 0.1)
+    app = create_app(make_settings(tmp_path, hub_camera="/dev/video0"), configure_logs=False)
+    with TestClient(app, base_url="http://hub.test") as client:
+        admin = setup_admin(client)
+        r = client.post("/api/v1/connectors", headers=admin, json={"type": "telegram", "secrets": {"bot_token": "1:x"}})
+        assert r.status_code == 201
+        for _ in range(50):
+            r = client.post(
+                "/api/v1/connectors/telegram/actions/add_chat", headers=admin, json={"params": {"chat": "-1001"}}
+            )
+            if r.status_code == 200:
+                break
+            time.sleep(0.1)
+        blocks = client.get("/api/v1/routines/blocks", headers=admin).json()
+        assert "camera_detection" in [b["type"] for b in blocks["triggers"]]
+        body = {
+            "name": "Mano",
+            "definition": {
+                "triggers": [{"type": "camera_detection", "params": {"object": "mano"}}],
+                "actions": [{"type": "telegram", "params": {"text": "Una mano", "video": True, "video_seconds": 5}}],
+                "options": {"cooldown_s": 0},
+            },
+        }
+        assert client.post("/api/v1/routines", headers=admin, json=body).status_code == 201
+        hub_camera = ctx_of(client).hub_camera
+        run(client, hub_camera.handle, {"type": "presence", "people": 1})  # una persona: non è la mano
+        state = client.get("/api/v1/devices/hub", headers=admin).json()["state"]
+        assert state["detected"] == "persona"
+        run(client, hub_camera.handle, {"type": "hand"})
+        time.sleep(0.5)  # la routine chiede una clip di 5 secondi e aspetta che venga salvata
+        assert not videos
+        run(client, hub_camera.handle, {"type": "clip", "id": "hub-2", "started_at": time.time(), "duration_s": 5.0})
+        for _ in range(50):
+            if videos:
+                break
+            time.sleep(0.1)
+        assert videos == [b"video-mano"] and ("sendVideo", "Una mano") in fake.sent and fake.to[-1] == -1001

@@ -89,6 +89,7 @@ def test_motion_starts_the_models_and_finds_people_and_gestures() -> None:
     assert "detections" in kinds
     assert kinds.count("presence") == 1
     assert [e["name"] for e in out if e["type"] == "gesture"] == ["pollice_su"]
+    assert kinds.count("hand") == 1  # la mano si segnala una volta, poi aspetta come i gesti
 
 
 def test_analyze_on_request_without_motion() -> None:

@@ -138,20 +138,43 @@
         </div>
         {#if c.type === 'telegram' && dati[c.id]}
           {@const t = dati[c.id] as { bot: string; pair_code: string; chats: Array<{ id: number; name: string }> }}
-          <p>Per collegare una chat scrivi <strong>{t.pair_code}</strong> a @{t.bot}.</p>
+          <p>
+            Per collegare una chat scrivi <strong>{t.pair_code}</strong> a @{t.bot}. In un gruppo scrivi
+            <strong>/abbina {t.pair_code}</strong>; in un canale, dove il bot deve essere amministratore, pubblica il codice.
+          </p>
+          <form
+            class="azioni"
+            onsubmit={(e) => {
+              e.preventDefault();
+              const campo = e.currentTarget.elements.namedItem('chat') as HTMLInputElement;
+              void esegui(async () => {
+                await aziona(c, 'add_chat', { chat: campo.value.trim() });
+                campo.value = '';
+              }, 'Chat collegata.');
+            }}
+          >
+            <label class="campo">
+              Oppure indica l’ID della chat (gruppi e canali iniziano con -100) o il @nome di un canale pubblico
+              <input name="chat" required pattern={'-?\\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31}'} placeholder="-1001234567890" />
+            </label>
+            <button type="submit">Collega la chat</button>
+          </form>
           {#each t.chats as chat (chat.id)}
             <div class="azioni">
-              <span>{chat.name}</span>
+              <span>{chat.name} <small>{chat.id}</small></span>
+              <button onclick={() => esegui(() => aziona(c, 'send_message', { text: 'Prova da LUMA', chat_id: chat.id }), 'Messaggio inviato.')}>
+                Prova
+              </button>
               <button onclick={() => esegui(() => aziona(c, 'forget_chat', { chat_id: chat.id }))}>Scollega</button>
             </div>
           {/each}
           {#if t.chats.length}
             <div class="azioni">
               <button onclick={() => esegui(() => aziona(c, 'send_message', { text: 'Prova da LUMA' }), 'Messaggio inviato.')}>
-                Manda un messaggio di prova
+                Manda un messaggio di prova a tutte
               </button>
               <button onclick={() => esegui(() => aziona(c, 'send_photo', { text: 'Prova da LUMA' }), 'Foto inviata.')}>
-                Manda una foto di prova
+                Manda una foto di prova a tutte
               </button>
             </div>
           {/if}

@@ -100,12 +100,12 @@ Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console,
 ### Telecamere
 
 - Nodo 1: movimento e clip caricate sull'hub.
-- Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. I gesti possono far partire le routine. Vede qualcuno e accende lo schermo; stima la luce della stanza e, con il tema automatico, rende scuro il display quando la stanza è buia. Lo schermo di sviluppo non permette di regolare la luminosità via software: si usano i suoi tasti. "Mostra debug" disegna i riquadri di quello che riconosce.
+- Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. Una persona, una mano o un gesto possono far partire una routine (trigger `camera_detection`, `camera/hub.py` e `routines/engine.py`), che può mandare su Telegram il messaggio, la foto o il video dell'evento (`routines/actions.py`). Vede qualcuno e accende lo schermo; stima la luce della stanza e, con il tema automatico, rende scuro il display quando la stanza è buia. Lo schermo di sviluppo non permette di regolare la luminosità via software: si usano i suoi tasti. "Mostra debug" disegna i riquadri di quello che riconosce.
 - Diretta: WebRTC o MJPEG in casa, un fotogramma ogni due secondi da fuori.
 
 ### Routine
 
-"SE trigger ALLORA azioni", con condizioni. Trigger: sensore, movimento, orario, alba e tramonto, evento del calendario, gesto, messaggio Telegram, dispositivo non raggiungibile. Si possono anche creare da un obiettivo ("voglio sapere se piove prima di uscire"): LUMA propone cosa collegare.
+"SE trigger ALLORA azioni", con condizioni. Trigger: sensore, movimento, orario, alba e tramonto, evento del calendario, gesto, persona o mano davanti alla webcam, messaggio Telegram, dispositivo non raggiungibile. Si possono anche creare da un obiettivo ("voglio sapere se piove prima di uscire"): LUMA propone cosa collegare.
 
 ### Calendario
 
@@ -127,7 +127,7 @@ Ogni connettore si configura dalla console e pubblica i suoi dati nello stato co
 | Google Calendar, Calendario Microsoft | eventi in lettura e scrittura |
 | Raccolta differenziata | i giorni di raccolta del comune |
 | Pacchi | stato delle spedizioni (17TRACK facoltativo) |
-| Telegram | bot per avvisi e foto, trigger delle routine |
+| Telegram | uno o più bot per avvisi e foto in chat private, gruppi e canali, trigger delle routine (`connectors/types/telegram.py`) |
 | Spotify | musica sui dispositivi Spotify |
 | Speed test | velocità di internet ogni 30 minuti, la prima volta 5 minuti dopo l'accensione |
 
