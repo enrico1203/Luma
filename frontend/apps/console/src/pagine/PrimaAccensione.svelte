@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { ApiError, type S } from '@luma/api-client';
+  import { Icon } from '@luma/ui';
   import { api } from '../lib/api.svelte';
   import Rete from '../componenti/Rete.svelte';
 
@@ -12,6 +13,16 @@
 
   const dati = untrack(() => iniziale);
   const titoli = ['Crea il tuo account', 'Casa e rete', 'Posizione', 'Accesso da fuori casa'];
+  const descrizioni = [
+    'Con questo account potrai amministrare l’hub e aggiungere altre persone.',
+    'Il nome compare sul display e nei messaggi.',
+    'Il comune serve per il meteo e gli orari di alba e tramonto. La ricerca usa Open-Meteo.',
+    'Il tunnel Cloudflare permette di usare LUMA anche fuori casa.',
+  ];
+  const lingue = [
+    { valore: 'it', nome: 'Italiano' },
+    { valore: 'en', nome: 'Inglese' },
+  ];
   let passo = $state(dati.has_admin ? 1 : 0);
   let username = $state('');
   let password = $state('');
@@ -72,75 +83,244 @@
     await api.POST('/api/v1/setup/complete');
     oncontinua();
   }
+
+  function indietro() {
+    errore = '';
+    passo--;
+  }
 </script>
 
 <main>
-  <header><span>LUMA</span>
-    {#if dati.has_admin}<button disabled={attesa} onclick={onesci}>Esci</button>{/if}
+  <header>
+    <span class="marchio">LUMA</span>
+    {#if dati.has_admin}<button class="leggero" disabled={attesa} onclick={onesci}>Esci</button>{/if}
   </header>
-  <p class="nota">Prima accensione · Passo {passo + 1} di {titoli.length}</p>
-  <h1>{titoli[passo]}</h1>
-  <div class="passi" aria-hidden="true">
-    {#each titoli as titolo, i}<div class:attivo={i <= passo}></div>{/each}
-  </div>
-  {#if passo === 1}
-    <details class="scheda"><summary>Configura il WiFi dell’hub</summary><Rete /></details>
-  {/if}
-  <form class="scheda" onsubmit={(e) => {
-    e.preventDefault();
-    esegui([crea, salvaCasa, cerca, termina][passo]);
-  }}>
+
+  <form
+    class="scheda"
+    onsubmit={(e) => {
+      e.preventDefault();
+      esegui([crea, salvaCasa, cerca, termina][passo]);
+    }}
+  >
+    <div class="testa">
+      <span class="nota">Prima accensione · Passo {passo + 1} di {titoli.length}</span>
+      <div class="passi" aria-hidden="true">
+        {#each titoli as titolo, i (titolo)}<div class:fatto={i < passo} class:attivo={i === passo}></div>{/each}
+      </div>
+    </div>
+    <h1>{titoli[passo]}</h1>
+    <p class="nota descrizione">{descrizioni[passo]}</p>
+
     <fieldset disabled={attesa}>
       {#if passo === 0}
-        <p>Con questo account potrai amministrare l’hub e aggiungere altre persone.</p>
-        <label class="campo">Nome utente<input required minlength="2" maxlength="32" autocomplete="username" bind:value={username} /></label>
-        <label class="campo">Password (almeno 8 caratteri)<input required type="password" minlength="8" maxlength="256" autocomplete="new-password" bind:value={password} /></label>
-        <button class="primario">Crea account</button>
-        <button type="button" onclick={oncontinua}>Ho già un account</button>
+        <label class="campo">
+          Nome utente<input required minlength="2" maxlength="32" autocomplete="username" bind:value={username} />
+        </label>
+        <label class="campo">
+          Password (almeno 8 caratteri)<input
+            required
+            type="password"
+            minlength="8"
+            maxlength="256"
+            autocomplete="new-password"
+            bind:value={password}
+          />
+        </label>
+        <div class="azioni piede">
+          <button type="button" class="indietro" onclick={oncontinua}>Ho già un account</button>
+          <button class="primario">Crea account</button>
+        </div>
       {:else if passo === 1}
         <label class="campo">Nome della casa<input maxlength="64" bind:value={casa} /></label>
-        <label class="campo">Lingua dell’hub<select bind:value={lingua}><option value="it">Italiano</option><option value="en">Inglese</option></select></label>
-        <button class="primario">Continua</button>
+        <fieldset class="scelte">
+          <legend>Lingua dell’hub</legend>
+          {#each lingue as l (l.valore)}
+            <button type="button" aria-pressed={lingua === l.valore} onclick={() => (lingua = l.valore)}>{l.nome}</button>
+          {/each}
+        </fieldset>
+        <div class="azioni piede">
+          <button class="primario">Continua<Icon name="chevronRight" size={18} /></button>
+        </div>
       {:else if passo === 2}
-        <p>Il comune serve per il meteo e gli orari di alba e tramonto. La ricerca usa Open-Meteo.</p>
-        {#if posizione}<p>Posizione salvata · {posizione.name ?? [posizione.latitude, posizione.longitude].join(', ')}</p>{/if}
-        <label class="campo">Comune<input required maxlength="64" minlength="2" bind:value={comune} oninput={() => risultati = null} /></label>
-        <button class="primario">Cerca</button>
-        {#if risultati}
-          {#each risultati as luogo}
-            <button type="button" class="luogo" onclick={() => esegui(() => scegli(luogo))}>
-              {luogo.name}{luogo.region ? ' · ' + luogo.region : ''} ({luogo.latitude}, {luogo.longitude})
-            </button>
-          {:else}<p role="status">Nessun comune trovato.</p>{/each}
+        {#if posizione}
+          <div class="blocco salvata">
+            <Icon name="check" size={20} />
+            <span>Posizione salvata · {posizione.name ?? [posizione.latitude, posizione.longitude].join(', ')}</span>
+          </div>
         {/if}
-        <button type="button" onclick={() => { errore = ''; passo = 3; }}>{posizione ? 'Mantieni la posizione' : 'Salta per ora'}</button>
+        <div class="cerca">
+          <label class="campo">
+            Comune<input required maxlength="64" minlength="2" bind:value={comune} oninput={() => (risultati = null)} />
+          </label>
+          <button class="primario">Cerca</button>
+        </div>
+        {#if risultati}
+          <div class="luoghi">
+            {#each risultati as luogo, i (i)}
+              <button type="button" class="voce" onclick={() => esegui(() => scegli(luogo))}>
+                <strong>{luogo.name}</strong>
+                <span>{luogo.region ? luogo.region + ' · ' : ''}{luogo.latitude}, {luogo.longitude}</span>
+              </button>
+            {:else}<p class="nota" role="status">Nessun comune trovato.</p>{/each}
+          </div>
+        {/if}
+        <div class="azioni piede">
+          <button type="button" class="indietro" onclick={indietro}>Indietro</button>
+          <button
+            type="button"
+            onclick={() => {
+              errore = '';
+              passo = 3;
+            }}
+          >
+            {posizione ? 'Mantieni la posizione' : 'Salta per ora'}
+          </button>
+        </div>
       {:else}
         {#if configurato}
-          <p>Il tunnel Cloudflare è già configurato.</p>
+          <div class="blocco salvata">
+            <Icon name="check" size={20} /><span>Il tunnel Cloudflare è già configurato.</span>
+          </div>
         {:else}
-          <p>Per usare LUMA fuori casa, inserisci il token del tunnel Cloudflare. Puoi lasciarlo vuoto e configurarlo in seguito.</p>
-          <label class="campo">Token del tunnel<input type="password" minlength="50" maxlength="4096" autocomplete="off" bind:value={token} /></label>
+          <label class="campo">
+            Token del tunnel<input type="password" minlength="50" maxlength="4096" autocomplete="off" bind:value={token} />
+          </label>
+          <p class="nota">Puoi lasciarlo vuoto e configurarlo in seguito.</p>
         {/if}
-        <button class="primario">Concludi la configurazione</button>
-      {/if}
-      {#if passo > 1}
-        <button type="button" onclick={() => { errore = ''; passo--; }}>Indietro</button>
+        <div class="azioni piede">
+          <button type="button" class="indietro" onclick={indietro}>Indietro</button>
+          <button class="primario"><Icon name="check" size={18} />Concludi la configurazione</button>
+        </div>
       {/if}
     </fieldset>
     {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
   </form>
+
+  {#if passo === 1}
+    <details class="scheda wifi">
+      <summary>
+        <Icon name="wifi" size={20} /><span class="testo">Configura il WiFi dell’hub</span>
+        <Icon name="chevronRight" size={18} class="freccia" />
+      </summary>
+      <p class="nota">Facoltativo se l’hub è collegato con il cavo.</p>
+      <Rete />
+    </details>
+  {/if}
 </main>
 
 <style>
-  main { max-width: 560px; margin: 6vh auto; padding: 16px; }
-  header { display: flex; justify-content: space-between; align-items: center; }
-  header span { font: 22px var(--luma-font-marchio); color: var(--luma-accent); }
-  .passi { display: flex; gap: 6px; margin: 20px 0; }
-  .passi div { flex: 1; height: 5px; background: var(--luma-alpha-text-14); border-radius: 6px; }
-  .passi .attivo { background: var(--luma-accent); }
-  fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
-  fieldset p:first-child { margin-top: 0; }
-  button { margin: 4px 0; }
-  .luogo { display: block; width: 100%; text-align: left; }
-  summary { cursor: pointer; font-weight: 700; }
+  main {
+    box-sizing: border-box;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 6vh 16px 24px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: var(--luma-tocco);
+    margin-bottom: 16px;
+  }
+  .marchio {
+    font: 32px var(--luma-font-marchio);
+    color: var(--luma-accent);
+  }
+  .testa {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .passi {
+    display: flex;
+    gap: 6px;
+  }
+  .passi div {
+    width: 28px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--luma-alpha-text-14);
+  }
+  .passi .fatto,
+  .passi .attivo {
+    background: var(--luma-accent);
+  }
+  .passi .attivo {
+    width: 44px;
+  }
+  h1 {
+    margin: 0;
+  }
+  .descrizione {
+    margin: 4px 0 20px;
+  }
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .piede > .indietro {
+    margin-right: auto;
+    background: none;
+  }
+  .salvata {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--luma-accent-light);
+  }
+  .salvata span {
+    color: var(--luma-text);
+    font-weight: 600;
+  }
+  .cerca {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+  }
+  .cerca .campo {
+    flex: 1;
+  }
+  .cerca button {
+    margin-bottom: 12px;
+  }
+  .luoghi {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .luoghi .voce {
+    background: var(--luma-alpha-text-8);
+  }
+  .wifi summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+  }
+  .wifi summary::-webkit-details-marker {
+    display: none;
+  }
+  .wifi summary :global(.icona) {
+    color: var(--luma-accent-light);
+  }
+  .wifi summary > .testo {
+    flex: 1;
+  }
+  /* il chevron gira quando il riquadro è aperto, come nel registro di Sistema */
+  .wifi summary > :global(.freccia) {
+    color: var(--luma-alpha-text-60);
+    transition: transform 150ms ease-out;
+  }
+  .wifi[open] summary > :global(.freccia) {
+    transform: rotate(90deg);
+  }
+  .wifi > .nota {
+    margin: 8px 0 12px;
+  }
 </style>

@@ -54,6 +54,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 pre { white-space: pre-wrap; font-size: 12px; margin: 0; }
 
 button, input:not([type='checkbox']), select, nav a { min-height: var(--luma-tocco); }
+/* l'Interruttore di @luma/ui ha misure sue: senza questa regola il pomello non sta al centro */
+button.interruttore { min-height: 0; padding: 0; }
 input, select, textarea { min-width: 0; max-width: 100%; }
 .scheda { overflow-x: auto; }
 
@@ -64,3 +66,358 @@ h1 { margin-bottom: 18px; }
 pre, code, .scheda { overflow-wrap: anywhere; }
 input, select, textarea { box-sizing: border-box; }
 .moduli { border: 0; min-width: 0; margin: 0; padding: 0; }
+
+/* --- Elementi comuni delle pagine ------------------------------------------
+   Nati con la pagina Routine, che segue la schermata docs/design/schermate/routine.webp.
+   Le pagine li usano invece di ridefinirli, così la console resta coerente. */
+
+/* pulsanti con icona: icona e testo allineati */
+button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* elenco a sinistra e dettaglio a destra; su telefono uno sotto l'altro */
+.due-colonne {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: var(--luma-gap);
+  align-items: start;
+}
+.colonna { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.colonna > h2 { margin: 14px 0 0; }
+.due-colonne { margin-bottom: var(--luma-gap); }
+.due-colonne > .scheda { margin: 0; }
+@media (max-width: 760px) { .due-colonne { grid-template-columns: minmax(0, 1fr); } }
+
+/* voce di un elenco da scegliere: titolo in grassetto e riga di dettaglio */
+.voce {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--luma-surface);
+}
+.voce > span { font-size: 13px; font-weight: 500; color: var(--luma-alpha-text-60); }
+.voce.scelta { background: var(--luma-alpha-accent-18); box-shadow: inset 0 0 0 2px var(--luma-accent); }
+
+/* "+ Aggiungi …": riquadro tratteggiato */
+.tratteggio {
+  justify-content: start;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: none;
+  border: 2px dashed var(--luma-alpha-text-14);
+}
+.tratteggio.scelta { border-color: var(--luma-accent); }
+
+/* titolo di una parte della scheda: SE, ALLORA, Diretta, Clip… */
+h2.sezione {
+  margin: 22px 0 2px;
+  color: var(--luma-accent-light);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 16px;
+}
+h2.sezione:first-child { margin-top: 0; }
+
+/* riquadro grigio dentro una scheda: un blocco di routine, un sensore, un account */
+.blocco {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  background: var(--luma-alpha-text-8);
+}
+.blocco-titolo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--luma-accent-light); }
+.blocco-titolo > strong { flex: 1; color: var(--luma-text); }
+.blocco-titolo > .nota { color: var(--luma-alpha-text-60); }
+button.leggero { background: none; color: var(--luma-alpha-text-60); font-weight: 500; }
+/* eliminazione dentro una riga o un blocco: testo rosso, senza sfondo.
+   L'"Elimina …" principale di una scheda resta .pericolo a sinistra nel .piede */
+button.leggero.pericolo { background: none; color: var(--luma-accent-red); }
+
+/* campi affiancati che vanno a capo da soli */
+.griglia-campi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  column-gap: 14px;
+  align-items: end;
+}
+
+/* scelte brevi come pulsanti tondi; quello premuto è arancio */
+.scelte { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 12px; }
+.scelte > legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.scelte button {
+  border-radius: 999px;
+  font-weight: 500;
+  background: var(--luma-surface);
+  box-shadow: inset 0 0 0 1px var(--luma-alpha-text-14);
+}
+.scelte button[aria-pressed='true'] {
+  box-shadow: none;
+  background: var(--luma-accent);
+  color: var(--luma-su-accento);
+  font-weight: 600;
+}
+.scelte > .nota { width: 100%; margin: 0; }
+
+/* azioni in fondo a una scheda: la principale a destra, Elimina a sinistra */
+.piede { justify-content: end; margin-top: 22px; }
+.piede > .pericolo { margin-right: auto; }
+
+/* titolo di una scheda con un comando a destra (interruttore, pulsante) */
+.testa-scheda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.testa-scheda > h2 { flex: 1; margin: 0; overflow-wrap: anywhere; }
+
+/* titolo grande di una scheda; input.nome è la sua versione modificabile (nome di una routine, di un evento…) */
+h2.titolo { font-size: 24px; font-weight: 800; }
+input.nome {
+  flex: 1;
+  width: 100%;
+  font-size: 24px;
+  font-weight: 800;
+  border-color: transparent;
+  background: none;
+  padding-inline: 0;
+}
+input.nome:focus { border-color: var(--luma-alpha-text-14); padding-inline: 10px; }
+@media (max-width: 500px) { h2.titolo, input.nome { font-size: 20px; } }
+
+/* testo nelle schede: le note hanno solo il margine sotto */
+:where(.scheda) p.nota { margin: 0 0 14px; }
+.blocco > p.nota { margin: -4px 0 10px; }
+h2.sezione + .nota { margin: 0 0 10px; }
+
+/* icona in un cerchio arancio chiaro, all'inizio della testa di una scheda */
+.icona-tonda {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--luma-alpha-accent-18);
+  color: var(--luma-accent-light);
+}
+
+/* pallino di stato davanti a un testo: grigio spento, arancio acceso, giallo avviso, rosso errore */
+.punto {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: var(--luma-alpha-text-40);
+}
+.punto.acceso { background: var(--luma-accent); }
+.punto.avviso { background: var(--luma-accent-yellow); }
+.punto.errore { background: var(--luma-accent-red); }
+:is(.etichetta, .fascia, button) > .punto { margin-right: 0; }
+
+/* etichetta a pillola: ruolo, stato di un nodo o di un comando; .accesa arancio chiaro, .errore rossa */
+.etichetta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--luma-alpha-text-8);
+  color: var(--luma-alpha-text-70);
+}
+.etichetta.accesa { background: var(--luma-alpha-accent-18); color: var(--luma-accent-light); }
+.etichetta.errore { background: var(--luma-alpha-accent-red-25); color: var(--luma-accent-red); }
+
+/* numero a pillola accanto a un nome, per esempio le voci aperte di una lista */
+.conta {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  background: var(--luma-alpha-text-8);
+}
+[aria-pressed='true'] > .conta { background: var(--luma-alpha-surface-70); }
+
+/* fascia arancio chiaro in cima a una pagina o a una scheda: icona, testo e comandi.
+   .neutra è grigia, per uno stato che non chiede attenzione */
+.fascia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 0 0 var(--luma-gap);
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--luma-alpha-accent-18);
+  color: var(--luma-accent-light);
+  font-weight: 600;
+}
+.fascia > .testo { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; color: var(--luma-text); }
+.fascia.neutra { background: var(--luma-alpha-text-8); color: var(--luma-text); }
+.fascia > button.leggero { color: var(--luma-accent-light); font-weight: 600; }
+
+/* valori letti: etichetta piccola, valore grande e una nota sotto, in riquadri grigi che vanno a capo */
+.valori {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.valore {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--luma-alpha-text-8);
+}
+.valore > :is(span, dt) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--luma-alpha-text-60);
+}
+.valore > :is(span, dt) > .icona { color: var(--luma-accent-light); }
+.valore > :is(strong, dd) { margin: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.valore > small { font-size: 13px; color: var(--luma-alpha-text-60); overflow-wrap: anywhere; }
+
+/* schede affiancate che vanno a capo da sole */
+.affiancate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: var(--luma-gap);
+  align-items: start;
+  margin-bottom: var(--luma-gap);
+}
+.affiancate > .scheda { margin: 0; }
+
+/* elenco di righe con un separatore: testo su due righe e un'azione leggera a destra */
+.righe { list-style: none; margin: 0 0 12px; padding: 0; }
+.riga {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--luma-alpha-text-8);
+}
+.riga:last-child { border-bottom: 0; }
+.riga > .testo { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.riga > .testo > :is(span, small, code) { font-size: 13px; font-weight: 500; color: var(--luma-alpha-text-60); }
+
+/* scheda o riquadro vuoto: icona, titolo e una riga di spiegazione, al centro */
+.vuoto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--luma-accent-light);
+}
+.vuoto > h2 { margin: 4px 0 0; color: var(--luma-text); }
+.vuoto > p,
+.vuoto > p.nota { margin: 0; max-width: 380px; color: var(--luma-alpha-text-60); }
+
+/* casella con il suo testo: Attiva, Attivo, opzioni sì/no */
+label.spunta { display: flex; align-items: center; gap: 8px; min-height: var(--luma-tocco); font-weight: 600; }
+input[type='checkbox'] { accent-color: var(--luma-accent); }
+
+/* pillole che si accendono e si spengono ognuna da sola (aria-pressed, o una casella dentro un'etichetta).
+   Per scegliere una sola voce fra tante si usa .scelte, arancio pieno */
+.pillola {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--luma-tocco);
+  padding: 0 14px;
+  border-radius: 999px;
+  font-weight: 500;
+  background: none;
+  color: var(--luma-text);
+  box-shadow: inset 0 0 0 1px var(--luma-alpha-text-14);
+  cursor: pointer;
+}
+.pillola[aria-pressed='true'],
+.pillola:has(input:checked) {
+  background: var(--luma-alpha-accent-18);
+  color: var(--luma-accent-light);
+  box-shadow: inset 0 0 0 2px var(--luma-accent);
+}
+
+/* collegamento con l'aspetto di un pulsante */
+a.pulsante {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--luma-tocco);
+  padding: 0 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--luma-alpha-text-8);
+  color: var(--luma-text);
+}
+a.pulsante.primario { background: var(--luma-accent); color: var(--luma-su-accento); }
+
+/* cursore: parte piena arancio fino a --pieno (impostato dalla pagina), il resto grigio */
+input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  min-height: 0;
+  margin: 19px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--luma-accent) var(--pieno, 0%), var(--luma-alpha-text-14) var(--pieno, 0%));
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--luma-text);
+  border: 3px solid var(--luma-knob);
+}
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--luma-text);
+  border: 3px solid var(--luma-knob);
+}
+
+/* ModuloSchema dentro un blocco: senza cornici, con i campi del primo livello affiancati */
+.modulo-piatto fieldset:not(.scelte) { border: 0; padding: 0; margin: 0 0 12px; }
+.modulo-piatto > fieldset:not(.scelte) {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  column-gap: 14px;
+  align-items: start;
+}
+.modulo-piatto > fieldset > :is(.scelte, fieldset) { grid-column: 1 / -1; }
+.blocco.modulo-piatto { padding-bottom: 4px; }
+
+/* testo che leggono solo i lettori di schermo */
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+details > summary { cursor: pointer; font-weight: 600; }

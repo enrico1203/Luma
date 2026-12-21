@@ -1,7 +1,7 @@
 <script lang="ts">
   // Telecamera: diretta, clip registrate, conservazione e zone senza movimento.
   import type { S } from '@luma/api-client';
-  import { Diretta, Rilevamenti } from '@luma/ui';
+  import { Diretta, Icon, Interruttore, Rilevamenti } from '@luma/ui';
   import { api, stato as hub } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from '../componenti/Avviso.svelte';
@@ -34,7 +34,7 @@
 
   let clip = $state<S<'ClipOut'>[]>([]);
   let altre = $state<string | null>(null);
-  let aperta = $state<string | null>(null);
+  let aperta = $state<S<'ClipOut'> | null>(null);
   let giorni = $state(14);
   let secondi = $state(15);
   const { stato, esegui } = operazione(async () => {
@@ -52,6 +52,11 @@
     if (id && movimenti) leggiClip(id).catch(() => (clip = []));
     else clip = [];
   });
+  // cambiando telecamera si torna alla diretta
+  $effect(() => {
+    void id;
+    aperta = null;
+  });
 
   const negozia = async (device_id: string, sdp: string) =>
     (await api.POST('/api/v1/camera/{device_id}/webrtc', { params: { path: { device_id } }, body: { sdp } })).data!;
@@ -60,121 +65,188 @@
   const rinnovaAccesso = () => api.GET('/api/v1/auth/me').catch(() => undefined);
   const fotogramma = (device_id: string, t: number) => `/api/v1/camera/${encodeURIComponent(device_id)}/frame?t=${t}`;
 
-  async function apri(clip_id: string) {
+  async function apri(c: S<'ClipOut'>) {
     await rinnovaAccesso();
-    aperta = clip_id;
+    aperta = c;
   }
+
+  // "17:12" per oggi, "ieri, 18:20", poi "19 dic, 09:05"
+  function quando(iso: string) {
+    const d = new Date(iso);
+    const ora = d.toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' });
+    const giorno = (x: Date) => x.toDateString();
+    const ieri = new Date(Date.now() - 86400000);
+    if (giorno(d) === giorno(new Date())) return ora;
+    if (giorno(d) === giorno(ieri)) return `ieri, ${ora}`;
+    return `${d.toLocaleDateString('it', { day: 'numeric', month: 'short' })}, ${ora}`;
+  }
+  const oggi = $derived(clip.filter((c) => new Date(c.started_at).toDateString() === new Date().toDateString()).length);
+  const mega = (byte: number) => (byte / 1e6).toLocaleString('it', { maximumFractionDigits: 1 });
 </script>
 
 <h1>Telecamera</h1>
 <Avviso {stato} />
 
 {#if !camera}
-  <p class="nota">
-    Nessuna telecamera. Quella di un nodo si accende dalla pagina Nodi; la webcam dell'hub con LUMA_HUB_CAMERA nel file
-    .env.
-  </p>
+  <section class="scheda vuoto">
+    <span class="icona-tonda"><Icon name="camera" size={26} /></span>
+    <h2>Nessuna telecamera</h2>
+    <p class="nota">
+      Quella di un nodo si accende dalla pagina Nodi; la webcam dell'hub con LUMA_HUB_CAMERA nel file .env.
+    </p>
+  </section>
 {:else}
   {@const path = { device_id: camera.id }}
   <fieldset class="moduli" disabled={stato.occupato}>
-    <section class="scheda">
-      <div class="azioni">
-        {#if telecamere.length > 1}
-          <select aria-label="Telecamera" value={camera.id} onchange={(e) => (scelta = e.currentTarget.value)}>
-            {#each telecamere as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
-          </select>
-        {:else}<h2>{camera.name}</h2>{/if}
-        <span class="nota">{camera.online ? (camera.state.motion ? 'Movimento adesso' : 'In linea') : 'Non in linea'}</span>
-        {#if camera.state.vision_error}<span class="nota" role="alert">{camera.state.vision_error}</span>{/if}
-      </div>
-      {#if camera.online}
-        {#key camera.id}
-          <div class="video">
-            <Diretta
-              descrizione="{camera.name} in diretta"
-              negozia={(sdp) => negozia(camera.id, sdp)}
-              fotogramma={(t) => fotogramma(camera.id, t)}
-              onerrore={rinnovaAccesso}
-              mjpeg={webcamHub ? `/api/v1/camera/${encodeURIComponent(camera.id)}/stream.mjpeg` : undefined}
-            />
-            {#if debug && webcamHub}<Rilevamenti elementi={hub.rilevamenti[camera.id] ?? []} />{/if}
-          </div>
-        {/key}
-      {/if}
-      <div class="azioni">
-        <a href={fotogramma(camera.id, 0)} download="{camera.name}.jpg">Scarica un fotogramma</a>
-        {#if webcamHub && camera.online}
-          <label><input type="checkbox" bind:checked={debug} /> Mostra debug</label>
-        {/if}
-        {#if movimenti}
-        <button
-          class="primario"
-          onclick={() =>
-            esegui(() => api.POST('/api/v1/camera/{device_id}/record', { params: { path }, body: { seconds: secondi } }))}
-        >
-          Registra
-        </button>
-        <label>per <input type="number" min="5" max="60" bind:value={secondi} /> secondi</label>
-        <label>
-          <input
-            type="checkbox"
-            checked={registra}
-            onchange={(e) => {
-              const value = { record_motion: e.currentTarget.checked };
-              esegui(() =>
-                api.POST('/api/v1/devices/{device_id}/commands', { params: { path }, body: { capability: 'camera', value } }),
-              );
-            }}
-          />
-          Registra i movimenti
-        </label>
-        {/if}
-      </div>
-    </section>
-
-    {#if movimenti}
-    <section class="scheda">
-      <h2>Clip</h2>
-      {#if admin}
-        <div class="azioni">
-          <label>Conserva per <input type="number" min="1" max="365" bind:value={giorni} /> giorni</label>
-          <button onclick={() => esegui(() => api.PATCH('/api/v1/settings', { body: { clips_keep_days: giorni } }))}>
-            Salva
+    {#if telecamere.length > 1}
+      <div class="scelte" role="group" aria-label="Telecamera">
+        {#each telecamere as t (t.id)}
+          <button aria-pressed={t.id === camera.id} onclick={() => (scelta = t.id)}>
+            <Icon name="camera" size={18} />{t.name}
           </button>
-        </div>
-      {/if}
-      <ul>
-        {#each clip as c (c.id)}
-          {@const quando = new Date(c.started_at).toLocaleString('it')}
-          <li>
-            {#if aperta === c.id}
-              <!-- svelte-ignore a11y_media_has_caption -->
-              <video src={c.video_url} controls autoplay></video>
-            {:else}
-              <button class="miniatura" aria-label="Guarda la clip del {quando}" onclick={() => apri(c.id)}>
-                <img src={c.thumbnail_url} alt="" />
-              </button>
-            {/if}
-            <span>{quando} · {Math.round(c.duration_s)} s · {(c.size_bytes / 1e6).toLocaleString('it', { maximumFractionDigits: 1 })} MB</span>
-            {#if admin}
-              <button
-                class="pericolo"
-                onclick={() =>
-                  confirm('Cancellare questa clip?') &&
-                  esegui(async () => {
-                    await api.DELETE('/api/v1/camera/clips/{clip_id}', { params: { path: { clip_id: c.id } } });
-                    clip = clip.filter((x) => x.id !== c.id);
-                  })}
-              >
-                Cancella
-              </button>
-            {/if}
-          </li>
-        {:else}<li class="nota">Nessuna clip registrata.</li>{/each}
-      </ul>
-      {#if altre}<button onclick={() => leggiClip(camera.id, altre!)}>Mostra altre</button>{/if}
-    </section>
+        {/each}
+      </div>
     {/if}
+
+    <div class="palco" class:con-clip={movimenti}>
+      <section class="scheda">
+        <div class="testa-scheda">
+          <div class="intestazione">
+            <h2 class="titolo">{camera.name}</h2>
+            <span class="etichetta" class:accesa={camera.online}>
+              <Icon name={camera.state.motion ? 'motion' : 'camera'} size={16} />
+              {camera.online ? (camera.state.motion ? 'Movimento adesso' : 'In linea') : 'Non in linea'}
+            </span>
+          </div>
+          {#if movimenti}
+            <div class="interruttore">
+              <span>Registra i movimenti</span>
+              <Interruttore
+              label="Registra i movimenti"
+              checked={registra}
+              disabled={stato.occupato}
+              onchange={(v) => {
+                const value = { record_motion: v };
+                esegui(() =>
+                  api.POST('/api/v1/devices/{device_id}/commands', { params: { path }, body: { capability: 'camera', value } }),
+                );
+              }}
+              />
+            </div>
+          {/if}
+        </div>
+        {#if camera.state.vision_error}<p class="errore" role="alert">{camera.state.vision_error}</p>{/if}
+
+        {#if aperta}
+          {@const c = aperta}
+          <div class="video">
+            <!-- svelte-ignore a11y_media_has_caption -->
+            <video src={c.video_url} controls autoplay aria-label="Clip del {quando(c.started_at)}"></video>
+            <span class="segno">Clip · {quando(c.started_at)}</span>
+          </div>
+        {:else if camera.online}
+          {#key camera.id}
+            <div class="video">
+              <Diretta
+                descrizione="{camera.name} in diretta"
+                negozia={(sdp) => negozia(camera.id, sdp)}
+                fotogramma={(t) => fotogramma(camera.id, t)}
+                onerrore={rinnovaAccesso}
+                mjpeg={webcamHub ? `/api/v1/camera/${encodeURIComponent(camera.id)}/stream.mjpeg` : undefined}
+              />
+              {#if debug && webcamHub}<Rilevamenti elementi={hub.rilevamenti[camera.id] ?? []} />{/if}
+              <span class="segno"><span class="punto acceso"></span>In diretta</span>
+            </div>
+          {/key}
+        {:else}
+          <div class="video spenta"><p class="nota">La telecamera non è in linea.</p></div>
+        {/if}
+
+        <div class="azioni comandi">
+          {#if aperta}
+            <button onclick={() => (aperta = null)}><Icon name="prev" size={18} />Torna alla diretta</button>
+          {/if}
+          <a class="pulsante" href={fotogramma(camera.id, 0)} download="{camera.name}.jpg">Scarica un fotogramma</a>
+          {#if webcamHub && camera.online}
+            <button class="pillola" aria-pressed={debug} onclick={() => (debug = !debug)}>Mostra debug</button>
+          {/if}
+          {#if movimenti}
+            <div class="registra">
+              <label class="secondi">
+                <input type="number" min="5" max="60" aria-label="Durata della registrazione in secondi" bind:value={secondi} />
+                secondi
+              </label>
+              <button
+                class="primario"
+                onclick={() =>
+                  esegui(
+                    () => api.POST('/api/v1/camera/{device_id}/record', { params: { path }, body: { seconds: secondi } }),
+                    'Registrazione avviata.',
+                  )}
+              >
+                <span class="punto"></span>Registra
+              </button>
+            </div>
+          {/if}
+        </div>
+      </section>
+
+      {#if movimenti}
+        <section class="scheda clip">
+          <div class="testa-scheda">
+            <h2>Movimenti</h2>
+            {#if clip.length}<span class="nota">{oggi} oggi</span>{/if}
+          </div>
+          <ul>
+            {#each clip as c (c.id)}
+              <li>
+                <button
+                  class="miniatura"
+                  aria-pressed={aperta?.id === c.id}
+                  aria-label="Guarda la clip del {new Date(c.started_at).toLocaleString('it')}"
+                  onclick={() => apri(c)}
+                >
+                  <img src={c.thumbnail_url} alt="" />
+                  <span class="testo">
+                    <strong>{quando(c.started_at)}</strong>
+                    <span>{Math.round(c.duration_s)} s · {mega(c.size_bytes)} MB</span>
+                  </span>
+                </button>
+                {#if admin}
+                  <button
+                    class="leggero pericolo"
+                    aria-label="Cancella la clip del {quando(c.started_at)}"
+                    onclick={() =>
+                      confirm('Cancellare questa clip?') &&
+                      esegui(async () => {
+                        await api.DELETE('/api/v1/camera/clips/{clip_id}', { params: { path: { clip_id: c.id } } });
+                        clip = clip.filter((x) => x.id !== c.id);
+                        if (aperta?.id === c.id) aperta = null;
+                      })}
+                  >
+                    Cancella
+                  </button>
+                {/if}
+              </li>
+            {:else}<li class="nota">Nessuna clip registrata.</li>{/each}
+          </ul>
+          {#if altre}<button class="altre" onclick={() => esegui(() => leggiClip(camera.id, altre!))}>Mostra altre</button>{/if}
+
+          {#if admin}
+            <h2 class="sezione">Conservazione</h2>
+            <p class="nota">Le clip più vecchie vengono cancellate da sole.</p>
+            <div class="azioni conserva">
+              <label>
+                Conserva per <input type="number" min="1" max="365" aria-label="Giorni di conservazione" bind:value={giorni} /> giorni
+              </label>
+              <button onclick={() => esegui(() => api.PATCH('/api/v1/settings', { body: { clips_keep_days: giorni } }), 'Salvato.')}>
+                Salva
+              </button>
+            </div>
+          {/if}
+        </section>
+      {/if}
+    </div>
 
     {#if admin && camera.online && movimenti && !webcamHub}
       {#key camera.id}<ZoneEscluse nodo={camera.id} />{/key}
@@ -183,46 +255,161 @@
 {/if}
 
 <style>
-  a {
-    color: var(--luma-accent);
+  /* diretta a sinistra, movimenti a destra; su schermi stretti uno sotto l'altro */
+  .palco {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--luma-gap);
+    align-items: start;
+  }
+  .palco.con-clip {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  }
+  @media (max-width: 1100px) {
+    .palco.con-clip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .palco > .scheda {
+    margin: 0;
+  }
+
+  .interruttore {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
     font-weight: 600;
   }
+
   .video {
     position: relative;
     aspect-ratio: 16 / 9;
-    max-width: 800px;
-    border-radius: 16px;
+    border-radius: 18px;
     overflow: hidden;
-    margin-bottom: 12px;
     background: var(--luma-surface-3);
   }
-  ul {
+  .video > video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: var(--luma-surface-3);
+  }
+  .video.spenta {
+    display: grid;
+    place-items: center;
+  }
+  /* "In diretta" o la clip in riproduzione, in alto a sinistra sopra il video */
+  .segno {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--luma-alpha-surface-92);
+    color: var(--luma-text);
+    pointer-events: none;
+  }
+  .segno > .punto {
+    margin-right: 0;
+  }
+  .primario .punto {
+    background: var(--luma-su-accento);
+  }
+
+  .comandi {
+    margin: 14px 0 0;
+  }
+  .intestazione {
+    flex: 1 1 220px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-width: 0;
+  }
+  .intestazione > h2 {
+    margin: 0;
+  }
+  .registra {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+  }
+  .secondi {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  input[type='number'] {
+    width: 4.5em;
+  }
+
+  .clip ul {
     list-style: none;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
-  }
-  li {
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    align-items: start;
   }
-  li video,
+  .clip li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
   .miniatura {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: 12px;
-    overflow: hidden;
-    padding: 0;
+    flex: 1;
+    min-width: 0;
+    justify-content: start;
+    gap: 14px;
+    padding: 6px;
+    border-radius: 16px;
+    background: none;
+    text-align: left;
+  }
+  .miniatura[aria-pressed='true'] {
+    background: var(--luma-alpha-accent-18);
+    box-shadow: inset 0 0 0 2px var(--luma-accent);
   }
   .miniatura img {
-    width: 100%;
-    height: 100%;
+    flex: none;
+    width: 96px;
+    aspect-ratio: 3 / 2;
     object-fit: cover;
+    border-radius: 12px;
+    background: var(--luma-surface-3);
   }
-  input[type='number'] {
-    width: 5em;
+  .testo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .testo strong {
+    font-size: 17px;
+  }
+  .testo span {
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--luma-alpha-text-60);
+  }
+  .clip .leggero {
+    padding-inline: 8px;
+  }
+  .altre {
+    width: 100%;
+    margin-top: 10px;
+  }
+  .conserva label {
+    font-weight: 500;
   }
 </style>

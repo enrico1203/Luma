@@ -32,7 +32,7 @@ Le immagini sono al doppio della dimensione reale. Il display è 1024×600.
 
 Il tema chiaro è quello principale. `home`, `clima`, `telecamera`, `routine` e `aggiungi-nodo` non hanno una versione scura disegnata: si ottiene cambiando i token.
 
-**Non ancora disegnate:** configurazione WiFi, prima accensione, impostazioni, PIN, sveglia che suona, liste, calendario, notizie, notifiche, schermo a riposo, routine da obiettivo, passi 1 e 3 dell'aggiunta di un nodo, tutta la console web. Vanno costruite con gli stessi token e componenti, e mostrate prima di considerarle finite.
+**Non ancora disegnate:** configurazione WiFi, prima accensione, impostazioni, PIN, sveglia che suona, liste, calendario, notizie, notifiche, schermo a riposo, routine da obiettivo, passi 1 e 3 dell'aggiunta di un nodo, la console web. Vanno costruite con gli stessi token e componenti, e mostrate prima di considerarle finite.
 
 ## Regole visive
 
@@ -45,6 +45,12 @@ Il tema chiaro è quello principale. `home`, `clima`, `telecamera`, `routine` e 
 - **Icone:** 34 file SVG in `icone/`, 24×24, tratto 2, colore ereditato dal testo. `chat` e `bell` non vengono da Figma: sono state aggiunte con Luma Agent e le notifiche.
 
 Nomi, orari, temperature, impegni e brani sono esempi e non vanno scritti nel codice.
+
+## Console web
+
+La console non ha schermate in Figma. Riprende lo stile della schermata `routine`: elenco di voci a sinistra e dettaglio in una scheda a destra, titoli di sezione arancio maiuscoli, blocchi grigi dentro le schede, scelte brevi come pulsanti tondi. Su telefono le due colonne vanno una sotto l'altra.
+
+Gli elementi comuni stanno in `frontend/apps/console/src/stile.css`, nella sezione "Elementi comuni delle pagine", ognuno con un commento: `.due-colonne`, `.voce`, `.tratteggio`, `h2.sezione`, `.blocco`, `.scelte`, `.pillola`, `.piede`, `.punto`, `.etichetta`, `.valori`, `.righe`, `.vuoto`, `.fascia` e gli altri. Una pagina nuova usa questi e non ne ridefinisce di simili. `.scelte` serve per scegliere una voce fra tante, `.pillola` per un interruttore che si accende e si spegne da solo. Nel `.piede` l'azione principale sta a destra e quella pericolosa a sinistra. Un'eliminazione dentro una riga o un blocco usa `button.leggero.pericolo`, testo rosso senza sfondo. La voce scelta ha `class:scelta` e `aria-current`; su telefono, toccata una voce, `mostraDettaglio()` di `src/lib/dettaglio.ts` porta in vista la scheda del dettaglio.
 
 ## Striscia LED
 

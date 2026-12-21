@@ -4,6 +4,7 @@
   import { operazione } from '../lib/operazione.svelte';
   import { Icon, type NomeIcona } from '@luma/ui';
   import Avviso from '../componenti/Avviso.svelte';
+  import { mostraDettaglio } from '../lib/dettaglio';
   import ModuloSchema, { type Schema } from '../componenti/ModuloSchema.svelte';
 
   const gruppi = [
@@ -195,26 +196,40 @@
 <h1>Routine</h1>
 <Avviso {stato} />
 {#if !motore}<p class="nota">Motore non disponibile. Puoi salvare le routine, ma non verranno eseguite.</p>{/if}
-<fieldset class="moduli pagina" disabled={stato.occupato}>
-  <aside>
+<fieldset class="moduli due-colonne" disabled={stato.occupato}>
+  <aside class="colonna">
     {#each elenco as r (r.id)}
       <button
         class="voce"
         class:scelta={id === r.id}
-        onclick={() =>
-          esegui(async () =>
+        aria-current={id === r.id}
+        onclick={async () => {
+          await esegui(async () =>
             apri((await api.GET('/api/v1/routines/{routine_id}', { params: { path: { routine_id: r.id } } })).data),
-          )}
+          );
+          void mostraDettaglio();
+        }}
       >
         <strong>{r.name}</strong>
         <span>{r.enabled ? riassunto(r) : 'Disattivata'}</span>
       </button>
     {/each}
-    <button class="tratteggio" class:scelta={!id} onclick={() => apri()}><Icon name="plus" size={20} />Nuova routine</button>
+    <button
+      class="tratteggio"
+      class:scelta={!id}
+      onclick={() => {
+        apri();
+        void mostraDettaglio();
+      }}
+    ><Icon name="plus" size={20} />Nuova routine</button>
     {#if obiettivi.length}
       <h2>Da un obiettivo</h2>
       {#each obiettivi as g (g.id)}
-        <button class="voce" disabled={!!g.missing.length} onclick={() => esegui(() => daObiettivo(g))}>
+        <button class="voce" disabled={!!g.missing.length} onclick={async () => {
+            await esegui(() => daObiettivo(g));
+            void mostraDettaglio();
+          }}
+        >
           <strong>{g.name}</strong>
           <span>{g.missing.length ? `Serve ${g.missing.join(' e ')}.` : g.description}</span>
         </button>
@@ -222,22 +237,22 @@
     {/if}
   </aside>
 
-  <section class="scheda editor">
-    <div class="testa">
+  <section class="scheda">
+    <div class="testa-scheda">
       <input class="nome" aria-label="Nome routine" placeholder="Nome della routine" bind:value={nome} />
-      <label class="attiva"><input type="checkbox" bind:checked={attiva} />Attiva</label>
+      <label class="spunta"><input type="checkbox" bind:checked={attiva} />Attiva</label>
     </div>
 
     {#each gruppi as g (g.key)}
       <div class="gruppo">
-        <h2>{g.titolo}</h2>
+        <h2 class="sezione">{g.titolo}</h2>
         <p class="nota">{g.nota}</p>
         {#each blocchi[g.key] as b, i (b)}
-          <div class="blocco">
-            <div class="titolo">
+          <div class="blocco modulo-piatto">
+            <div class="blocco-titolo">
               <Icon name={icone[b.type] ?? 'routine'} size={22} />
               <strong>{nomeDi(g.key, b.type)}</strong>
-              <button class="togli" aria-label="Togli {nomeDi(g.key, b.type)}" onclick={() => blocchi[g.key].splice(i, 1)}>
+              <button class="leggero" aria-label="Togli {nomeDi(g.key, b.type)}" onclick={() => blocchi[g.key].splice(i, 1)}>
                 Togli
               </button>
             </div>
@@ -268,9 +283,9 @@
 
     <details>
       <summary>Opzioni</summary>
-      <div class="azioni">
-        <label>Pausa minima (s)<input type="number" min="0" max="86400" bind:value={pausa} /></label>
-        <label>Margine della soglia<input type="number" min="0" step="any" bind:value={margine} /></label>
+      <div class="griglia-campi">
+        <label class="campo">Pausa minima (s)<input type="number" min="0" max="86400" bind:value={pausa} /></label>
+        <label class="campo">Margine della soglia<input type="number" min="0" step="any" bind:value={margine} /></label>
       </div>
       <p class="nota">La pausa evita che la routine riparta subito. Il margine evita che una misura vicina alla soglia la faccia scattare a ripetizione.</p>
     </details>
@@ -328,129 +343,8 @@
 </fieldset>
 
 <style>
-  .pagina {
-    display: grid;
-    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-    gap: var(--luma-gap);
-    align-items: start;
-  }
-  @media (max-width: 760px) {
-    .pagina {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  aside {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  aside h2 {
-    margin: 14px 0 0;
-  }
-  .voce {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: 2px;
-    text-align: left;
-    padding: 14px 18px;
-    border-radius: 18px;
-    background: var(--luma-surface);
-  }
-  .voce span {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--luma-alpha-text-60);
-  }
-  .voce.scelta {
-    background: var(--luma-alpha-accent-18);
-    box-shadow: inset 0 0 0 2px var(--luma-accent);
-  }
-  .tratteggio {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 14px 18px;
-    border-radius: 18px;
-    background: none;
-    border: 2px dashed var(--luma-alpha-text-14);
-  }
-  .tratteggio.scelta {
-    border-color: var(--luma-accent);
-  }
-  .testa {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 8px;
-  }
-  .nome {
-    flex: 1;
-    font-size: 24px;
-    font-weight: 800;
-    border-color: transparent;
-    background: none;
-    padding-inline: 0;
-  }
-  .nome:focus {
-    border-color: var(--luma-alpha-text-14);
-    padding-inline: 10px;
-  }
-  .attiva {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-  }
   .gruppo {
     margin-top: 22px;
-  }
-  .gruppo h2 {
-    margin: 0;
-    color: var(--luma-accent-light);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .gruppo > .nota {
-    margin: 2px 0 10px;
-  }
-  .blocco {
-    padding: 14px 16px 4px;
-    margin-bottom: 10px;
-    border-radius: 18px;
-    background: var(--luma-alpha-text-8);
-  }
-  .titolo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-    color: var(--luma-accent-light);
-  }
-  .titolo strong {
-    flex: 1;
-    color: var(--luma-text);
-  }
-  .togli {
-    background: none;
-    color: var(--luma-alpha-text-60);
-    font-weight: 500;
-  }
-  /* i campi del blocco affiancati, senza la cornice del modulo esterno */
-  .blocco > :global(fieldset) {
-    border: 0;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-    column-gap: 14px;
-    align-items: start;
-  }
-  .blocco > :global(fieldset > .scelte),
-  .blocco > :global(fieldset > fieldset) {
-    grid-column: 1 / -1;
-    margin-bottom: 12px;
   }
   .catalogo {
     display: grid;
@@ -461,8 +355,7 @@
     border: 2px dashed var(--luma-accent);
   }
   .catalogo button {
-    display: flex;
-    align-items: center;
+    justify-content: start;
     gap: 10px;
     text-align: left;
     font-weight: 500;
@@ -477,21 +370,5 @@
   }
   details {
     margin-top: 22px;
-  }
-  summary {
-    cursor: pointer;
-    font-weight: 600;
-  }
-  .piede {
-    justify-content: end;
-    margin-top: 22px;
-  }
-  .piede button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .piede .pericolo {
-    margin-right: auto;
   }
 </style>

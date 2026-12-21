@@ -226,7 +226,8 @@
 {/if}
 
 <style>
-  fieldset {
+  /* :where tiene bassa la priorità, così .modulo-piatto di stile.css può togliere la cornice */
+  fieldset:where(:not(.scelte)) {
     border: 1px solid var(--luma-alpha-text-10);
     border-radius: 12px;
     padding: 10px 12px;
@@ -245,39 +246,7 @@
     flex: 1;
     min-width: 0;
   }
-  .scelte {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    border: 0;
-    padding: 0;
-  }
-  .scelte legend {
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    padding: 0;
-  }
-  .scelte button {
-    border-radius: 999px;
-    font-weight: 500;
-    background: var(--luma-surface);
-    box-shadow: inset 0 0 0 1px var(--luma-alpha-text-14);
-  }
-  .scelte .nota {
-    width: 100%;
-    margin: 0;
-  }
-  .scelte button[aria-pressed='true'] {
-    box-shadow: none;
-    background: var(--luma-accent);
-    color: var(--luma-su-accento);
-    font-weight: 600;
-  }
   .spunta {
-    display: flex;
-    gap: 8px;
-    align-items: center;
     margin-bottom: 8px;
   }
 </style>

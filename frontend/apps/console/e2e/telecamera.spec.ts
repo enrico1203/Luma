@@ -35,7 +35,7 @@ test('dal movimento alla clip, su console e display', async ({ page, browser }) 
   await expect(clip.first()).toBeVisible({ timeout: 70_000 });
   await clip.first().click();
   await expect
-    .poll(() => page.locator('li video').evaluate((v: HTMLVideoElement) => v.duration))
+    .poll(() => page.locator('video[aria-label^="Clip del"]').evaluate((v: HTMLVideoElement) => v.duration))
     .toBeGreaterThan(10);
 
   // zona da ignorare: resta nella configurazione del nodo

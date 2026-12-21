@@ -5,6 +5,9 @@
   import { api, stato as diretta } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
   import Avviso from '../componenti/Avviso.svelte';
+  import { mostraDettaglio } from '../lib/dettaglio';
+  import { Icon } from '@luma/ui';
+  import { untrack } from 'svelte';
 
   type Evento = S<'CalendarEventOut'>;
   let calendari = $state<S<'CalendarOut'>[]>([]);
@@ -24,14 +27,14 @@
     calendari = r.calendars;
     eventi = r.items;
   }
-  // gli eventi cambiano anche dal display o dai calendari collegati
+  // gli eventi cambiano anche dal display o dai calendari collegati;
+  // untrack: senza, l'effetto seguirebbe anche lo stato di esegui e ricaricherebbe all'infinito
   $effect(() => {
     void diretta.valore?.calendar?.events;
-    void esegui(carica);
+    untrack(() => esegui(carica));
   });
 
   const nome = (id: string) => calendari.find((c) => c.id === id)?.name ?? id;
-  const giorno = (d: string) => new Date(d).toLocaleDateString('it', { weekday: 'short', day: 'numeric', month: 'short' });
   const orario = (e: Evento) =>
     e.all_day
       ? 'tutto il giorno'
@@ -42,6 +45,30 @@
     return soloData ? z.slice(0, 10) : z.slice(0, 16);
   };
   const daOggi = $derived(eventi.filter((e) => new Date(e.end).getTime() >= Date.now() - 86400000));
+  // gli eventi divisi per giorno di inizio, in ordine
+  const perGiorno = $derived.by(() => {
+    const gruppi = new Map<string, Evento[]>();
+    for (const e of [...daOggi].sort((a, b) => a.start.localeCompare(b.start))) {
+      const chiave = new Date(e.start).toDateString();
+      gruppi.set(chiave, [...(gruppi.get(chiave) ?? []), e]);
+    }
+    return [...gruppi.values()];
+  });
+  function titoloGiorno(d: string) {
+    const oggi = new Date();
+    oggi.setHours(0, 0, 0, 0);
+    const giorni = Math.round((new Date(d).setHours(0, 0, 0, 0) - oggi.getTime()) / 86400000);
+    if (giorni === 0) return 'Oggi';
+    if (giorni === 1) return 'Domani';
+    if (giorni === -1) return 'Ieri';
+    return new Date(d).toLocaleDateString('it', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  const dettaglio = (e: Evento) => [orario(e), e.location, nome(e.calendar)].filter(Boolean).join(' · ');
+  const scrivibili = $derived(calendari.filter((c) => c.writable));
+  function scegliTipo(giorno: boolean) {
+    tuttoIlGiorno = giorno;
+    cambiaTipo();
+  }
 
   function nuovo() {
     corrente = null;
@@ -66,6 +93,7 @@
     // per i giorni interi il modulo mostra l'ultimo giorno compreso
     inizio = locale(a, tuttoIlGiorno);
     fine = locale(tuttoIlGiorno ? new Date(b.getTime() - 86400000) : b, tuttoIlGiorno);
+    void mostraDettaglio();
   }
   function cambiaTipo() {
     inizio = inizio ? locale(new Date(inizio), tuttoIlGiorno) : '';
@@ -93,6 +121,7 @@
     });
   }
   function elimina(e: Evento) {
+    if (!confirm('Eliminare l’evento?')) return;
     esegui(async () => {
       await api.DELETE('/api/v1/calendar/{calendar_id}/events/{event_id}', {
         params: { path: { calendar_id: e.calendar, event_id: e.id } },
@@ -106,55 +135,107 @@
 
 <h1>Calendario</h1>
 <Avviso {stato} />
-<p>
-  Calendari: {calendari.map((c) => `${c.name}${c.writable ? '' : ' (solo lettura)'}`).join(', ')}. Google e Microsoft si
-  collegano dalla pagina <a href="#/connettori">Connettori</a>; si possono avere tutti e due insieme.
-</p>
-<fieldset class="moduli" disabled={stato.occupato}>
-  <section class="scheda">
-    <h2>{corrente ? 'Modifica evento' : 'Nuovo evento'}</h2>
-    <div class="azioni">
-      <input placeholder="Titolo" aria-label="Titolo" maxlength="200" bind:value={titolo} />
-      <input placeholder="Luogo" aria-label="Luogo" maxlength="200" bind:value={luogo} />
-    </div>
-    <div class="azioni">
-      <label><input type="checkbox" bind:checked={tuttoIlGiorno} onchange={cambiaTipo} /> Tutto il giorno</label>
-      <label>Dal <input type={tuttoIlGiorno ? 'date' : 'datetime-local'} bind:value={inizio} /></label>
-      <label>al <input type={tuttoIlGiorno ? 'date' : 'datetime-local'} bind:value={fine} /></label>
-    </div>
-    <div class="azioni">
-      <input placeholder="Note" aria-label="Note" maxlength="2000" bind:value={note} />
-      {#if !corrente}
-        <label>
-          Calendario
-          <select bind:value={calendario}>
-            {#each calendari.filter((c) => c.writable) as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
-          </select>
-        </label>
-      {:else}
-        <span>Calendario: {nome(corrente.calendar)}</span>
-      {/if}
-    </div>
-    <div class="azioni">
-      <button class="primario" disabled={!titolo.trim() || !inizio || (!tuttoIlGiorno && !fine)} onclick={salva}>
-        {corrente ? 'Salva le modifiche' : 'Crea evento'}
-      </button>
-      {#if corrente}<button onclick={nuovo}>Annulla</button>{/if}
-    </div>
-  </section>
-  <section class="scheda">
-    <h2>Prossimi eventi</h2>
-    {#each daOggi as e (`${e.calendar}:${e.id}`)}
-      <div class="azioni">
-        <strong>{giorno(e.start)}</strong>
-        {orario(e)} · {e.title}{e.location ? ` · ${e.location}` : ''} <small>({nome(e.calendar)})</small>
+<fieldset class="moduli due-colonne" disabled={stato.occupato}>
+  <aside class="colonna">
+    <button
+      class="tratteggio"
+      class:scelta={!corrente}
+      onclick={() => {
+        nuovo();
+        void mostraDettaglio();
+      }}
+    >
+      <Icon name="plus" size={20} />Nuovo evento
+    </button>
+    {#each perGiorno as gruppo (gruppo[0].start)}
+      <h2 class="sezione">{titoloGiorno(gruppo[0].start)}</h2>
+      {#each gruppo as e (`${e.calendar}:${e.id}`)}
         {#if e.editable}
-          <button onclick={() => apri(e)}>Modifica</button>
-          <button class="pericolo" onclick={() => elimina(e)}>Elimina</button>
+          <button
+            class="voce"
+            class:scelta={corrente?.id === e.id && corrente.calendar === e.calendar}
+            aria-current={corrente?.id === e.id && corrente.calendar === e.calendar}
+            onclick={() => apri(e)}
+          >
+            <strong>{e.title}</strong>
+            <span>{dettaglio(e)}</span>
+          </button>
+        {:else}
+          <div class="voce">
+            <strong>{e.title}</strong>
+            <span>{dettaglio(e)} · solo lettura</span>
+          </div>
         {/if}
+      {/each}
+    {:else}
+      <p class="nota">Nessun evento in programma.</p>
+    {/each}
+    <h2>Calendari</h2>
+    <p class="nota calendari">
+      {calendari.map((c) => `${c.name}${c.writable ? '' : ' (solo lettura)'}`).join(', ')}.
+      Google e Microsoft si collegano dalla pagina <a href="#/connettori">Connettori</a>; si possono avere tutti e due insieme.
+    </p>
+  </aside>
+
+  <section class="scheda">
+    <input class="nome" placeholder="Titolo dell’evento" aria-label="Titolo" maxlength="200" bind:value={titolo} />
+
+    <h2 class="sezione">Quando</h2>
+    <p class="nota">{tuttoIlGiorno ? 'Il primo e l’ultimo giorno, compresi.' : 'Inizio e fine.'}</p>
+    <div class="scelte" role="group" aria-label="Durata">
+      <button aria-pressed={!tuttoIlGiorno} onclick={() => scegliTipo(false)}><Icon name="clock" size={18} />Con orario</button>
+      <button aria-pressed={tuttoIlGiorno} onclick={() => scegliTipo(true)}><Icon name="calendar" size={18} />Tutto il giorno</button>
+    </div>
+    <div class="griglia-campi">
+      <label class="campo">Dal<input type={tuttoIlGiorno ? 'date' : 'datetime-local'} bind:value={inizio} /></label>
+      <label class="campo">Al<input type={tuttoIlGiorno ? 'date' : 'datetime-local'} bind:value={fine} /></label>
+    </div>
+
+    <h2 class="sezione">Dettagli</h2>
+    <p class="nota">Facoltativi.</p>
+    <div class="griglia-campi">
+      <label class="campo">Luogo<input maxlength="200" bind:value={luogo} /></label>
+      <label class="campo">Note<input maxlength="2000" bind:value={note} /></label>
+    </div>
+
+    <h2 class="sezione">Calendario</h2>
+    {#if !corrente}
+      <p class="nota">Dove salvare l’evento.</p>
+      <div class="scelte" role="group" aria-label="Calendario">
+        {#each scrivibili as c (c.id)}
+          <button aria-pressed={calendario === c.id} onclick={() => (calendario = c.id)}>{c.name}</button>
+        {/each}
       </div>
     {:else}
-      <p>Nessun evento in programma.</p>
-    {/each}
+      <p class="nota">L’evento resta in {nome(corrente.calendar)}.</p>
+    {/if}
+
+    <div class="azioni piede">
+      {#if corrente}
+        {@const e = corrente}
+        <button class="pericolo" onclick={() => elimina(e)}>Elimina evento</button>
+        <button onclick={nuovo}>Annulla</button>
+      {/if}
+      <button class="primario" disabled={!titolo.trim() || !inizio || (!tuttoIlGiorno && !fine)} onclick={salva}>
+        <Icon name="check" size={18} />{corrente ? 'Salva le modifiche' : 'Crea evento'}
+      </button>
+    </div>
   </section>
 </fieldset>
+
+<style>
+  .nome {
+    margin-bottom: 8px;
+  }
+  .colonna > h2.sezione {
+    margin: 8px 0 0;
+    font-size: 14px;
+  }
+  .calendari {
+    margin: 0;
+  }
+  .calendari a {
+    color: var(--luma-accent-light);
+    font-weight: 600;
+  }
+</style>

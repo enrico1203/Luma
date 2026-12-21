@@ -52,7 +52,7 @@ test('prima accensione da telefono e connessione a una rete nascosta', async ({ 
   await page.getByText('Continua', { exact: true }).click();
   await page.getByLabel('Comune', { exact: true }).fill('Comune');
   await page.getByRole('button', { name: 'Cerca', exact: true }).click();
-  await page.getByText('Comune · Regione').click();
+  await page.getByRole('button', { name: /Regione/ }).click();
   await expect(page.getByText('Il tunnel Cloudflare è già configurato.')).toBeVisible();
   await page.getByText('Concludi la configurazione').click();
   await expect(page.getByRole('heading', { name: 'Casa', exact: true })).toBeVisible();

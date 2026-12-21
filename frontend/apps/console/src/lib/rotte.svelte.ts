@@ -9,8 +9,8 @@ export const pagine = [
   { id: 'routine', titolo: 'Routine', icona: 'routine' },
   { id: 'connettori', titolo: 'Connettori', icona: 'package' },
   { id: 'calendario', titolo: 'Calendario', icona: 'calendar' },
-  { id: 'personali', titolo: 'Liste e sveglie', icona: 'check' },
-  { id: 'persone', titolo: 'Persone', icona: 'check' },
+  { id: 'personali', titolo: 'Liste e sveglie', icona: 'clock' },
+  { id: 'persone', titolo: 'Persone', icona: 'heart' },
   { id: 'display', titolo: 'Display', icona: 'light' },
   { id: 'sistema', titolo: 'Sistema', icona: 'settings' },
 ] as const;

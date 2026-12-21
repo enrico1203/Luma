@@ -4,6 +4,7 @@
   import type { S } from '@luma/api-client';
   import { api } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
+  import { Icon } from '@luma/ui';
   import Avviso from './Avviso.svelte';
 
   let { nodo }: { nodo: string } = $props();
@@ -54,8 +55,14 @@
 </script>
 
 <section class="scheda">
-  <h2>Zone da ignorare</h2>
-  <p class="nota">Trascina sull'immagine per coprire alberi, strada o altro che si muove sempre. Tocca una zona per toglierla.</p>
+  <div class="testa-scheda">
+    <h2>Zone da ignorare</h2>
+    <span class="nota">{zone.length === 1 ? '1 zona' : `${zone.length} zone`}</span>
+  </div>
+  <p class="nota">
+    Il movimento in queste zone non fa partire la registrazione. Trascina sull'immagine per coprire alberi, strada o altro
+    che si muove sempre; tocca una zona per toglierla.
+  </p>
   <Avviso {stato} />
   <div class="area" role="application" aria-label="Zone da ignorare" onpointerdown={comincia} onpointermove={allarga} onpointerup={finisci}>
     <img src={sfondo} alt="" draggable="false" />
@@ -66,20 +73,23 @@
         aria-label="Togli la zona {i + 1}"
         onpointerdown={(e) => e.stopPropagation()}
         onclick={() => zone.splice(i, 1)}
-      ></button>
+      ><span>{i + 1}</span></button>
     {/each}
     {#if nuova}<div class="zona" style={posizione(nuova)}></div>{/if}
   </div>
-  <button class="primario" onclick={() => esegui(salva)}>Salva le zone</button>
+  <div class="azioni piede">
+    <button class="primario" disabled={stato.occupato} onclick={() => esegui(salva, 'Zone salvate.')}>
+      <Icon name="check" size={18} />Salva le zone
+    </button>
+  </div>
 </section>
 
 <style>
   .area {
     position: relative;
     aspect-ratio: 16 / 9;
-    max-width: 800px;
-    margin-bottom: 12px;
-    border-radius: 16px;
+    margin-top: 12px;
+    border-radius: 18px;
     overflow: hidden;
     touch-action: none;
     cursor: crosshair;
@@ -96,6 +106,22 @@
     padding: 0;
     border-radius: 4px;
     border: 2px solid var(--luma-accent);
-    background: var(--luma-alpha-accent-18);
+    background: var(--luma-alpha-accent-40);
+    cursor: pointer;
+  }
+  .zona > span {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    min-width: 22px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--luma-accent);
+    color: var(--luma-su-accento);
+  }
+  .piede {
+    margin-top: 16px;
   }
 </style>

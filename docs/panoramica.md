@@ -76,7 +76,7 @@ Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console,
 ## Interfacce
 
 - **Display** (`frontend/apps/kiosk`): tema chiaro o scuro, anche automatico (stanza buia per la webcam, altrimenti dopo il tramonto). Home a pagine di schede, Musica, Luci, Clima, Telecamera, Routine, Calendario, Impostazioni protette dal PIN. Si animano solo `transform` e `opacity`; i colori vengono da `docs/design/token.css`.
-- **Console web** (`frontend/apps/console`): tutto quello che fa l'API, compresa la configurazione (nodi, connettori, utenti, rete, backup). Il pulsante in alto a destra apre il display in una scheda, per provarlo da remoto.
+- **Console web** (`frontend/apps/console`): tutto quello che fa l'API, compresa la configurazione (nodi, connettori, utenti, rete, backup). Ogni pagina ha lo stesso schema: elenco a sinistra e dettaglio a destra, con gli elementi comuni di `src/stile.css` descritti in `docs/design/README.md`. Il pulsante in alto a destra apre il display in una scheda, per provarlo da remoto.
 - **App iPhone**: repository separata `Luma-IOS`, usa la stessa API.
 - **API**: `/api/v1`, contratto in `contracts/openapi.json`, regole comuni in `contracts/api.md`. Un test della console controlla che ogni operazione sia raggiungibile da una pagina.
 

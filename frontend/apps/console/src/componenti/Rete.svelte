@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { ApiError, type WifiNetwork } from '@luma/api-client';
   import { api } from '../lib/api.svelte';
+  import { Icon } from '@luma/ui';
   import Esito from './Esito.svelte';
 
   type StatoRete = { primary?: string; wifi?: { ssid?: string }; internet?: { reachable?: boolean } };
@@ -71,36 +72,60 @@
 
 <fieldset disabled={attesa}>
   {#if stato}
-    <p>{stato.primary === 'ethernet' ? 'Ethernet' : stato.primary === 'wifi' ? 'WiFi' : 'Nessun collegamento'}
-      {#if stato.wifi?.ssid} · {stato.wifi.ssid}{/if}
-      {#if stato.internet?.reachable === false} · Internet non disponibile{/if}
-    </p>
+    <div class="fascia">
+      <Icon name="wifi" size={22} />
+      <div class="testo">
+        <strong>
+          {stato.primary === 'ethernet' ? 'Ethernet' : stato.primary === 'wifi' ? 'WiFi' : 'Nessun collegamento'}
+          {#if stato.wifi?.ssid} · {stato.wifi.ssid}{/if}
+        </strong>
+        {#if stato.internet?.reachable === false}<span class="errore">Internet non disponibile</span>{/if}
+      </div>
+    </div>
   {/if}
   <p class="nota">Il cavo Ethernet ha la precedenza. Se cambi rete, potresti dover riaprire la console.</p>
   <div class="azioni">
-    <button onclick={() => esegui(cerca)}>Cerca reti WiFi</button>
-    <button onclick={() => scegli('', true)}>Rete nascosta</button>
+    <button onclick={() => esegui(cerca)}><Icon name="wifi" size={18} />Cerca reti WiFi</button>
+    <button class="leggero" onclick={() => scegli('', true)}>Rete nascosta</button>
   </div>
   {#if reti}
-    {#each reti as rete}
-      <div class="azioni">
-        <button onclick={() => scegli(rete.ssid)}>
-          {rete.ssid} · {rete.signal}%{rete.in_use ? ' · in uso' : ''}{rete.secure ? '' : ' · aperta'}
-        </button>
-        {#if rete.saved}<button onclick={() => dimentica(rete.ssid)}>Dimentica</button>{/if}
-      </div>
-    {:else}<p>Nessuna rete visibile.</p>{/each}
+    <ul class="reti">
+      {#each reti as rete (rete.ssid)}
+        <li>
+          <button
+            class="voce"
+            class:scelta={!nascosta && ssid === rete.ssid}
+            aria-current={!nascosta && ssid === rete.ssid}
+            onclick={() => scegli(rete.ssid)}
+          >
+            <strong>{rete.ssid}</strong>
+            <span>Segnale {rete.signal}%{rete.in_use ? ' · in uso' : ''}{rete.secure ? '' : ' · aperta'}</span>
+          </button>
+          {#if rete.saved}
+            <button class="leggero" aria-label="Dimentica {rete.ssid}" onclick={() => dimentica(rete.ssid)}>Dimentica</button>
+          {/if}
+        </li>
+      {:else}<li class="nota">Nessuna rete visibile.</li>{/each}
+    </ul>
   {/if}
   {#if ssid || nascosta}
-    <form onsubmit={(e) => { e.preventDefault(); esegui(collega); }}>
+    <form class="blocco" onsubmit={(e) => { e.preventDefault(); esegui(collega); }}>
+      <div class="blocco-titolo">
+        <Icon name="wifi" size={22} />
+        <strong>{nascosta ? 'Rete fuori elenco' : ssid}</strong>
+      </div>
       {#if nascosta}
         <label class="campo">Nome della rete<input required maxlength="32" bind:value={ssid} /></label>
-      {:else}<p>Rete scelta · {ssid}</p>{/if}
+      {/if}
       {#if nascosta || reti?.find(r => r.ssid === ssid)?.secure}
         <label class="campo">Password WiFi<input type="password" maxlength="64" autocomplete="off" bind:value={password} /></label>
+      {:else}
+        <p class="nota">Rete aperta, senza password.</p>
       {/if}
-      <button class="primario">Collega</button>
-      <button type="button" onclick={() => scegli('')}>Annulla</button>
+      <div class="azioni">
+        <button type="button" onclick={() => scegli('')}>Annulla</button>
+        <button class="primario">Collega</button>
+      </div>
     </form>
   {/if}
   {#if attesa}<p role="status">Attendi…</p>{/if}
@@ -109,5 +134,11 @@
 
 <style>
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .azioni { margin-bottom: 10px; }
+  .fascia { margin: 0; }
+  .fascia + .nota { margin: 10px 0 4px; }
+  .reti { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .reti li { display: flex; align-items: center; gap: 8px; }
+  .reti .voce { flex: 1; background: var(--luma-alpha-text-8); }
+  .reti .voce.scelta { background: var(--luma-alpha-accent-18); }
+  form .azioni { justify-content: end; }
 </style>
