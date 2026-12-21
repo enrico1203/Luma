@@ -50,7 +50,7 @@ class Motion(Params):
 
 
 class Gesture(Params):
-    """Gesto della mano davanti alla webcam dell'hub"""
+    """Webcam dell'hub: gesto tenuto"""
 
     gesture: Literal["pollice_su", "pollice_giu", "mano_aperta", "pugno", "indice_su", "vittoria", "ti_amo"] = Field(
         title="Gesto", description="Va tenuto per circa mezzo secondo"
@@ -63,7 +63,7 @@ Detectable = Literal[
 
 
 class CameraDetection(Params):
-    """La webcam dell'hub riconosce qualcosa"""
+    """Webcam dell'hub: persona, mano o gesto"""
 
     object: Detectable = Field(
         "persona",
@@ -200,8 +200,8 @@ TRIGGERS: dict[str, type[Params]] = {
     "sensor_value": SensorValue,
     "device_state": DeviceState,
     "motion": Motion,
-    "gesture": Gesture,
     "camera_detection": CameraDetection,
+    "gesture": Gesture,
     "time": Time,
     "sun": Sun,
     "calendar_event": CalendarEvent,

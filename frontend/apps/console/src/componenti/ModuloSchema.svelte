@@ -13,6 +13,8 @@
     enum?: unknown[];
     /** nomi da mostrare al posto dei valori di enum */
     nomi?: string[];
+    /** enum mostrato come pulsanti affiancati invece che come tendina */
+    pulsanti?: boolean;
     const?: unknown;
     items?: Schema;
     oneOf?: Schema[];
@@ -118,6 +120,16 @@
     />
     {etichetta}
   </label>
+{:else if schema.enum && schema.pulsanti}
+  {@const scelto = valore ?? schema.default}
+  <fieldset class="scelte">
+    <legend>{etichetta}</legend>
+    {#each schema.enum as x, i (String(x))}
+      <button type="button" aria-pressed={scelto === x} onclick={() => onchange(x)}>
+        {schema.nomi?.[i] ?? String(x)}
+      </button>
+    {/each}
+  </fieldset>
 {:else if schema.enum}
   <label class="campo">
     {etichetta}
@@ -131,6 +143,21 @@
       {#each schema.enum as x, i (String(x))}<option value={String(x)}>{schema.nomi?.[i] ?? String(x)}</option>{/each}
     </select>
   </label>
+{:else if schema.type === 'array' && schema.items?.enum && schema.pulsanti}
+  {@const scelti = (valore ?? []) as unknown[]}
+  <fieldset class="scelte">
+    <legend>{etichetta}</legend>
+    {#each schema.items.enum as x, i (String(x))}
+      <button
+        type="button"
+        aria-pressed={scelti.includes(x)}
+        onclick={() => onchange(scelti.includes(x) ? scelti.filter((y) => y !== x) : [...scelti, x])}
+      >
+        {schema.items.nomi?.[i] ?? String(x)}
+      </button>
+    {/each}
+    {#if schema.description}<p class="nota">{schema.description}</p>{/if}
+  </fieldset>
 {:else if schema.type === 'array' && schema.items?.enum}
   {@const scelti = (valore ?? []) as unknown[]}
   <fieldset>
@@ -217,6 +244,35 @@
   .elemento > div {
     flex: 1;
     min-width: 0;
+  }
+  .scelte {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 0;
+    padding: 0;
+  }
+  .scelte legend {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    padding: 0;
+  }
+  .scelte button {
+    border-radius: 999px;
+    font-weight: 500;
+    background: var(--luma-surface);
+    box-shadow: inset 0 0 0 1px var(--luma-alpha-text-14);
+  }
+  .scelte .nota {
+    width: 100%;
+    margin: 0;
+  }
+  .scelte button[aria-pressed='true'] {
+    box-shadow: none;
+    background: var(--luma-accent);
+    color: var(--luma-su-accento);
+    font-weight: 600;
   }
   .spunta {
     display: flex;

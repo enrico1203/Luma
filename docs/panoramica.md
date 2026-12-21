@@ -105,7 +105,7 @@ Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console,
 
 ### Routine
 
-"SE trigger ALLORA azioni", con condizioni. Trigger: sensore, movimento, orario, alba e tramonto, evento del calendario, gesto, persona o mano davanti alla webcam, messaggio Telegram, dispositivo non raggiungibile. Si possono anche creare da un obiettivo ("voglio sapere se piove prima di uscire"): LUMA propone cosa collegare.
+"SE trigger ALLORA azioni", con condizioni. In console le routine sono elencate a sinistra e l'editor è a destra: ogni blocco si aggiunge da un catalogo con icone e le scelte brevi, come il gesto da aspettare, sono pulsanti (`pagine/Routine.svelte`, `componenti/ModuloSchema.svelte`). Trigger: sensore, movimento, orario, alba e tramonto, evento del calendario, gesto, persona o mano davanti alla webcam, messaggio Telegram, dispositivo non raggiungibile. Si possono anche creare da un obiettivo ("voglio sapere se piove prima di uscire"): LUMA propone cosa collegare.
 
 ### Calendario
 

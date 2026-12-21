@@ -50,14 +50,15 @@ test('configura un hub vuoto e salva dati sul backend', async ({ page, browser }
   await vai('Routine');
   await scrivi('Nome routine', 'Giardino');
   await premi('Aggiungi evento');
+  await premi('Stato di un dispositivo');
   await premi('Aggiungi azione');
-  // In ogni blocco: tipo, dispositivo, capacità, valore.
+  await premi('Comando a un dispositivo');
+  // In ogni blocco: dispositivo, capacità, valore.
   const scelte = (i: number) => page.locator('.blocco').nth(i).locator('select');
-  await scelte(0).nth(0).selectOption('device_state');
   for (const [i, valore] of ['true', 'false'].entries()) {
-    await scelte(i).nth(1).selectOption('led');
-    await scelte(i).nth(2).selectOption('switch');
-    await scelte(i).nth(3).selectOption(valore);
+    await scelte(i).nth(0).selectOption('led');
+    await scelte(i).nth(1).selectOption('switch');
+    await scelte(i).nth(2).selectOption(valore);
   }
   await premi('Salva routine');
   await expect(page.getByText('Routine salvata.')).toBeVisible();
