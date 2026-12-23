@@ -717,6 +717,14 @@ Consultate il 16 dicembre 2026.
 - La musica non passa più per un dispositivo `media_player`: ha le sue rotte, `/media/*`.
 - Passano 106 test del backend, 15 della voce e 136 di hostd. Mancano la riproduzione dall'hub (D-15) e l'uscita audio delle sveglie, che aspettano l'altoparlante.
 
+### 23 dicembre 2026, app iPhone allineata all'hub
+
+- L'app parte da iOS 26.1 e usa barre, fogli e controlli di sistema con il Liquid Glass, al posto dei caratteri, delle icone e della barra disegnati sulle schermate `app-*` di Figma. Restano i colori di LUMA e le immagini delle luci.
+- Dal telefono si creano e si modificano le routine e si gestiscono nodi, connettori, persone, display e sistema. I campi si leggono dagli schemi JSON dell'hub (`Luma/Design/SchemaForm.swift`), come nella console.
+- Widget e Siri hanno una sessione propria, creata dall'app con un codice di abbinamento. Se usassero quella dell'app, due rinnovi con lo stesso token farebbero chiudere la sessione all'hub. Gli ospiti non possono creare codici e quindi non hanno i widget.
+- Da widget e Siri la musica si mette in pausa o si cambia brano, ma non si avvia: l'app chiede sempre su quale dispositivo ascoltare.
+- Resta valido il limite delle notifiche: immediate solo con le notifiche push, non ancora scritte.
+
 ### 17 dicembre 2026, app iPhone
 
 - L'app è in una repository separata, `Luma-IOS`, per ora solo in locale. È in SwiftUI, senza librerie esterne, da iOS 18 in su. Segue le quattro schermate `app-*` di Figma e aggiunge Luma Agent, avvisi, musica, storico del clima e impostazioni.

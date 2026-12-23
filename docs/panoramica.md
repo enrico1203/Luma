@@ -85,7 +85,7 @@ Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) 
 
 - **Display** (`frontend/apps/kiosk`): tema chiaro o scuro, anche automatico (stanza buia per la webcam, altrimenti dopo il tramonto). Home a pagine di schede, Musica, Luci, Clima, Telecamera, Routine, Calendario, Impostazioni protette dal PIN. Si animano solo `transform` e `opacity`; i colori vengono da `docs/design/token.css`.
 - **Console web** (`frontend/apps/console`): tutto quello che fa l'API, compresa la configurazione (nodi, connettori, utenti, rete, backup). Ogni pagina ha lo stesso schema: elenco a sinistra e dettaglio a destra, con gli elementi comuni di `src/stile.css` descritti in `docs/design/README.md`. Il pulsante in alto a destra apre il display in una scheda, per provarlo da remoto.
-- **App iPhone**: repository separata `Luma-IOS`, usa la stessa API.
+- **App iPhone**: repository separata `Luma-IOS`, in SwiftUI, da iOS 26.1. Usa la stessa API e copre le funzioni della console con schermate native: Casa, Telecamere, Routine, Luma e Altro. I moduli di routine, connettori e nodi si costruiscono dagli schemi dell'hub. Restano fuori solo la disposizione del display e la prima accensione. Ha 14 widget con pulsanti e grafici, tre controlli per il Centro di Controllo e le azioni per Siri e Comandi rapidi; widget e Siri usano una sessione dell'hub separata da quella dell'app.
 - **API**: `/api/v1`, contratto in `contracts/openapi.json`, regole comuni in `contracts/api.md`. Un test della console controlla che ogni operazione sia raggiungibile da una pagina.
 
 ### Ruoli
