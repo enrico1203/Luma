@@ -266,9 +266,7 @@ def test_telegram_chat_ids_channels_and_more_bots(client: TestClient, monkeypatc
     second = r.json()["id"]
     assert second != "telegram"
     wait_for(lambda: client.get(f"/api/v1/connectors/{second}/data", headers=admin).status_code == 200)
-    client.post(
-        f"/api/v1/connectors/{second}/actions/add_chat", headers=admin, json={"params": {"chat": "-1001"}}
-    )
+    client.post(f"/api/v1/connectors/{second}/actions/add_chat", headers=admin, json={"params": {"chat": "-1001"}})
 
     # routine: solo il secondo bot, solo la chat del gruppo
     body = {

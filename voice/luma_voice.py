@@ -10,6 +10,10 @@ Il backend apre `GET /listen` e riceve una riga JSON per ogni evento:
 Il microfono è aperto solo finché il backend ascolta. L'audio resta in memoria e
 non esce da questo processo: di ogni frase si guardano i primi due secondi e, se
 non comincia con "Hey Luma", si scarta.
+
+`GET /audio` manda l'audio grezzo (16 kHz, mono, 16 bit) al servizio `vision`, che
+lo mette nelle clip se chi abita la casa ha acceso l'opzione. Il microfono si apre
+una volta sola e serve tutti e due.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import threading
 import time
 import wave
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -149,26 +154,68 @@ def microphone_device() -> str:
     raise MicrophoneError("Nessun microfono collegato all’hub")
 
 
-def microphone(stop: threading.Event) -> Iterator[Samples]:
+def microphone(stop: threading.Event) -> Iterator[bytes]:
     command = ["arecord", "-q", "-D", microphone_device(), "-f", "S16_LE", "-r", str(RATE), "-c", "1", "-t", "raw"]
     with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
         assert process.stdout is not None
         try:
             while not stop.is_set() and (data := process.stdout.read(CHUNK * 2)):
-                yield to_samples(data)
+                yield data
         finally:
             process.terminate()
     if not stop.is_set():
         raise MicrophoneError("Il microfono non risponde")
 
 
-def recording(path: str, stop: threading.Event) -> Iterator[Samples]:
+def recording(path: str, stop: threading.Event) -> Iterator[bytes]:
     """Il file alla velocità del parlato, poi silenzio."""
     with wave.open(path) as file:
         while not stop.is_set():
             time.sleep(CHUNK / RATE)
             data = file.readframes(CHUNK)
-            yield to_samples(data) if data else np.zeros(CHUNK, np.float32)
+            yield data or bytes(CHUNK * 2)
+
+
+class SharedMicrophone:
+    """Il microfono si apre con il primo che ascolta e si chiude con l'ultimo."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._listeners: list[queue.Queue[bytes | MicrophoneError]] = []
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    @contextmanager
+    def open(self) -> Iterator[queue.Queue[bytes | MicrophoneError]]:
+        audio: queue.Queue[bytes | MicrophoneError] = queue.Queue()
+        with self._lock:
+            self._listeners.append(audio)
+            if self._thread is None or not self._thread.is_alive():
+                self._stop = threading.Event()
+                self._thread = threading.Thread(target=self._read, args=(self._stop,), daemon=True)
+                self._thread.start()
+        try:
+            yield audio
+        finally:
+            with self._lock:
+                self._listeners.remove(audio)
+                if not self._listeners and self._thread:
+                    self._stop.set()
+                    self._thread.join()  # chi arriva subito dopo trova il microfono libero
+
+    def _read(self, stop: threading.Event) -> None:
+        try:
+            for data in recording(SIM_MICROPHONE, stop) if SIM_MICROPHONE else microphone(stop):
+                self._send(data)
+        except MicrophoneError as exc:
+            self._send(exc)
+
+    def _send(self, item: bytes | MicrophoneError) -> None:
+        for audio in list(self._listeners):
+            audio.put(item)
+
+
+shared_microphone = SharedMicrophone()
 
 
 def to_samples(data: bytes) -> Samples:
@@ -178,32 +225,19 @@ def to_samples(data: bytes) -> Samples:
 def listen() -> Iterator[Event | None]:
     """Eventi del microfono, con None ogni pochi secondi per accorgersi se il backend ha chiuso."""
     listener = Listener(Transcriber(), speech_detector())
-    # un thread legge il microfono: durante una trascrizione l'audio non si perde
-    audio: queue.Queue[Samples | MicrophoneError] = queue.Queue()
-    stop = threading.Event()
-
-    def read() -> None:
-        try:
-            for samples in recording(SIM_MICROPHONE, stop) if SIM_MICROPHONE else microphone(stop):
-                audio.put(samples)
-        except MicrophoneError as exc:
-            audio.put(exc)
-
-    threading.Thread(target=read, daemon=True).start()
-    yield {"phase": "ready"}
-    ping = time.monotonic()
-    try:
+    # il microfono si legge in un altro thread: durante una trascrizione l'audio non si perde
+    with shared_microphone.open() as audio:
+        yield {"phase": "ready"}
+        ping = time.monotonic()
         while True:
             item = audio.get()
             if isinstance(item, MicrophoneError):
                 yield {"phase": "error", "text": str(item)}
                 return
-            yield from listener.feed(item)
+            yield from listener.feed(to_samples(item))
             if time.monotonic() - ping > PING_S:
                 ping = time.monotonic()
                 yield None
-    finally:
-        stop.set()
 
 
 # --- server ----------------------------------------------------------------
@@ -216,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self.send_response(204)
             self.end_headers()
+        elif self.path == "/audio":
+            self._audio()
         elif self.path != "/listen":
             self.send_error(404)
         elif not self.busy.acquire(blocking=False):
@@ -227,6 +263,22 @@ class Handler(BaseHTTPRequestHandler):
                 pass  # il backend ha chiuso
             finally:
                 self.busy.release()
+
+    def _audio(self) -> None:
+        with shared_microphone.open() as audio:
+            item = audio.get()
+            if isinstance(item, MicrophoneError):
+                self.send_error(503)
+                return
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.end_headers()
+                while isinstance(item, bytes):
+                    self.wfile.write(item)
+                    item = audio.get()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # vision ha chiuso
 
     def _listen(self) -> None:
         self.send_response(200)

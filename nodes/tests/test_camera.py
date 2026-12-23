@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 from conftest import NodeHarness, run, wait_for
-from luma_node.hub_upload import ClipOutbox
+from luma_node.hub_upload import ClipOutbox, LiveVideo
 from luma_node.identity import Identity
 from luma_node.motion import HEIGHT, WIDTH, MotionDetector
 
@@ -148,3 +148,32 @@ def test_motion_becomes_a_clip(tmp_path, broker):
         assert not segments.exists()
 
     run(main())
+
+
+def test_live_connects_only_when_there_is_video():
+    """go2rtc cerca il video solo nei primi secondi: una connessione vuota resterebbe senza immagini."""
+
+    async def scenario():
+        requests: list[bytes] = []
+
+        async def hub(reader, writer):
+            await reader.readuntil(b"\r\n\r\n")
+            requests.append(await reader.readexactly(9))
+            writer.close()
+
+        server = await asyncio.start_server(hub, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        live = LiveVideo(Identity("n1", None, None, f"http://127.0.0.1:{port}", "t"))
+        task = asyncio.create_task(live.run())
+        await asyncio.sleep(0.2)
+        assert live._writer is None  # la telecamera non manda ancora niente
+        for _ in range(40):
+            live.feed(b"abcd")
+            await asyncio.sleep(0.05)
+            if requests:
+                break
+        assert requests == [b"4\r\nabcd\r\n"]
+        task.cancel()
+        server.close()
+
+    asyncio.run(scenario())

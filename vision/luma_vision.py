@@ -5,7 +5,7 @@ cerca sempre, con poco calcolo; i modelli di MediaPipe girano solo mentre c'è
 movimento o mentre qualcuno guarda il debug. Nessuna immagine esce da qui se
 non le clip, che il backend scarica e poi cancella.
 
-Il backend apre `GET /events?record=0|1` e riceve una riga JSON per evento
+Il backend apre `GET /events?record=0|1&audio=0|1` e riceve una riga JSON per evento
 (una riga vuota ogni pochi secondi serve a capire se ha chiuso):
 - {"type": "ready"}
 - {"type": "motion", "active": true|false}
@@ -15,13 +15,15 @@ Il backend apre `GET /events?record=0|1` e riceve una riga JSON per evento
 - {"type": "hand"}                            una mano qualsiasi, tenuta per circa mezzo secondo
 - {"type": "clip", "id": ..., "started_at": ..., "duration_s": ...}
 - {"type": "light", "level": 0-100}           luce della stanza, ogni 10 secondi
+- {"type": "audio", "error": null|"..."}      il microfono per l'audio delle clip funziona o no
 - {"type": "error", "text": ...}
 
 Ogni elemento di `items` ha `kind` (person, object, face, hand), `label`,
 `score` e `box` [x, y, larghezza, altezza] in frazioni dell'immagine; le mani
 hanno anche `points`, i 21 punti della mano.
 
-Altre richieste: `POST /record?seconds=N`, `POST /record-motion?on=0|1`, `POST /analyze?seconds=N` (debug),
+Altre richieste: `POST /record?seconds=N`, `POST /record-motion?on=0|1`,
+`POST /record-audio?on=0|1`, `POST /analyze?seconds=N` (debug),
 `GET /clips/<id>.mp4`, `GET /clips/<id>.jpg`, `DELETE /clips/<id>`, `GET /health`.
 """
 
@@ -37,6 +39,7 @@ import threading
 import time
 import urllib.request
 import uuid
+import wave
 from collections import deque
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -49,6 +52,7 @@ import numpy as np
 
 PORT = 8094
 STREAM_URL = os.environ.get("LUMA_VISION_STREAM", "http://media:1984/api/stream.mjpeg?src=camera_hub")
+AUDIO_URL = os.environ.get("LUMA_VISION_AUDIO", "http://voice:8093/audio")
 MODELS = Path(os.environ.get("LUMA_VISION_MODELS", "/models"))
 CLIPS = Path(os.environ.get("LUMA_VISION_CLIPS", tempfile.gettempdir())) / "clips"
 
@@ -60,6 +64,8 @@ CLIP_TAIL_S = 5
 CLIP_MIN_S = 30  # una clip di movimento dura almeno così, anche se il movimento è breve
 CLIP_MAX_S = 90
 PRESENCE_GAP_S = 30
+AUDIO_RATE = 16000  # come il servizio voice: mono, 16 bit
+AUDIO_KEEP_S = CLIP_MAX_S + PRE_ROLL_S + 5
 GESTURE_FRAMES = 3
 GESTURE_COOLDOWN_S = 3
 PING_S = 5
@@ -206,9 +212,7 @@ class PersonFilter:
     def __init__(self) -> None:
         self._previous: list[list[float]] = []
 
-    def keep(
-        self, people: list[dict[str, Any]], faces: list[dict[str, Any]], aspect: float
-    ) -> list[dict[str, Any]]:
+    def keep(self, people: list[dict[str, Any]], faces: list[dict[str, Any]], aspect: float) -> list[dict[str, Any]]:
         """`aspect` è altezza su larghezza dell'immagine: i riquadri sono in frazioni."""
 
         def credible(p: dict[str, Any]) -> bool:
@@ -338,6 +342,58 @@ class Models:
 # --- clip -------------------------------------------------------------------
 
 
+class Sound:
+    """L'audio degli ultimi secondi, in memoria: alla fine di una clip se ne ritaglia il suo pezzo."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._data = bytearray()
+        self._end = 0.0  # ora dell'ultimo campione
+
+    def add(self, data: bytes, now: float) -> None:
+        with self._lock:
+            self._data += data
+            self._end = now
+            del self._data[: max(0, len(self._data) - AUDIO_KEEP_S * AUDIO_RATE * 2)]
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+
+    def cut(self, start: float, end: float) -> bytes | None:
+        """L'audio tra due istanti, con silenzio all'inizio se il microfono si è aperto dopo."""
+        with self._lock:
+            last = len(self._data) - round((self._end - end) * AUDIO_RATE) * 2
+            first = last - round((end - start) * AUDIO_RATE) * 2
+            if not self._data or last <= 0:
+                return None
+            return bytes(max(0, -first)) + bytes(self._data[max(0, first) : last])
+
+
+def record_sound(sound: Sound, out: queue.Queue[Event], stop: threading.Event) -> None:
+    """Finché l'opzione è accesa legge il microfono dal servizio voice; quando si spegne lo lascia."""
+    failed = False
+    while not stop.is_set():
+        if not control.record_audio:
+            sound.clear()
+            failed = False
+            stop.wait(0.5)
+            continue
+        try:
+            with urllib.request.urlopen(AUDIO_URL, timeout=10) as response:
+                out.put({"type": "audio", "error": None})
+                failed = False
+                while control.record_audio and not stop.is_set() and (data := response.read(AUDIO_RATE // 5)):
+                    sound.add(data, time.time())
+        except OSError:
+            if not failed:
+                failed = True
+                out.put({"type": "audio", "error": "Il microfono non risponde: le clip sono senza audio"})
+        sound.clear()
+        if control.record_audio:
+            stop.wait(RETRY_S)
+
+
 class Clip:
     """Una clip in scrittura: ffmpeg riceve i JPEG e scrive un MP4 H.264 a 640 punti."""
 
@@ -346,6 +402,7 @@ class Clip:
         self.started_at = started_at
         self.until = until  # None: finisce quando finisce il movimento
         self.thumbnail: bytes | None = None
+        self._frames = 0
         CLIPS.mkdir(parents=True, exist_ok=True)
         self._process = subprocess.Popen(
             [
@@ -359,8 +416,9 @@ class Clip:
     def write(self, jpeg: bytes) -> None:
         assert self._process.stdin is not None
         self._process.stdin.write(jpeg)
+        self._frames += 1
 
-    def finish(self, ended_at: float, done: queue.Queue[Event]) -> None:
+    def finish(self, ended_at: float, done: queue.Queue[Event], audio: bytes | None) -> None:
         """Chiude ffmpeg in un altro thread e poi annuncia la clip."""
 
         def close() -> None:
@@ -369,6 +427,8 @@ class Clip:
             if self._process.wait() != 0:
                 done.put({"type": "error", "text": "Clip non scritta"})
                 return
+            if audio:
+                self._add_audio(audio, ended_at - self.started_at)
             if self.thumbnail:
                 image = cv2.imdecode(np.frombuffer(self.thumbnail, np.uint8), cv2.IMREAD_REDUCED_COLOR_4)
                 cv2.imwrite(str(CLIPS / f"{self.id}.jpg"), image, [cv2.IMWRITE_JPEG_QUALITY, 80])
@@ -376,6 +436,27 @@ class Clip:
             done.put({"type": "clip", "id": self.id, "started_at": self.started_at, "duration_s": duration})
 
         threading.Thread(target=close, daemon=True).start()
+
+    def _add_audio(self, audio: bytes, duration_s: float) -> None:
+        """Unisce l'audio senza ricodificare il video. Se non riesce, la clip resta muta."""
+        video, wav, joined = (CLIPS / f"{self.id}{suffix}" for suffix in (".mp4", ".wav", ".audio.mp4"))
+        with wave.open(str(wav), "wb") as file:
+            file.setparams((1, 2, AUDIO_RATE, 0, "NONE", ""))
+            file.writeframes(audio)
+        # Al buio la webcam rallenta: il video si riporta alla durata vera, altrimenti l'audio non è in passo.
+        scale = duration_s / (self._frames / CAMERA_FPS)
+        result = subprocess.run(
+            [
+                "ffmpeg", "-loglevel", "error", "-itsscale", f"{scale:.4f}", "-i", str(video), "-i", str(wav),
+                "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "64k",
+                "-movflags", "+faststart", "-y", str(joined),
+            ],
+            check=False,
+        )  # fmt: skip
+        if result.returncode == 0:
+            joined.replace(video)
+        joined.unlink(missing_ok=True)
+        wav.unlink()
 
 
 # --- ciclo principale ---------------------------------------------------------
@@ -386,6 +467,7 @@ class Control:
 
     def __init__(self) -> None:
         self.record_motion = False
+        self.record_audio = False
         self.record_request: float | None = None  # secondi richiesti
         self.analyze_until = 0.0
 
@@ -417,7 +499,8 @@ class Vision:
         self.hands = GestureFilter()  # la stessa regola per "una mano qualsiasi"
         self.light = LightMeter()
         self.events: queue.Queue[Event] = queue.Queue()
-        self._pre_roll: deque[bytes] = deque(maxlen=PRE_ROLL_S * CAMERA_FPS)
+        self.sound = Sound()
+        self._pre_roll: deque[tuple[float, bytes]] = deque(maxlen=PRE_ROLL_S * CAMERA_FPS)
         self._clip: Clip | None = None
         self._frame = 0
         self._last_motion = 0.0
@@ -487,11 +570,12 @@ class Vision:
         if clip is None:
             requested, control.record_request = control.record_request, None
             if requested or (control.record_motion and self._moving and recent_motion):
-                clip = self._clip = Clip(now - len(self._pre_roll) / CAMERA_FPS, now + requested if requested else None)
-                for old in self._pre_roll:
+                started_at = self._pre_roll[0][0] if self._pre_roll else now
+                clip = self._clip = Clip(started_at, now + requested if requested else None)
+                for _, old in self._pre_roll:
                     clip.write(old)
             else:
-                self._pre_roll.append(jpeg)
+                self._pre_roll.append((now, jpeg))
                 return
         clip.write(jpeg)
         if clip.thumbnail is None and self._moving:
@@ -499,7 +583,7 @@ class Vision:
         ended = (now >= clip.until) if clip.until else (not recent_motion and now - clip.started_at >= CLIP_MIN_S)
         if ended or now - clip.started_at > CLIP_MAX_S:
             clip.thumbnail = clip.thumbnail or jpeg
-            clip.finish(now, self.events)
+            clip.finish(now, self.events, self.sound.cut(clip.started_at, now))
             self._clip = None
             self._pre_roll.clear()
 
@@ -507,20 +591,25 @@ class Vision:
 def events() -> Iterator[Event | None]:
     """Eventi della webcam, con None ogni pochi secondi per accorgersi se il backend ha chiuso."""
     vision = Vision()
-    yield {"type": "ready"}
-    ping = time.monotonic()
-    while True:
-        try:
-            for jpeg in mjpeg_frames(STREAM_URL):
-                yield from vision.feed(jpeg, time.time())
-                if time.monotonic() - ping > PING_S:
-                    ping = time.monotonic()
-                    yield None
-            raise OSError("lo stream si è chiuso")
-        except OSError as exc:
-            yield {"type": "error", "text": f"La webcam non risponde ({exc})"}
-            time.sleep(RETRY_S)
-            yield None
+    stop = threading.Event()
+    threading.Thread(target=record_sound, args=(vision.sound, vision.events, stop), daemon=True).start()
+    try:
+        yield {"type": "ready"}
+        ping = time.monotonic()
+        while True:
+            try:
+                for jpeg in mjpeg_frames(STREAM_URL):
+                    yield from vision.feed(jpeg, time.time())
+                    if time.monotonic() - ping > PING_S:
+                        ping = time.monotonic()
+                        yield None
+                raise OSError("lo stream si è chiuso")
+            except OSError as exc:
+                yield {"type": "error", "text": f"La webcam non risponde ({exc})"}
+                time.sleep(RETRY_S)
+                yield None
+    finally:
+        stop.set()
 
 
 # --- server -----------------------------------------------------------------
@@ -546,6 +635,8 @@ class Handler(BaseHTTPRequestHandler):
         seconds = float(query.get("seconds", ["15"])[0])
         if url.path == "/record-motion":
             control.record_motion = query.get("on", ["0"])[0] == "1"
+        elif url.path == "/record-audio":
+            control.record_audio = query.get("on", ["0"])[0] == "1"
         elif url.path == "/record":
             control.record_request = min(max(seconds, 5), CLIP_MAX_S)
         elif url.path == "/analyze":
@@ -566,6 +657,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(409)
             return
         control.record_motion = query.get("record", ["0"])[0] == "1"
+        control.record_audio = query.get("audio", ["0"])[0] == "1"
         try:
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson")

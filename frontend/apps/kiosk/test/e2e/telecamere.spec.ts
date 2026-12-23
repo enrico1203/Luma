@@ -12,7 +12,7 @@ async function apri(page: Page, quante = 2) {
     name,
     online: i < 3,
     capabilities: ['camera', 'motion'],
-    state: { record_motion: true, motion: i === 1 },
+    state: { record_motion: true, motion: i === 1, ...(i ? {} : { record_audio: false }) },
   }));
   const sensore = {
     id: 'g1',

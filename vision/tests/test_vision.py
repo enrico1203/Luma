@@ -2,6 +2,7 @@
 
 import io
 import shutil
+import subprocess
 import time
 
 import cv2
@@ -165,3 +166,35 @@ def test_person_needs_a_good_score_the_same_place_twice_and_a_person_shape() -> 
     face = {"kind": "face", "score": 0.9, "box": [0.3, 0.4, 0.05, 0.08]}
     lying = {"kind": "person", "score": 0.7, "box": [0.2, 0.35, 0.6, 0.3]}
     assert people.keep([lying], [face], aspect) == [] and people.keep([lying], [face], aspect) != []
+
+
+def test_sound_is_cut_on_the_clip() -> None:
+    sound = v.Sound()
+    assert sound.cut(0, 1) is None
+    second = v.AUDIO_RATE * 2
+    for value in range(1, 5):  # quattro secondi, dal 100 al 104
+        sound.add(bytes([value]) * second, 100 + value)
+    assert sound.cut(101, 103) == bytes([2]) * second + bytes([3]) * second
+    assert sound.cut(99, 101) == bytes(second) + bytes([1]) * second  # prima c'era silenzio
+    assert sound.cut(90, 95) is None
+
+
+@pytest.mark.skipif(shutil.which("ffprobe") is None, reason="serve ffmpeg")
+def test_clip_with_audio_lasts_like_the_real_time() -> None:
+    vision, fps = v.Vision(FakeModels), 7.5  # al buio la webcam va a metà velocità
+    v.control.record_request = 5
+    out = []
+    for i in range(int(6 * fps)):
+        vision.sound.add(b"\x10\x00" * int(v.AUDIO_RATE / fps), 1000 + i / fps)
+        out += vision.feed(jpeg(100), 1000 + i / fps)
+    for _ in range(100):
+        if any(e["type"] == "clip" for e in out):
+            break
+        out += vision.feed(jpeg(100), 2000)
+        time.sleep(0.05)
+    [clip] = [e for e in out if e["type"] == "clip"]
+    command = ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "csv=p=0"]
+    lines = subprocess.check_output([*command, str(v.CLIPS / f"{clip['id']}.mp4")], text=True).split()
+    streams = dict(line.split(",") for line in lines)
+    assert float(streams["video"]) == pytest.approx(5, abs=0.4)
+    assert float(streams["audio"]) == pytest.approx(5, abs=0.4)

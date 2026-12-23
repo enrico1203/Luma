@@ -65,7 +65,14 @@ class HubCamera:
             capabilities=["camera", "motion", "room_dark"],
         )
         registry.set_online(HUB_CAMERA_ID, True)
-        registry.update_state(HUB_CAMERA_ID, {"record_motion": bool(device.state.get("record_motion", True))})
+        registry.update_state(
+            HUB_CAMERA_ID,
+            {
+                "record_motion": bool(device.state.get("record_motion", True)),
+                "record_audio": bool(device.state.get("record_audio", False)),
+                "audio_error": None,
+            },
+        )
         self._task = asyncio.create_task(self._run(), name="vision")
 
     async def stop(self) -> None:
@@ -79,12 +86,18 @@ class HubCamera:
     async def execute(
         self, device: DeviceRecord, capability: str, value: Any, command_id: str, expires_at: datetime
     ) -> str:
-        """Driver della sorgente `hub`: solo "registra i movimenti"."""
-        record = value.get("record_motion") if isinstance(value, dict) else None
-        if not isinstance(record, bool):
-            raise LumaError("validation_error", "Serve record_motion vero o falso", details={"field": "value"})
-        await self._post("/record-motion", {"on": int(record)})
-        self._ctx.registry.update_state(device.id, {"record_motion": record})
+        """Driver della sorgente `hub`: registrare i movimenti e mettere l'audio nelle clip."""
+        match value:
+            case {"record_motion": bool(on)} if len(value) == 1:
+                await self._post("/record-motion", {"on": int(on)})
+            case {"record_audio": bool(on)} if len(value) == 1:
+                await self._post("/record-audio", {"on": int(on)})
+                if not on:
+                    self._ctx.registry.update_state(device.id, {"audio_error": None})
+            case _:
+                message = "Serve record_motion oppure record_audio, vero o falso"
+                raise LumaError("validation_error", message, details={"field": "value"})
+        self._ctx.registry.update_state(device.id, value)
         return CONFIRMED
 
     async def record(self, principal: Principal, seconds: int) -> CommandView:
@@ -126,10 +139,11 @@ class HubCamera:
             await asyncio.sleep(RETRY_S)
 
     async def _listen(self) -> None:
-        record = int(bool(self._ctx.registry.get(HUB_CAMERA_ID).state.get("record_motion")))
+        device = self._ctx.registry.get(HUB_CAMERA_ID).state
+        params = {"record": int(bool(device.get("record_motion"))), "audio": int(bool(device.get("record_audio")))}
         async with (
             httpx.AsyncClient(base_url=self._url, timeout=TIMEOUT) as http,
-            http.stream("GET", "/events", params={"record": record}) as response,
+            http.stream("GET", "/events", params=params) as response,
         ):
             response.raise_for_status()
             async for line in response.aiter_lines():
@@ -141,6 +155,8 @@ class HubCamera:
         match event["type"]:
             case "ready":
                 self._status(None)
+            case "audio":
+                registry.update_state(HUB_CAMERA_ID, {"audio_error": event["error"]})
             case "error":
                 self._status(event["text"])
             case "motion":

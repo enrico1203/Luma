@@ -59,8 +59,8 @@
 
   const oggi = $derived(clip.filter((c) => giorniDa(orologio.adesso, new Date(c.started_at)) === 0).length);
 
-  function cambiaRegistrazione(v: boolean) {
-    if (cam) luma.dispositivo(cam.id, 'camera', { record_motion: v }, { record_motion: v });
+  function cambia(valore: Record<string, boolean>) {
+    if (cam) luma.dispositivo(cam.id, 'camera', valore, valore);
   }
 
   function miniatura(c: Clip) {
@@ -91,8 +91,17 @@
       {/if}
       {#if movimenti && !tutte}
         <div class="registra">
+          {#if 'record_audio' in cam.state}
+            <span>Audio</span>
+            <Interruttore
+              checked={!!cam.state.record_audio}
+              label="Audio nelle clip"
+              onchange={(v) => cambia({ record_audio: v })}
+              disabled={!cam.online}
+            />
+          {/if}
           <span>Registra i movimenti</span>
-          <Interruttore checked={registra} label="Registra i movimenti" onchange={cambiaRegistrazione} disabled={!cam.online} />
+          <Interruttore checked={registra} label="Registra i movimenti" onchange={(v) => cambia({ record_motion: v })} disabled={!cam.online} />
         </div>
       {/if}
     </div>

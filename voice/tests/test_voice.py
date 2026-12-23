@@ -91,3 +91,25 @@ def test_wake_alone_expires() -> None:
 def test_long_talk_is_checked_once_and_discarded() -> None:
     events, calls = hear((15, "Ieri sera abbiamo parlato a lungo, poi ho detto ehi Luma"))
     assert events == [] and calls == 1
+
+
+def test_the_microphone_opens_once_for_everyone(monkeypatch) -> None:
+    opened, closed = [], []
+
+    def fake(stop):
+        opened.append(1)
+        while not stop.wait(0.01):
+            yield b"\x01\x00" * voice.CHUNK
+        closed.append(1)
+
+    monkeypatch.setattr(voice, "microphone", fake)
+    shared = voice.SharedMicrophone()
+    with shared.open() as first:
+        with shared.open() as second:
+            assert first.get(timeout=2) == second.get(timeout=2)
+        first.get(timeout=2)
+        assert opened == [1] and closed == []
+    assert closed == [1]
+    with shared.open() as again:
+        assert again.get(timeout=2)
+    assert opened == [1, 1] and closed == [1, 1]

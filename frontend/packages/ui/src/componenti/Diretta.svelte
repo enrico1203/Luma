@@ -51,16 +51,18 @@
     if (conMjpeg) return;
     const connessione = new RTCPeerConnection();
     collega(connessione).catch(() => undefined); // ci pensa il prossimo controllo
-    // L'evento "playing" arriva anche senza immagini: conta solo se il video ha una misura e avanza.
-    let posizione = 0;
+    // Senza immagini l'evento "playing" arriva e il tempo avanza lo stesso, con un quadro nero di
+    // 2 pixel: contano solo i fotogrammi ricevuti.
+    let ricevuti = 1;
     let avanzato = Date.now();
     const controllo = setInterval(() => {
       if (document.hidden) {
         avanzato = Date.now(); // in secondo piano il browser ferma il video
         return;
       }
-      if (video?.videoWidth && video.currentTime !== posizione) {
-        posizione = video.currentTime;
+      const fotogrammi = video?.getVideoPlaybackQuality().totalVideoFrames ?? 0;
+      if (fotogrammi > ricevuti) {
+        ricevuti = fotogrammi;
         avanzato = Date.now();
         visibile = true;
         attesa = ATTESA_MIN_MS;

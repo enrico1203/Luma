@@ -169,6 +169,14 @@ def test_hub_webcam(tmp_path, monkeypatch) -> None:
         command = {"capability": "camera", "value": {"record_motion": False}}
         r = client.post("/api/v1/devices/hub/commands", headers=admin, json=command)
         assert r.json()["status"] == "confirmed"
+        # l'audio delle clip è spento finché non lo si accende
+        assert hub["state"]["record_audio"] is False
+        command = {"capability": "camera", "value": {"record_audio": True}}
+        assert client.post("/api/v1/devices/hub/commands", headers=admin, json=command).json()["status"] == "confirmed"
+        assert "POST vision/record-audio?on=1" in seen
+        run(client, ctx_of(client).hub_camera.handle, {"type": "audio", "error": "Il microfono non risponde"})
+        state = client.get("/api/v1/devices/hub", headers=admin).json()["state"]
+        assert state["record_audio"] is True and state["audio_error"] == "Il microfono non risponde"
         assert client.post("/api/v1/camera/hub/debug", headers=admin, json={"seconds": 30}).status_code == 204
         assert "POST vision/record?seconds=10" in seen
         assert "POST vision/record-motion?on=0" in seen

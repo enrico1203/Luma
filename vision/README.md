@@ -16,6 +16,8 @@ Una persona vale se l'oggetto "persona" ha almeno 0,55 (0,75 se prende più di m
 
 Una clip di movimento comincia 3 secondi prima del movimento, dura almeno 30 secondi e finisce 5 secondi dopo l'ultimo movimento, entro 90 secondi.
 
+Se l'opzione è accesa, `vision` legge il microfono da `voice` (`LUMA_VISION_AUDIO`), tiene in memoria gli ultimi 98 secondi e a fine clip aggiunge il pezzo giusto al video, senza ricodificarlo. Se il microfono manca la clip resta muta e il backend riceve l'errore.
+
 ## Consumi misurati il 18/12
 
 - Senza movimento: circa il 2% di un core per vision, l'1% per go2rtc.

@@ -111,6 +111,7 @@ Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) 
 - Nodo 1: movimento e clip caricate sull'hub.
 - Con più telecamere si vedono tutte insieme e un tocco ne apre una (`componenti/Mosaico.svelte`, in console e sul display). Sul display, con due telecamere, sotto ci sono gli ultimi movimenti.
 - Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. Una persona, una mano o un gesto possono far partire una routine (trigger `camera_detection`, `camera/hub.py` e `routines/engine.py`), che può mandare su Telegram il messaggio, la foto o il video dell'evento (`routines/actions.py`). Vede qualcuno e accende lo schermo; stima la luce della stanza e, con il tema automatico, rende scuro il display quando la stanza è buia. Lo schermo di sviluppo non permette di regolare la luminosità via software: si usano i suoi tasti. "Mostra debug" disegna i riquadri di quello che riconosce.
+- Audio nelle clip della webcam dell'hub: spento finché non si accende dalla pagina Telecamera, in console o sul display. Il microfono lo apre il servizio `voice`, che lo divide tra "Hey Luma" e `vision` (`GET /audio`). Con l'opzione accesa il microfono resta aperto, ma l'audio sta in memoria per meno di due minuti e si salva solo quello delle clip. La diretta è senza audio.
 - Diretta: WebRTC o MJPEG in casa, un fotogramma ogni due secondi da fuori. Il video sostituisce i fotogrammi solo quando avanza davvero (`packages/ui/src/componenti/Diretta.svelte`).
 
 ### Routine

@@ -86,6 +86,24 @@
   const mega = (byte: number) => (byte / 1e6).toLocaleString('it', { maximumFractionDigits: 1 });
 </script>
 
+{#snippet opzione(label: string, checked: boolean, valore: (v: boolean) => Record<string, boolean>)}
+  <div class="interruttore">
+    <span>{label}</span>
+    <Interruttore
+      {label}
+      {checked}
+      disabled={stato.occupato}
+      onchange={(v) =>
+        esegui(() =>
+          api.POST('/api/v1/devices/{device_id}/commands', {
+            params: { path: { device_id: camera!.id } },
+            body: { capability: 'camera', value: valore(v) },
+          }),
+        )}
+    />
+  </div>
+{/snippet}
+
 <h1>Telecamera</h1>
 <Avviso {stato} />
 
@@ -125,22 +143,15 @@
             </span>
           </div>
           {#if movimenti}
-            <div class="interruttore">
-              <span>Registra i movimenti</span>
-              <Interruttore
-              label="Registra i movimenti"
-              checked={registra}
-              disabled={stato.occupato}
-              onchange={(v) => {
-                const value = { record_motion: v };
-                esegui(() =>
-                  api.POST('/api/v1/devices/{device_id}/commands', { params: { path }, body: { capability: 'camera', value } }),
-                );
-              }}
-              />
+            <div class="opzioni">
+              {@render opzione('Registra i movimenti', registra, (v) => ({ record_motion: v }))}
+              {#if 'record_audio' in camera.state}
+                {@render opzione('Audio nelle clip', camera.state.record_audio === true, (v) => ({ record_audio: v }))}
+              {/if}
             </div>
           {/if}
         </div>
+        {#if camera.state.audio_error}<p class="errore" role="alert">{camera.state.audio_error}</p>{/if}
         {#if camera.state.vision_error}<p class="errore" role="alert">{camera.state.vision_error}</p>{/if}
 
         {#if aperta}
@@ -262,6 +273,11 @@
 {/if}
 
 <style>
+  .opzioni {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
   /* diretta a sinistra, movimenti a destra; su schermi stretti uno sotto l'altro */
   .palco {
     display: grid;

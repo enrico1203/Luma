@@ -44,8 +44,10 @@ class LiveVideo:
         self._url = urlsplit(f"{identity.hub_url}/api/v1/nodes/{identity.node_id}/video")
         self._token = identity.api_token
         self._writer: asyncio.StreamWriter | None = None
+        self._video = asyncio.Event()  # la telecamera sta mandando immagini
 
     def feed(self, data: bytes) -> None:
+        self._video.set()
         writer = self._writer
         if writer is None or writer.is_closing():
             return
@@ -57,6 +59,9 @@ class LiveVideo:
     async def run(self) -> None:
         """Tiene aperta la connessione finché il compito non viene annullato."""
         while True:
+            # go2rtc cerca il video solo nei primi 5 secondi: si apre la connessione quando c'è già.
+            self._video.clear()
+            await self._video.wait()
             try:
                 await self._connection()
             except OSError as exc:
