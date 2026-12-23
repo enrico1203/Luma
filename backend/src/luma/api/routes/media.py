@@ -22,6 +22,10 @@ class Play(BaseModel):
     uri: str | None = Field(
         None, max_length=200, description="Brano, album o playlist da GET /media/search. Vuoto = riprende"
     )
+    output_id: str | None = Field(
+        None, max_length=100, description="Dove ascoltare, da GET /media/outputs. Vuoto = quello attivo"
+    )
+    volume: int | None = Field(None, ge=0, le=100, description="Volume di partenza, impostato prima del suono")
 
 
 class Step(BaseModel):

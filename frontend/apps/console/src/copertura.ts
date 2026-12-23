@@ -3,7 +3,7 @@
 export const pagineApi = {
   accesso: ['App.svelte', 'lib/api.svelte.ts', 'lib/avvio.ts', 'pagine/Accesso.svelte'],
   primaAccensione: ['pagine/PrimaAccensione.svelte', 'componenti/Rete.svelte'],
-  casa: ['pagine/Casa.svelte'],
+  casa: ['pagine/Casa.svelte', 'componenti/Sensori.svelte'],
   agente: ['pagine/Agente.svelte', 'componenti/ConfigurazioneAgente.svelte'],
   avvisi: ['pagine/Avvisi.svelte'],
   telecamera: ['pagine/Telecamera.svelte', 'componenti/ZoneEscluse.svelte'],
@@ -25,6 +25,7 @@ export const riservate: Record<string, string> = {
   'GET /api/v1/camera/{device_id}/stream.mjpeg': 'Diretta della webcam dell’hub nella pagina Telecamera, letta da <img>.',
   'GET /api/v1/camera/clips/{clip_id}/thumbnail': 'Immagine della pagina Telecamera, letta da <img>.',
   'GET /api/v1/camera/clips/{clip_id}/video': 'Video della pagina Telecamera, letto da <video>.',
+  'GET /api/v1/nodes/{node_id}/radio': 'Il nodo chiede la chiave radio con il suo token.',
   'POST /api/v1/nodes/{node_id}/video': 'Il nodo trasmette la diretta con il suo token.',
   'POST /api/v1/nodes/{node_id}/clips': 'Il nodo consegna le clip con il suo token.',
   'POST /api/v1/auth/kiosk/lock': 'Solo il display può bloccare la sua sessione.',

@@ -1,4 +1,4 @@
-"""Video e clip dal nodo all'hub, attraverso l'API e con il token del nodo."""
+"""Richieste del nodo all'API dell'hub, con il suo token: video, clip e credenziali radio."""
 
 from __future__ import annotations
 
@@ -14,15 +14,27 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from luma_proto.enroll import LoraCredentials
+
 from .identity import Identity
 
 log = logging.getLogger(__name__)
 
-__all__ = ["LiveVideo", "ClipOutbox"]
+__all__ = ["LiveVideo", "ClipOutbox", "fetch_radio_credentials"]
 
 RETRY_S = 5.0
 MAX_BACKLOG = 1_000_000  # byte in attesa oltre i quali la rete non tiene il passo
 MAX_PENDING_CLIPS = 30
+
+
+def fetch_radio_credentials(identity: Identity) -> LoraCredentials:
+    """Indirizzo e chiave radio: servono a un nodo abbinato via WiFi che passa a LoRa."""
+    request = urllib.request.Request(
+        f"{identity.hub_url}/api/v1/nodes/{identity.node_id}/radio",
+        headers={"Authorization": f"Bearer {identity.api_token}"},
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return LoraCredentials.from_json(json.load(response))
 
 
 class LiveVideo:

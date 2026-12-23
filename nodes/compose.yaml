@@ -8,6 +8,7 @@ services:
     build:
       context: ..
       dockerfile: nodes/Dockerfile
+      target: nodo
     restart: unless-stopped
     # Rete dell'host: la pagina di stato mostra l'indirizzo vero del WiFi.
     network_mode: host

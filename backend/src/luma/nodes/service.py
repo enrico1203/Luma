@@ -407,12 +407,15 @@ class NodeService:
                 row.lora_key_enc = node.lora_key_enc
                 await s.commit()
             node.desired_rev = rev
+            renamed = node.name != body.name
             node.name = body.name
             self._desired[node_id] = config_json
             self._rev_status[node_id] = (rev, "pending", None)
             if is_gateway(old) != is_gateway(config_json):
                 await self._dynsec.set_gateway(node_id, node.mqtt_username, is_gateway(config_json))
             await self._sync_device(node_id)
+            if renamed and self._registry.find(node_id):
+                await self._registry.edit(node_id, name=body.name)
             self._publish(node_id)
             await self._publish_config(node_id)
             old_gw = (old.get("uplink") or {}).get("gateway")
@@ -575,6 +578,19 @@ class NodeService:
     def _api_token(self, node: Node) -> str:
         """Token del nodo per video e clip: si ricava dalla chiave dell'hub e vale finché il nodo esiste."""
         return self._keys.hash_token(f"node:{node.id}:{node.created_at.timestamp()}")
+
+    def radio_credentials(self, node_id: str) -> dict[str, Any]:
+        """Indirizzo e chiave radio, per un nodo abbinato via WiFi che passa a LoRa."""
+        node = self.get(node_id)
+        if node.lora_addr is None or node.lora_key_enc is None:
+            raise LumaError("node_not_found", "Questo nodo non usa la radio")
+        gateway = (self._desired[node_id].get("uplink") or {}).get("gateway")
+        key = self._keys.box.decrypt(node.lora_key_enc, aad=node_id.encode())
+        return {
+            "network": self._lora_network(self._desired.get(gateway) or self._desired[node_id]),
+            "addr": node.lora_addr,
+            "key_b64": base64.b64encode(key).decode(),
+        }
 
     def check_api_token(self, node_id: str, token: str) -> bool:
         node = self._nodes.get(node_id)

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Clima: dati del nodo con i sensori (di solito il nodo in giardino).
-  import { Scheda, Icon, SelettoreSegmenti, type NomeIcona } from '@luma/ui';
+  // La misura scelta sta nella scheda grande con il suo grafico; toccandone un'altra si scambiano.
+  import { PERIODI, Scheda, Icon, SelettoreSegmenti, type NomeIcona, type Periodo } from '@luma/ui';
   import type { Device, HistoryPoint } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { nav } from '../lib/navigazione.svelte';
@@ -23,24 +24,26 @@
   const st = $derived(sensore?.state ?? {});
   const nodo = $derived(sensore?.source.node_id ? luma.stato?.nodes?.[sensore.source.node_id] : undefined);
 
-  let periodo = $state<'24h' | '7g'>('24h');
+  let periodo = $state<Periodo>('24h');
+  let scelta = $state('temperature');
+  const metrica = $derived(sensore?.capabilities.includes(scelta) ? scelta : 'temperature');
   let punti = $state<HistoryPoint[]>([]);
   let errore = $state(false);
   // "adesso" del grafico: si aggiorna con i dati, non a ogni minuto
   let adessoGrafico = $state(new Date());
 
   let richiesta = 0;
-  async function carica(id: string, p: '24h' | '7g') {
+  async function carica(id: string, metric: string, p: Periodo) {
     const corrente = ++richiesta;
     const a = new Date();
-    const da = new Date(a.getTime() - (p === '24h' ? 24 : 168) * 3600000);
+    const da = new Date(a.getTime() - PERIODI[p].ore * 3600000);
     try {
       const h = await luma.client.history({
         device_id: id,
-        metric: 'temperature',
+        metric,
         from: da.toISOString(),
         to: a.toISOString(),
-        resolution: p === '24h' ? '15m' : '1h',
+        resolution: PERIODI[p].risoluzione,
       });
       if (corrente !== richiesta) return;
       punti = h.points;
@@ -54,11 +57,12 @@
   $effect(() => {
     const id = sensore?.id;
     const p = periodo;
+    const m = metrica;
     if (!attiva || !id) return;
     punti = [];
     errore = false;
-    carica(id, p);
-    const t = setInterval(() => carica(id, p), 5 * 60000);
+    carica(id, m, p);
+    const t = setInterval(() => carica(id, m, p), 5 * 60000);
     return () => {
       richiesta++;
       clearInterval(t);
@@ -77,30 +81,38 @@
   }
 
   interface Tessera {
+    /** capacità del sensore, oppure `segnale` */
     id: string;
     icona: NomeIcona;
     etichetta: string;
     valore: string;
     nota: string;
+    /** unità sull'asse del grafico e ampiezza minima della scala */
+    asse?: string;
+    ampiezza?: number;
   }
-  const tessere = $derived.by((): Tessera[] => {
+  const misure = $derived.by((): Tessera[] => {
     const out: Tessera[] = [];
     const c = sensore?.capabilities ?? [];
-    if (c.includes('humidity')) out.push({ id: 'h', icona: 'humidity', etichetta: 'Umidità', valore: misura(st.humidity, '%'), nota: umidita(st.humidity) });
+    out.push({ id: 'temperature', icona: 'climate', etichetta: 'Temperatura', valore: gradi(st.temperature), nota: '', asse: '°', ampiezza: 6 });
+    if (c.includes('humidity')) out.push({ id: 'humidity', asse: '%', ampiezza: 10, icona: 'humidity', etichetta: 'Umidità', valore: misura(st.humidity, '%'), nota: umidita(st.humidity) });
     if (c.includes('pressure'))
-      out.push({ id: 'p', icona: 'pressure', etichetta: 'Pressione', valore: misura(st.pressure, ' hPa'), nota: pressioneTendenza(st.pressure_trend) });
+      out.push({ id: 'pressure', ampiezza: 6, icona: 'pressure', etichetta: 'Pressione', valore: misura(st.pressure, ' hPa'), nota: pressioneTendenza(st.pressure_trend) });
     if (c.includes('illuminance'))
-      out.push({ id: 'l', icona: 'light', etichetta: 'Luce', valore: misura(st.illuminance, ' lux'), nota: luce(st.illuminance) });
-    if (c.includes('uv_index')) out.push({ id: 'u', icona: 'sun', etichetta: 'UV', valore: misura(st.uv_index, ''), nota: uv(st.uv_index) });
+      out.push({ id: 'illuminance', icona: 'light', etichetta: 'Luce', valore: misura(st.illuminance, ' lux'), nota: luce(st.illuminance) });
+    if (c.includes('uv_index')) out.push({ id: 'uv_index', ampiezza: 3, icona: 'sun', etichetta: 'UV', valore: misura(st.uv_index, ''), nota: uv(st.uv_index) });
     if (c.includes('voc_index'))
-      out.push({ id: 'v', icona: 'air', etichetta: 'Qualità aria', valore: aria(st.voc_index) || '–', nota: st.voc_index == null ? '' : `Indice VOC ${numero(st.voc_index)}` });
+      out.push({ id: 'voc_index', ampiezza: 50, icona: 'air', etichetta: 'Qualità aria', valore: aria(st.voc_index) || '–', nota: st.voc_index == null ? '' : `Indice VOC ${numero(st.voc_index)}` });
     if (nodo) {
       if (nodo.uplink === 'lora')
         out.push({ id: 's', icona: 'radio', etichetta: 'Segnale LoRa', valore: nodo.rssi != null ? `−${Math.abs(nodo.rssi)} dBm` : '–', nota: segnale(nodo.rssi) });
       else out.push({ id: 's', icona: 'wifi', etichetta: 'Segnale WiFi', valore: nodo.rssi != null ? `−${Math.abs(nodo.rssi)} dBm` : '–', nota: nodo.online ? 'In linea' : 'Non risponde' });
     }
-    return out.slice(0, 6);
+    return out;
   });
+  const principale = $derived(misure.find((m) => m.id === metrica) ?? misure[0]);
+  const tessere = $derived(misure.filter((m) => m !== principale).slice(0, 6));
+  const estremo = (v: number) => (principale.id === 'temperature' ? gradi(v) : numero(v) + (principale.asse ?? ''));
 </script>
 
 <div class="clima">
@@ -118,33 +130,35 @@
         segmenti={[
           { id: '24h', label: '24 ore' },
           { id: '7g', label: '7 giorni' },
+          { id: '30g', label: '30 giorni' },
         ]}
         valore={periodo}
-        onchange={(v) => (periodo = v as '24h' | '7g')}
+        onchange={(v) => (periodo = v as Periodo)}
       />
     </div>
     <div class="dati">
       <Scheda style="width:426px;height:396px;display:flex;flex-direction:column;justify-content:space-between">
         <div class="valore">
           <div>
-            <div class="etichetta"><span class="ic"><Icon name="climate" size={18} /></span>Temperatura</div>
-            <div class="grande">{gradi(st.temperature)}</div>
+            <div class="etichetta"><span class="ic"><Icon name={principale.icona} size={18} /></span>{principale.etichetta}</div>
+            <div class="grande" class:lungo={principale.valore.length > 6}>{principale.valore}</div>
           </div>
           {#if estremi}
             <div class="estremi">
-              <span>Max {gradi(estremi.max)}</span>
-              <span>Min {gradi(estremi.min)}</span>
+              <span>Max {estremo(estremi.max)}</span>
+              <span>Min {estremo(estremi.min)}</span>
             </div>
           {/if}
         </div>
         {#if errore && !punti.length}
           <p class="nota-grafico">Storico non disponibile</p>
         {:else}
-          <Grafico {punti} {periodo} adesso={adessoGrafico} />
+          <Grafico {punti} {periodo} adesso={adessoGrafico} nome={principale.etichetta} unita={principale.asse} ampiezza={principale.ampiezza} />
         {/if}
       </Scheda>
       <div class="tessere">
         {#each tessere as t (t.id)}
+          <button type="button" class="tocca" disabled={!sensore.capabilities.includes(t.id)} aria-label="Mostra il grafico: {t.etichetta}" onclick={() => (scelta = t.id)}>
           <Scheda pad={0} style="width:205px;height:121px;padding:16px 20px;display:flex;flex-direction:column;justify-content:space-between">
             <div class="etichetta"><span class="ic"><Icon name={t.icona} size={18} /></span>{t.etichetta}</div>
             <div>
@@ -152,6 +166,7 @@
               <div class="nota">{t.nota}</div>
             </div>
           </Scheda>
+          </button>
         {/each}
       </div>
     </div>
@@ -202,6 +217,14 @@
     line-height: 81px;
     letter-spacing: -0.01em;
   }
+  .grande.lungo {
+    font-size: 44px;
+  }
+  .tocca {
+    display: block;
+    text-align: left;
+    border-radius: 24px;
+  }
   .estremi {
     display: flex;
     flex-direction: column;
@@ -223,6 +246,7 @@
     line-height: 30px;
   }
   .nota {
+    min-height: 16px;
     font-size: 13px;
     font-weight: 500;
     line-height: 16px;

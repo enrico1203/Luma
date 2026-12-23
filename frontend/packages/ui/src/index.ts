@@ -21,3 +21,5 @@ export { default as Rilevamenti } from './componenti/Rilevamenti.svelte';
 export type { Rilevamento } from './componenti/Rilevamenti.svelte';
 export { default as Dialogo } from './componenti/Dialogo.svelte';
 export { Conversazione } from './conversazione.svelte';
+export { PERIODI, divisioni, tacche, testoTacca, tratti } from './andamento';
+export type { Periodo, Punto } from './andamento';

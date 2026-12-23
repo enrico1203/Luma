@@ -90,7 +90,6 @@ class Settings(BaseSettings):
     # Storico
     history_flush_s: float = 10.0
     history_flush_max: int = 500
-    history_raw_days: int = 30
     history_15m_days: int = 365
 
     # Sistema

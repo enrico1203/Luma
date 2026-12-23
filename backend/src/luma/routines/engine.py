@@ -2,7 +2,7 @@
 
 Tre sorgenti fanno scattare una routine:
 - le modifiche dello stato dei dispositivi (sensori, movimento, collegamento);
-- l'orologio, una volta al minuto (orari, sole, calendario, raccolta);
+- l'orologio, una volta al minuto (orari, sole, calendario, raccolta, situazioni che durano);
 - i messaggi Telegram, che arrivano dal bus degli eventi.
 
 Protezioni: margine sulle soglie, tempo minimo tra due esecuzioni, una sola
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -45,6 +46,8 @@ MAX_MISSED_MINUTES = 5
 DEFAULT_HYSTERESIS = {"temperature": 0.3, "humidity": 2, "pressure": 1, "uv_index": 0.5, "voc_index": 5}
 
 Chain = frozenset[str]
+# indice del trigger e dispositivo: "un dispositivo qualsiasi" tiene il conto di ognuno
+Key = tuple[int, str]
 
 
 @dataclass
@@ -55,8 +58,12 @@ class Active:
     name: str
     definition: dict[str, Any]
     last_run: float = 0.0
-    # indice del trigger -> la soglia è già superata
-    holding: dict[int, bool] = field(default_factory=dict)
+    # da quando la situazione di un trigger è vera (orologio monotòno)
+    since: dict[Key, float] = field(default_factory=dict)
+    # situazioni che hanno già fatto partire la routine: si riparte solo dopo che sono finite
+    fired: set[Key] = field(default_factory=set)
+    # letture recenti per i trigger sulla variazione
+    samples: dict[int, deque[tuple[float, float]]] = field(default_factory=dict)
     # la soglia è superata ma le condizioni non sono vere: si riprova alla lettura dopo
     waiting: bool = False
     task: asyncio.Task[None] | None = None
@@ -68,6 +75,11 @@ class Active:
     @property
     def options(self) -> dict[str, Any]:
         return self.definition.get("options") or {}
+
+    def end(self, key: Key) -> None:
+        self.since.pop(key, None)
+        self.fired.discard(key)
+        self.waiting = False
 
 
 def beyond(value: float, params: dict[str, Any]) -> bool:
@@ -89,12 +101,27 @@ def released(value: float, params: dict[str, Any], hysteresis: float) -> bool:
     return value <= params["value"] - hysteresis
 
 
+def changed(samples: deque[tuple[float, float]], value: float, now: float, params: dict[str, Any]) -> bool:
+    """La misura è salita o scesa di `delta` rispetto a uno dei valori degli ultimi `minutes` minuti."""
+    samples.append((now, value))
+    start = now - params["minutes"] * 60
+    # si tiene anche l'ultima lettura prima dell'inizio: era il valore in quel momento
+    while len(samples) > 1 and samples[1][0] <= start:
+        samples.popleft()
+    values = [v for _, v in samples]
+    difference = value - min(values) if params["direction"] == "up" else max(values) - value
+    return difference >= params["delta"]
+
+
 def in_time_range(now: datetime, params: dict[str, Any]) -> bool:
-    if params.get("days") and now.weekday() not in params["days"]:
-        return False
     current = now.strftime("%H:%M")
     after, before = params.get("after"), params.get("before")
-    if after and before and after > before:  # la fascia passa la mezzanotte
+    overnight = bool(after and before and after > before)
+    # dopo la mezzanotte conta il giorno in cui la fascia è cominciata
+    day = now - timedelta(days=1) if overnight and current < before else now
+    if params.get("days") and day.weekday() not in params["days"]:
+        return False
+    if overnight:
         return current >= after or current < before
     return (not after or current >= after) and (not before or current < before)
 
@@ -120,6 +147,7 @@ class RoutineEngine:
         self._tz = ZoneInfo(timezone)
         self._active: dict[str, Active] = {}
         self._caused: dict[str, tuple[float, Chain]] = {}
+        self._lost: set[str] = set()  # dispositivi che hanno smesso di rispondere da quando l'hub è acceso
         self._tasks: list[asyncio.Task[None]] = []
         bus.subscribe("connector_trigger", self._on_connector)
 
@@ -151,17 +179,34 @@ class RoutineEngine:
 
     def reload(self, routine: dict[str, Any] | None, routine_id: str) -> None:
         """Una routine è cambiata (None = cancellata)."""
-        old = self._active.pop(routine_id, None)
+        old = self._active.get(routine_id)
+        if old and routine and routine["enabled"] and routine["definition"] == old.definition:
+            old.name = routine["name"]  # un'esecuzione in attesa continua
+            return
+        self._active.pop(routine_id, None)
         if old and old.task:
             old.task.cancel()
         if routine is None or not routine["enabled"]:
             return
         active = Active(routine_id, routine["name"], routine["definition"], last_run=old.last_run if old else 0.0)
         for i, trigger in enumerate(active.triggers):
+            p = trigger["params"]
             if trigger["type"] == "sensor_value":
-                value = self._read(trigger["params"]["device_id"], trigger["params"]["capability"])
-                active.holding[i] = value is not None and beyond(value, trigger["params"])
+                value = self._read(p["device_id"], p["capability"])
+                if value is not None and beyond(value, p):
+                    self._already_true(active, i, p)
+            elif trigger["type"] == "device_state" and p.get("for_min"):
+                if self._read(p["device_id"], p["capability"]) == p["value"]:
+                    self._already_true(active, i, p)
         self._active[routine_id] = active
+
+    @staticmethod
+    def _already_true(active: Active, i: int, params: dict[str, Any]) -> None:
+        """Vero già al salvataggio o all'avvio: chi aspetta comincia a contare, gli altri attendono un cambio."""
+        key = (i, params["device_id"])
+        active.since[key] = time.monotonic()
+        if not params.get("for_min"):
+            active.fired.add(key)
 
     # --- dispositivi -------------------------------------------------------
 
@@ -182,8 +227,8 @@ class RoutineEngine:
         if parts[0] != "devices" or len(parts) < 3:
             return
         device_id, value = parts[1], message.body.get("value")
-        if parts[2] == "online" and value is False:
-            self._match("device_unreachable", device_id, lambda a, i, p: p["device_id"] in (None, device_id))
+        if parts[2] == "online":
+            self._on_online(device_id, bool(value))
         elif parts[2] == "state" and len(parts) == 4:
             key = parts[3]
             if key == "motion" and value is True:
@@ -192,37 +237,82 @@ class RoutineEngine:
                 self._match("gesture", device_id, lambda a, i, p: p["gesture"] == value)
             if key == "detected" and value:
                 self._match("camera_detection", device_id, lambda a, i, p: p["object"] == value)
-            self._match("sensor_value", device_id, lambda a, i, p: self._crossed(a, i, p, device_id, key, value))
-            self._match(
-                "device_state",
-                device_id,
-                lambda a, i, p: (
-                    p["device_id"] == device_id
-                    and CAPABILITIES[p["capability"]].state_key == key
-                    and p["value"] == value
-                ),
-            )
+            for active, i, kind, p in self._triggers_on(device_id):
+                if CAPABILITIES[p["capability"]].state_key != key:
+                    continue
+                if kind == "device_state":
+                    self._follow(active, i, device_id, p["value"] == value, p)
+                elif isinstance(value, (int, float)):
+                    self._on_measure(active, i, kind, p, value)
+
+    def _on_online(self, device_id: str, online: bool) -> None:
+        for active in list(self._active.values()):
+            for i, trigger in enumerate(active.triggers):
+                if trigger["type"] == "device_unreachable" and trigger["params"]["device_id"] in (None, device_id):
+                    self._follow(active, i, device_id, not online, trigger["params"])
+        if not online:
+            self._lost.add(device_id)
+        elif device_id in self._lost:  # all'avvio dell'hub tornano tutti in linea: non conta
+            self._lost.discard(device_id)
+            self._match("device_online", device_id, lambda a, i, p: p["device_id"] in (None, device_id))
+
+    def _triggers_on(self, device_id: str) -> list[tuple[Active, int, str, dict[str, Any]]]:
+        """I trigger che seguono una capacità di questo dispositivo."""
+        return [
+            (active, i, trigger["type"], trigger["params"])
+            for active in self._active.values()
+            for i, trigger in enumerate(active.triggers)
+            if trigger["type"] in ("sensor_value", "sensor_change", "device_state")
+            and trigger["params"]["device_id"] == device_id
+        ]
+
+    def _on_measure(self, active: Active, i: int, kind: str, params: dict[str, Any], value: float) -> None:
+        device_id = params["device_id"]
+        if kind == "sensor_change":
+            if changed(active.samples.setdefault(i, deque()), value, time.monotonic(), params):
+                self._fire(active, i, self._chain(device_id), _cause(device_id, params))
+                active.samples[i].clear()  # si ricomincia da qui
+            return
+        true = beyond(value, params)
+        if (i, device_id) in active.since:  # per finire deve tornare indietro oltre il margine
+            true = not released(value, params, margin(params, active.options.get("hysteresis")))
+        self._follow(active, i, device_id, true, params)
+
+    def _follow(self, active: Active, i: int, device_id: str, true: bool, params: dict[str, Any]) -> None:
+        """Segue una situazione: parte quando comincia, oppure dopo `for_min` minuti (vedi _check_held)."""
+        key = (i, device_id)
+        if not true:
+            active.end(key)
+            return
+        new = key not in active.since
+        active.since.setdefault(key, time.monotonic())
+        if active.triggers[i]["type"] == "sensor_value":
+            self._check_held(active, key)
+        elif new and not params.get("for_min"):
+            active.fired.add(key)
+            self._fire(active, i, self._chain(device_id), _cause(device_id, params))
+
+    def _check_held(self, active: Active, key: Key) -> None:
+        """Fa partire la routine se la situazione dura abbastanza. Se è in pausa si riprova più tardi."""
+        i, device_id = key
+        params = active.triggers[i]["params"]
+        if key in active.fired or time.monotonic() - active.since[key] < params.get("for_min", 0) * 60:
+            return
+        if self._fire(active, i, self._chain(device_id), _cause(device_id, params), key):
+            active.fired.add(key)
+
+    def _chain(self, device_id: str) -> Chain:
+        """Le routine che hanno causato, con un comando, le modifiche di questo dispositivo."""
+        deadline, chain = self._caused.get(device_id, (0.0, frozenset()))
+        return chain if deadline >= time.monotonic() else frozenset()
 
     def _match(self, kind: str, device_id: str, matches: Any) -> None:
         """Fa partire le routine con un trigger di questo tipo che corrisponde."""
-        deadline, chain = self._caused.get(device_id, (0.0, frozenset()))
-        if deadline < time.monotonic():
-            chain = frozenset()
+        chain = self._chain(device_id)
         for active in list(self._active.values()):
             for i, trigger in enumerate(active.triggers):
                 if trigger["type"] == kind and matches(active, i, trigger["params"]):
                     self._fire(active, i, chain, {"device_id": device_id})
-
-    @staticmethod
-    def _crossed(active: Active, i: int, params: dict[str, Any], device_id: str, key: str, value: Any) -> bool:
-        if params["device_id"] != device_id or params["capability"] != key or not isinstance(value, (int, float)):
-            return False
-        if active.holding.get(i):
-            hysteresis = margin(params, active.options.get("hysteresis"))
-            active.holding[i] = not released(value, params, hysteresis)
-            return False
-        active.holding[i] = beyond(value, params)
-        return active.holding[i]
 
     # --- orologio ----------------------------------------------------------
 
@@ -242,6 +332,10 @@ class RoutineEngine:
     def tick(self, minute: datetime) -> None:
         """Controlla i trigger legati all'ora, per il minuto indicato (ora locale)."""
         for active in list(self._active.values()):
+            for key in list(active.since):
+                trigger = active.triggers[key[0]]
+                if trigger["type"] == "device_unreachable" or self._online(key[1]):
+                    self._check_held(active, key)
             for i, trigger in enumerate(active.triggers):
                 if self._due(trigger["type"], trigger["params"], minute):
                     self._fire(active, i, frozenset(), {"at": minute.isoformat()})
@@ -289,28 +383,32 @@ class RoutineEngine:
 
     # --- esecuzione --------------------------------------------------------
 
-    def _fire(self, active: Active, i: int, chain: Chain, cause: dict[str, Any]) -> None:
+    def _fire(self, active: Active, i: int, chain: Chain, cause: dict[str, Any], key: Key | None = None) -> bool:
+        """Falso se la routine è occupata o in pausa: chi segue una situazione che dura riprova."""
         if active.id in chain:
             log.warning("routine_cycle_blocked", routine_id=active.id)
-            return
+            return True
         if active.task and not active.task.done():
-            return
-        if time.time() - active.last_run < active.options.get("cooldown_s", 60):
-            return
-        active.task = asyncio.create_task(self._run(active, i, chain, cause), name=f"routine-{active.id}")
+            if active.options.get("mode") != "restart" or not self._conditions_met(active.definition):
+                return False
+            active.task.cancel()
+        elif time.time() - active.last_run < active.options.get("cooldown_s", 60):
+            return False
+        active.task = asyncio.create_task(self._run(active, i, chain, cause, key), name=f"routine-{active.id}")
+        return True
 
-    async def _run(self, active: Active, i: int, chain: Chain, cause: dict[str, Any]) -> None:
+    async def _run(self, active: Active, i: int, chain: Chain, cause: dict[str, Any], key: Key | None) -> None:
         trigger = active.triggers[i]
         conditions = self.check_conditions(active.definition)
-        met = all(c["met"] for c in conditions)
+        met = self._conditions_met(active.definition)
         results: list[dict[str, Any]] = []
         if met:
             active.waiting = False
             active.last_run = time.time()
-            results = await self._execute(active.id, active.name, active.definition, chain)
-        elif trigger["type"] == "sensor_value":
+            results = await self._execute(active.id, active.name, active.definition, chain, cause)
+        elif key is not None:
             # "sotto 20 lux" e "dopo le 16": se fa buio alle 15:50 parte alle 16.
-            active.holding[i] = False
+            active.fired.discard(key)
             if active.waiting:
                 return  # già in cronologia
             active.waiting = True
@@ -320,7 +418,14 @@ class RoutineEngine:
         await self._save_run(active.id, {"type": trigger["type"], **cause}, status, conditions, results)
 
     async def _execute(
-        self, routine_id: str, name: str, definition: dict[str, Any], chain: Chain, *, skip_waits: bool = False
+        self,
+        routine_id: str,
+        name: str,
+        definition: dict[str, Any],
+        chain: Chain,
+        cause: dict[str, Any],
+        *,
+        skip_waits: bool = False,
     ) -> list[dict[str, Any]]:
         results = []
         for action in definition["actions"]:
@@ -329,14 +434,15 @@ class RoutineEngine:
                 self._caused[device_id] = (time.monotonic() + CAUSE_WINDOW_S, chain | {routine_id})
             if action["type"] == "wait" and skip_waits:
                 continue
-            results.append(await self._actions.run(name, action))
+            results.append(await self._actions.run(name, action, cause))
         return results
 
     async def test(self, routine: dict[str, Any]) -> dict[str, Any]:
         """Esegue subito le azioni, senza le attese, e dice quali condizioni sarebbero state vere."""
         conditions = self.check_conditions(routine["definition"])
+        first = routine["definition"]["triggers"][0]["params"]
         results = await self._execute(
-            routine["id"], routine["name"], routine["definition"], frozenset(), skip_waits=True
+            routine["id"], routine["name"], routine["definition"], frozenset(), _cause(None, first), skip_waits=True
         )
         await self._save_run(routine["id"], {"type": "test"}, "test", conditions, results)
         return {"actions": results, "conditions": conditions}
@@ -346,6 +452,12 @@ class RoutineEngine:
     def check_conditions(self, definition: dict[str, Any]) -> list[dict[str, Any]]:
         return [{**c, "met": self._met(c["type"], c["params"])} for c in definition.get("conditions", [])]
 
+    def _conditions_met(self, definition: dict[str, Any]) -> bool:
+        met = [c["met"] for c in self.check_conditions(definition)]
+        if (definition.get("options") or {}).get("match") == "any":
+            return any(met) or not met
+        return all(met)
+
     def _met(self, kind: str, params: dict[str, Any]) -> bool:
         match kind:
             case "time_range":
@@ -354,14 +466,38 @@ class RoutineEngine:
                 return self._read(params["device_id"], params["capability"]) == params["value"]
             case "sensor_value":
                 value = self._read(params["device_id"], params["capability"])
-                return value is not None and beyond(value, params)
+                # il valore di un sensore che non risponde è vecchio: non basta
+                return value is not None and self._online(params["device_id"]) and beyond(value, params)
             case "presence":
                 return self._motion_within(params["minutes"]) == params["present"]
+            case "device_connected":
+                return self._online(params["device_id"]) == params["online"]
+            case "daylight":
+                return self._is_day() == params["is_day"]
+            case "weather":
+                data = self._connector_data("weather")
+                value = {**next(iter(data.get("days", [])), {}), **data}.get(params["field"])
+                return value is not None and beyond(value, params)
         return False
 
     def _read(self, device_id: str, capability: str) -> Any:
         device = self._registry.find(device_id)
         return device.state.get(CAPABILITIES[capability].state_key) if device else None
+
+    def _online(self, device_id: str) -> bool:
+        device = self._registry.find(device_id)
+        return device is not None and device.online
+
+    def _is_day(self) -> bool | None:
+        """None senza la posizione della casa: la condizione non è mai vera."""
+        location = self._store.get("location")
+        if not location:
+            return None
+        now = datetime.now(self._tz)
+        sun = sun_times(location, now.date(), self._tz)
+        if not sun.get("sunrise") or not sun.get("sunset"):
+            return None
+        return sun["sunrise"] <= now < sun["sunset"]
 
     def _motion_within(self, minutes: int) -> bool:
         limit = utcnow() - timedelta(minutes=minutes)
@@ -411,6 +547,12 @@ class RoutineEngine:
         async with self._sessions() as s:
             await s.execute(delete(RoutineRun).where(RoutineRun.ts < utcnow() - timedelta(days=RUNS_KEPT_DAYS)))
             await s.commit()
+
+
+def _cause(device_id: str | None, params: dict[str, Any]) -> dict[str, Any]:
+    """Cosa ha fatto partire la routine: serve a {dispositivo} e {valore} nei testi."""
+    cause = {"device_id": device_id or params.get("device_id"), "capability": params.get("capability")}
+    return {k: v for k, v in cause.items() if v is not None}
 
 
 def _same_minute(a: datetime, b: datetime) -> bool:

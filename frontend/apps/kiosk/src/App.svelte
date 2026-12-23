@@ -13,6 +13,7 @@
   import { plurale } from './lib/formato';
   import BarraAlta from './componenti/BarraAlta.svelte';
   import MiniPlayer from './componenti/MiniPlayer.svelte';
+  import SceltaUscita from './componenti/SceltaUscita.svelte';
   import Avvisi from './componenti/Avvisi.svelte';
   import Home from './schermate/Home.svelte';
   import Musica from './schermate/Musica.svelte';
@@ -342,6 +343,7 @@
   <PrimaAccensione aperta={primaAccensione} />
   <Sveglia {sveglia} />
   <Riposo aperto={riposo && !sveglia && !mostraWifi && !primaAccensione} onsveglia={sveglia_} />
+  <SceltaUscita />
   <Avvisi />
 </div>
 

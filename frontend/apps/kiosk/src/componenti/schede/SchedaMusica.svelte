@@ -13,8 +13,8 @@
   function playPausa(e: MouseEvent) {
     e.stopPropagation();
     if (!m) return;
-    const play = !m.playing;
-    luma.musica({ action: play ? 'play' : 'pause' }, { playing: play });
+    if (m.playing) luma.musica({ action: 'pause' }, { playing: false });
+    else luma.riproduci();
   }
 </script>
 

@@ -1275,6 +1275,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nodes/{node_id}/radio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Credenziali radio, chieste dal nodo quando passa a LoRa (token del nodo) */
+        get: operations["radio_credentials_api_v1_nodes__node_id__radio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes/{node_id}/video": {
         parameters: {
             query?: never;
@@ -3944,10 +3961,20 @@ export interface components {
              */
             action: "play";
             /**
+             * Output Id
+             * @description Dove ascoltare, da GET /media/outputs. Vuoto = quello attivo
+             */
+            output_id?: string | null;
+            /**
              * Uri
              * @description Brano, album o playlist da GET /media/search. Vuoto = riprende
              */
             uri?: string | null;
+            /**
+             * Volume
+             * @description Volume di partenza, impostato prima del suono
+             */
+            volume?: number | null;
         };
         /** Point */
         Point: {
@@ -4182,6 +4209,20 @@ export interface components {
              * @description Margine della soglia per non scattare a ripetizione
              */
             hysteresis?: number | null;
+            /**
+             * Match
+             * @description Condizioni: tutte vere, oppure almeno una
+             * @default all
+             * @enum {string}
+             */
+            match?: "all" | "any";
+            /**
+             * Mode
+             * @description Nuovo evento durante l'esecuzione: si ignora, oppure si ricomincia da capo
+             * @default single
+             * @enum {string}
+             */
+            mode?: "single" | "restart";
         };
         /** RoutineOut */
         RoutineOut: {
@@ -4345,6 +4386,11 @@ export interface components {
             display: components["schemas"]["DisplaySettings"];
             /** Display Pin Set */
             display_pin_set: boolean;
+            /**
+             * History Keep Days
+             * @description Giorni di conservazione di ogni lettura dei sensori
+             */
+            history_keep_days: number;
             /** Home Name */
             home_name: string | null;
             /** Language */
@@ -4358,6 +4404,8 @@ export interface components {
             /** Clips Keep Days */
             clips_keep_days?: number | null;
             display?: components["schemas"]["DisplaySettings"] | null;
+            /** History Keep Days */
+            history_keep_days?: number | null;
             /** Home Name */
             home_name?: string | null;
             /** Language */
@@ -12603,6 +12651,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EinkOut"];
+                };
+            };
+            /** @description Richiesta non valida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accesso richiesto */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permesso negato */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Non trovato */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflitto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Dati non validi */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Troppi tentativi */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    radio_credentials_api_v1_nodes__node_id__radio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoraCredentials"];
                 };
             };
             /** @description Richiesta non valida */

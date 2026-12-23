@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
@@ -15,6 +16,7 @@ from luma.camera.clips import ClipService
 from luma.connectors.service import ConnectorService
 from luma.core.permissions import Principal, Role
 from luma.core.state import StateStore
+from luma.devices.capabilities import CAPABILITIES
 from luma.devices.service import DeviceService
 from luma.errors import LumaError
 from luma.nodes.service import NodeService
@@ -25,6 +27,9 @@ log = structlog.get_logger(__name__)
 HUB_CAMERA = "hub"
 CLIP_WAIT_S = 180  # una clip di movimento dura al massimo 90 secondi, poi va salvata
 CLIP_POLL_S = 2
+PLACEHOLDER = re.compile(r"\{([\w-]+(?:\.\w+)?)\}")
+
+Cause = dict[str, Any]
 
 
 class ActionRunner:
@@ -47,7 +52,7 @@ class ActionRunner:
         self._connectors = connectors
         self._notifications = notifications
         self._tz = ZoneInfo(timezone)
-        self._handlers: dict[str, Callable[[str, dict[str, Any]], Awaitable[str]]] = {
+        self._handlers: dict[str, Callable[[str, dict[str, Any], Cause], Awaitable[str]]] = {
             "device_command": self._device_command,
             "node_command": self._node_command,
             "notify": self._notify,
@@ -57,10 +62,10 @@ class ActionRunner:
             "wait": self._wait,
         }
 
-    async def run(self, routine: str, action: dict[str, Any]) -> dict[str, Any]:
-        """Restituisce l'azione con l'esito: sent, confirmed, done oppure failed."""
+    async def run(self, routine: str, action: dict[str, Any], cause: Cause) -> dict[str, Any]:
+        """Restituisce l'azione con l'esito: sent, confirmed, done oppure failed. `cause` è l'evento di partenza."""
         try:
-            status = await self._handlers[action["type"]](routine, action["params"])
+            status = await self._handlers[action["type"]](routine, action["params"], cause)
             return {**action, "status": status}
         except LumaError as exc:
             return {**action, "status": "failed", "error": exc.message}
@@ -72,11 +77,11 @@ class ActionRunner:
     def _principal(routine: str) -> Principal:
         return Principal(user_id="routine", username=f"routine {routine}"[:64], role=Role.admin, kind="routine")
 
-    async def _device_command(self, routine: str, p: dict[str, Any]) -> str:
+    async def _device_command(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
         view = await self._devices.command(self._principal(routine), p["device_id"], p["capability"], p["value"], None)
         return self._command_status(view)
 
-    async def _node_command(self, routine: str, p: dict[str, Any]) -> str:
+    async def _node_command(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
         view = await self._nodes.command(self._principal(routine), p["node_id"], p["command"], p["args"], None)
         return self._command_status(view)
 
@@ -86,16 +91,19 @@ class ActionRunner:
             raise RuntimeError(view.detail or "comando non riuscito")
         return view.status
 
-    async def _notify(self, routine: str, p: dict[str, Any]) -> str:
-        await self._notifications.notify(self.fill(p["text"]), title=routine, source="routine")
+    async def _notify(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
+        await self._notifications.notify(self.fill(p["text"], cause), title=routine, source="routine")
         return "done"
 
-    async def _telegram(self, routine: str, p: dict[str, Any]) -> str:
+    async def _telegram(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
         bots = [p["connector_id"]] if p.get("connector_id") else self._connectors.active_of("telegram")
         if not bots:
             raise RuntimeError("Nessun bot Telegram attivo")
-        params: dict[str, Any] = {"text": self.fill(p["text"]), "chat_id": p.get("chat_id")}
-        action = "send_photo" if p["photo"] else "send_message"
+        params: dict[str, Any] = {"text": self.fill(p["text"], cause), "chat_id": p.get("chat_id")}
+        action = "send_message"
+        if p["photo"]:
+            action = "send_photo"
+            params["camera_id"] = p.get("camera_id")
         if p.get("video"):
             action = "send_video"
             params["clip_id"] = await self._event_clip(routine, p.get("camera_id") or HUB_CAMERA, p["video_seconds"])
@@ -103,11 +111,11 @@ class ActionRunner:
             await self._connectors.run_action(bot, action, params)
         return "done"
 
-    async def _music(self, routine: str, p: dict[str, Any]) -> str:
+    async def _music(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
         await self._connectors.run_action("spotify", "command", {"action": p["action"], "uri": p["uri"]})
         return "done"
 
-    async def _record(self, routine: str, p: dict[str, Any]) -> str:
+    async def _record(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
         return self._command_status(await self._start_recording(routine, p["device_id"], p["seconds"]))
 
     async def _start_recording(self, routine: str, device_id: str | None, seconds: int) -> Any:
@@ -134,18 +142,47 @@ class ActionRunner:
                 return new[-1].id  # la più vecchia tra le nuove: quella dell'evento
         raise RuntimeError("La telecamera non ha salvato il video in tempo")
 
-    async def _wait(self, routine: str, p: dict[str, Any]) -> str:
+    async def _wait(self, routine: str, p: dict[str, Any], cause: Cause) -> str:
         await asyncio.sleep(p["seconds"])
         return "done"
 
     # --- testi -------------------------------------------------------------
 
-    def fill(self, text: str) -> str:
-        """Sostituisce {meteo}, {impegni} e {rifiuti} con i dati dei connettori."""
-        for name, value in (("{meteo}", self._weather), ("{impegni}", self._events), ("{rifiuti}", self._waste)):
-            if name in text:
-                text = text.replace(name, value())
-        return text
+    def fill(self, text: str, cause: Cause | None = None) -> str:
+        """Sostituisce i segnaposto: {meteo}, {dispositivo}, {n2.temperature}... Quelli sconosciuti restano."""
+        cause = cause or {}
+        values: dict[str, Callable[[], str]] = {
+            "meteo": self._weather,
+            "impegni": self._events,
+            "rifiuti": self._waste,
+            "ora": lambda: f"{datetime.now(self._tz):%H:%M}",
+            "dispositivo": lambda: self._device_name(cause.get("device_id")),
+            "valore": lambda: self._measure(cause.get("device_id"), cause.get("capability")),
+            "messaggio": lambda: str(cause.get("text", "")),
+        }
+
+        def replace(match: re.Match[str]) -> str:
+            name = match[1]
+            if "." in name:
+                device_id, capability = name.split(".")
+                return self._measure(device_id, capability) if capability in CAPABILITIES else match[0]
+            return values[name]() if name in values else match[0]
+
+        return PLACEHOLDER.sub(replace, text)
+
+    def _device_name(self, device_id: str | None) -> str:
+        return self._state.get(f"devices/{device_id}/name") or "un dispositivo"
+
+    def _measure(self, device_id: str | None, name: str | None) -> str:
+        """ "21,4 °C", oppure "sì" e "no" per le capacità vere o false."""
+        capability = CAPABILITIES.get(name or "")
+        value = self._state.get(f"devices/{device_id}/state/{capability.state_key}") if capability else None
+        if capability is None or value is None:
+            return "non disponibile"
+        if isinstance(value, bool):
+            return "sì" if value else "no"
+        text = f"{value:.1f}".removesuffix(".0").replace(".", ",") if isinstance(value, float) else str(value)
+        return f"{text} {capability.unit}" if capability.unit else text
 
     def _data(self, connector_id: str) -> dict[str, Any]:
         return self._state.get(f"connectors/{connector_id}/data") or {}
@@ -163,7 +200,7 @@ class ActionRunner:
         today = datetime.now(self._tz).date()
         events = [
             (datetime.fromisoformat(e["start"]).astimezone(self._tz), e)
-            for e in self._data("calendar").get("events", [])
+            for e in self._state.get("calendar/events") or []
         ]
         lines = [
             e["title"] if e.get("all_day") else f"{start:%H:%M} {e['title']}"

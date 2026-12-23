@@ -9,16 +9,36 @@
 
   const gruppi = [
     { key: 'triggers', titolo: 'Se', nota: 'Basta uno di questi eventi.', aggiungi: 'evento' },
-    { key: 'conditions', titolo: 'Solo se', nota: 'Facoltative: devono essere vere tutte.', aggiungi: 'condizione' },
+    { key: 'conditions', titolo: 'Solo se', nota: 'Facoltative.', aggiungi: 'condizione' },
     { key: 'actions', titolo: 'Allora', nota: 'Le azioni, una dopo l’altra.', aggiungi: 'azione' },
   ] as const;
   type Gruppo = (typeof gruppi)[number]['key'];
   type Blocco = { type: string; params: Record<string, unknown> };
   const GIORNI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
   const GESTI = ['pollice in su', 'pollice in giù', 'mano aperta', 'pugno', 'indice in su', 'segno di vittoria', 'segno “ti amo”'];
+  const DATI_METEO = ['temperatura fuori (°C)', 'umidità fuori (%)', 'vento (km/h)', 'probabilità di pioggia oggi (%)', 'indice UV', 'massima di oggi (°C)', 'minima di oggi (°C)'];
+  const COMANDI_NODO: Record<string, string> = {
+    read_now: 'leggi subito i sensori',
+    eink_page: 'cambia pagina dell’e-ink',
+    eink_refresh: 'aggiorna l’e-ink',
+    camera_record: 'registra un video',
+    wifi_window: 'accendi il WiFi per un po’',
+    reboot: 'riavvia',
+  };
+  /** Gli argomenti di ogni comando (backend/src/luma/nodes/commands.py). */
+  function argomenti(comando: string, schema: Schema): Schema {
+    const intero = (title: string, minimum: number, maximum: number) => ({ type: 'integer', title, minimum, maximum });
+    const campi: Record<string, Record<string, Schema>> = {
+      eink_page: { page: { type: 'string', title: 'Pagina', enum: ['normal', 'status', 'debug'], nomi: ['sensori', 'stato', 'tecnica'] } },
+      camera_record: { seconds: intero('Secondi', 5, 60) },
+      wifi_window: { minutes: intero('Minuti', 1, 60) },
+    };
+    return { ...schema, type: 'object', title: '', properties: campi[comando] ?? {} };
+  }
   const icone: Record<string, NomeIcona> = {
     sensor_value: 'climate',
     device_state: 'check',
+    sensor_change: 'climate',
     motion: 'motion',
     camera_detection: 'camera',
     gesture: 'camera',
@@ -30,6 +50,10 @@
     telegram_message: 'chat',
     telegram: 'chat',
     device_unreachable: 'wifi',
+    device_online: 'wifi',
+    device_connected: 'wifi',
+    daylight: 'sun',
+    weather: 'air',
     presence: 'motion',
     device_command: 'light',
     notify: 'bell',
@@ -40,6 +64,8 @@
   };
   const esiti: Record<string, string> = {
     done: 'eseguita',
+    sent: 'inviata',
+    confirmed: 'confermata',
     failed: 'non riuscita',
     skipped: 'condizioni non soddisfatte',
     test: 'prova',
@@ -59,7 +85,9 @@
     nome = $state(''),
     attiva = $state(true),
     pausa = $state(60),
-    margine = $state<number>();
+    margine = $state<number>(),
+    unione = $state<'all' | 'any'>('all'),
+    ripetizione = $state<'single' | 'restart'>('single');
   let obiettivo = $state<string | null>(null);
   /** gruppo di cui è aperto il catalogo dei blocchi da aggiungere */
   let catalogo = $state<Gruppo | null>(null);
@@ -130,6 +158,10 @@
       );
     }
     if (nome === 'op') return { ...schema, pulsanti: true, nomi: ['sotto la soglia', 'sopra la soglia'] };
+    if (nome === 'direction') return { ...schema, pulsanti: true, nomi: ['sale', 'scende'] };
+    if (nome === 'field') return { ...schema, nomi: DATI_METEO };
+    if (nome === 'command') return { ...schema, enum: Object.keys(COMANDI_NODO), nomi: Object.values(COMANDI_NODO) };
+    if (nome === 'args') return argomenti(String(oggetto.command ?? ''), schema);
     if (nome === 'event') return { ...schema, pulsanti: true, nomi: ['alba', 'tramonto'] };
     if (nome === 'action') return { ...schema, pulsanti: true, nomi: ['riprendi', 'metti in pausa'] };
     if (nome === 'value' && !schema.type) {
@@ -137,7 +169,7 @@
       const animazioni = scelto?.options?.effects;
       if (c?.name === 'effect' && Array.isArray(animazioni)) return { type: 'string', title: 'Valore', enum: animazioni };
       if (c?.value_type === 'boolean')
-        return { title: 'Valore', default: schema.default, enum: [true, false], nomi: ['acceso', 'spento'] };
+        return { title: 'Valore', default: schema.default, enum: [true, false], nomi: c.name === 'switch' ? ['acceso', 'spento'] : ['sì', 'no'] };
       if (c && ['integer', 'number', 'string'].includes(c.value_type))
         return { type: c.value_type, minimum: c.minimum ?? undefined, maximum: c.maximum ?? undefined };
     }
@@ -159,6 +191,8 @@
     attiva = r?.enabled ?? true;
     pausa = r?.definition.options?.cooldown_s ?? 60;
     margine = r?.definition.options?.hysteresis ?? undefined;
+    unione = r?.definition.options?.match ?? 'all';
+    ripetizione = r?.definition.options?.mode ?? 'single';
     obiettivo = r?.definition.goal ?? null;
     riempi(r?.definition);
   }
@@ -177,7 +211,7 @@
     const definition = {
       ...$state.snapshot(blocchi),
       goal: obiettivo,
-      options: { cooldown_s: pausa, hysteresis: margine ?? null },
+      options: { cooldown_s: pausa, hysteresis: margine ?? null, match: unione, mode: ripetizione },
     };
     const body = { name: nome.trim(), enabled: attiva, definition };
     const r = id
@@ -247,6 +281,12 @@
       <div class="gruppo">
         <h2 class="sezione">{g.titolo}</h2>
         <p class="nota">{g.nota}</p>
+        {#if g.key === 'conditions' && blocchi.conditions.length > 1}
+          <div class="scelte" role="group" aria-label="Quante condizioni servono">
+            <button aria-pressed={unione === 'all'} onclick={() => (unione = 'all')}>Tutte vere</button>
+            <button aria-pressed={unione === 'any'} onclick={() => (unione = 'any')}>Ne basta una</button>
+          </div>
+        {/if}
         {#each blocchi[g.key] as b, i (b)}
           <div class="blocco modulo-piatto">
             <div class="blocco-titolo">
@@ -287,6 +327,11 @@
         <label class="campo">Pausa minima (s)<input type="number" min="0" max="86400" bind:value={pausa} /></label>
         <label class="campo">Margine della soglia<input type="number" min="0" step="any" bind:value={margine} /></label>
       </div>
+      <div class="scelte" role="group" aria-label="Se arriva un altro evento mentre la routine è in corso">
+        <button aria-pressed={ripetizione === 'single'} onclick={() => (ripetizione = 'single')}>Ignora i nuovi eventi</button>
+        <button aria-pressed={ripetizione === 'restart'} onclick={() => (ripetizione = 'restart')}>Ricomincia da capo</button>
+      </div>
+      <p class="nota">“Ricomincia da capo” serve con un’attesa: la luce si spegne 5 minuti dopo l’ultimo movimento, non dopo il primo.</p>
       <p class="nota">La pausa evita che la routine riparta subito. Il margine evita che una misura vicina alla soglia la faccia scattare a ripetizione.</p>
     </details>
 
@@ -322,8 +367,8 @@
     </div>
     {#if prova}
       <h2>Esito della prova</h2>
-      {#each prova.conditions as c}<p>Condizione {c.type}: {c.met ? 'vera' : 'falsa'}</p>{/each}
-      {#each prova.actions as a}<p class:errore={a.status === 'failed'}>{a.type}: {esiti[String(a.status)]} {a.detail ?? ''}</p>{/each}
+      {#each prova.conditions as c}<p>{nomeDi('conditions', String(c.type))}: {c.met ? 'vera' : 'falsa'}</p>{/each}
+      {#each prova.actions as a}<p class:errore={a.status === 'failed'}>{nomeDi('actions', String(a.type))}: {esiti[String(a.status)]}{a.error ? `. ${a.error}` : ''}</p>{/each}
     {/if}
     {#if cronologia}
       <h2>Cronologia</h2>
@@ -333,7 +378,7 @@
             <tr>
               <td>{new Date(r.ts).toLocaleString('it')}</td>
               <td>{esiti[r.status]}</td>
-              <td>{r.actions.filter((a) => a.status === 'failed').map((a) => a.detail ?? a.type).join(', ')}</td>
+              <td>{r.actions.filter((a) => a.status === 'failed').map((a) => a.error ?? nomeDi('actions', String(a.type))).join(', ')}</td>
             </tr>
           {:else}<tr><td>La routine non è ancora partita.</td></tr>{/each}
         </tbody>

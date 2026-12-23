@@ -74,5 +74,14 @@ test('la schermata Musica comanda il lettore, mostra la coda e cambia dispositiv
   await expect(page.getByText('Nessun dispositivo Spotify acceso')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aggiungi ai preferiti' })).toBeVisible();
   expect(comandi).toEqual([{ action: 'transfer', output_id: 'd2' }, { action: 'pause' }, { action: 'like', liked: true }]);
+  // play chiede dove ascoltare e parte a volume basso
+  await schermata.getByRole('button', { name: 'Riproduci' }).click();
+  const scelta = page.getByRole('dialog', { name: 'Dove vuoi ascoltare?' });
+  await expect(scelta.getByRole('button', { name: 'Salotto' })).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/dove-ascoltare.png' });
+  expect(comandi.length).toBe(3);
+  await scelta.getByRole('button', { name: 'Salotto' }).click();
+  await expect.poll(() => comandi[3]).toEqual({ action: 'play', output_id: 'd2', volume: 30 });
   expect(errori).toEqual([]);
 });

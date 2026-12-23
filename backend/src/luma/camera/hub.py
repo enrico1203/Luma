@@ -58,7 +58,11 @@ class HubCamera:
             return
         registry.register_driver("hub", self)
         device = await registry.upsert(
-            HUB_CAMERA_ID, name="Hub", kind="camera", source={"type": "hub"}, capabilities=["camera", "motion"]
+            HUB_CAMERA_ID,
+            name="Hub",
+            kind="camera",
+            source={"type": "hub"},
+            capabilities=["camera", "motion", "room_dark"],
         )
         registry.set_online(HUB_CAMERA_ID, True)
         registry.update_state(HUB_CAMERA_ID, {"record_motion": bool(device.state.get("record_motion", True))})
@@ -177,6 +181,7 @@ class HubCamera:
 
     def _status(self, error: str | None) -> None:
         self._ctx.registry.update_state(HUB_CAMERA_ID, {"vision_error": error})
+        self._ctx.registry.set_online(HUB_CAMERA_ID, error is None)
 
     async def _wake_display(self) -> None:
         """Qualcuno davanti all'hub: il display esce dal riposo e, se era spento, si accende."""

@@ -118,6 +118,7 @@ ADMIN: set[Operation] = {
 # Entrano con un token proprio: quello di rinnovo oppure quello del nodo.
 OWN_TOKEN: set[Operation] = {
     ("POST", "/auth/refresh"),
+    ("GET", "/nodes/{node_id}/radio"),
     ("POST", "/nodes/{node_id}/clips"),
     ("POST", "/nodes/{node_id}/video"),
 }
@@ -152,8 +153,9 @@ def test_every_operation_checks_the_role(client: TestClient) -> None:
     display = allowed(client, {"X-Luma-Listener": "kiosk"})
     assert everything - member - display == ADMIN | OWN_TOKEN
     assert member & ADMIN == display & ADMIN == set()
-    # Il display non tocca gli account e non crea routine o sveglie senza PIN.
-    assert not {("PATCH", "/users/me"), ("POST", "/api-keys"), ("POST", "/routines"), ("POST", "/alarms")} & display
+    # Il display non tocca gli account e non crea sveglie senza PIN. Le routine sono libere.
+    assert not {("PATCH", "/users/me"), ("POST", "/api-keys"), ("POST", "/alarms")} & display
+    assert {("POST", "/routines"), ("DELETE", "/routines/{routine_id}")} <= display
 
 
 def test_guest_does_not_see_media(client: TestClient) -> None:

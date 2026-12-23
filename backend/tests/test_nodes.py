@@ -227,3 +227,31 @@ def test_delete_node(client: TestClient) -> None:
     assert client.get("/api/v1/nodes/n2", headers=admin).status_code == 404
     assert client.get("/api/v1/devices/n2", headers=admin).status_code == 404
     assert ctx_of(client).nodes.peers_payload("n1")["peers"] == []
+
+
+def test_node_asks_for_radio_credentials(client: TestClient) -> None:
+    """Un nodo abbinato via WiFi passa a LoRa: riceve indirizzo e chiave solo con il suo token."""
+    admin = setup_admin(client)
+    approve(client, admin, enroll(client), GATEWAY_CFG)
+    claim = enroll(client, code="222222")
+    approve(client, admin, claim, {"name": "Orto", "uplink": {"type": "mqtt"}, "modules": {}}, code="222222")
+    token = client.get(f"/api/v1/nodes/enroll/{claim}").json()["credentials"]["api_token"]
+    node = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/nodes/n2/radio", headers=node).status_code == 404
+    body = {"name": "Orto", "uplink": {"type": "lora", "gateway": "n1"}, "modules": {}}
+    assert client.put("/api/v1/nodes/n2/config", headers=admin, json=body).status_code == 200
+    r = client.get("/api/v1/nodes/n2/radio", headers=node)
+    assert r.status_code == 200 and r.json()["addr"] == 2 and len(r.json()["key_b64"]) == 24
+    assert client.get("/api/v1/nodes/n2/radio", headers=admin).status_code == 401
+    assert client.get("/api/v1/nodes/n1/radio", headers=node).status_code == 401
+
+
+def test_renaming_a_node_renames_its_device(client: TestClient) -> None:
+    admin = setup_admin(client)
+    modules = {"env_hat": {"enabled": True, "sensors": ["temperature"]}}
+    cfg = {"name": "Nuovo nodo", "uplink": {"type": "mqtt"}, "modules": modules}
+    approve(client, admin, enroll(client), cfg)
+    assert client.get("/api/v1/devices/n1", headers=admin).json()["name"] == "Nuovo nodo"
+    r = client.put("/api/v1/nodes/n1/config", headers=admin, json={**cfg, "name": "Giardino"})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/v1/devices/n1", headers=admin).json()["name"] == "Giardino"

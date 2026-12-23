@@ -117,9 +117,9 @@ class AppContext:
         devices = DeviceService(registry, commands, settings.device_command_timeout_s)
         history = HistoryService(
             sessions,
+            store,
             flush_s=settings.history_flush_s,
             flush_max=settings.history_flush_max,
-            raw_days=settings.history_raw_days,
             m15_days=settings.history_15m_days,
         )
         nodes = NodeService(sessions, settings, keys, mqtt, dynsec, registry, commands, state, bus)

@@ -4805,6 +4805,19 @@
             "title": "Action",
             "type": "string"
           },
+          "output_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dove ascoltare, da GET /media/outputs. Vuoto = quello attivo",
+            "title": "Output Id"
+          },
           "uri": {
             "anyOf": [
               {
@@ -4817,6 +4830,20 @@
             ],
             "description": "Brano, album o playlist da GET /media/search. Vuoto = riprende",
             "title": "Uri"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Volume di partenza, impostato prima del suono",
+            "title": "Volume"
           }
         },
         "required": [
@@ -5504,6 +5531,26 @@
             ],
             "description": "Margine della soglia per non scattare a ripetizione",
             "title": "Hysteresis"
+          },
+          "match": {
+            "default": "all",
+            "description": "Condizioni: tutte vere, oppure almeno una",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "title": "Match",
+            "type": "string"
+          },
+          "mode": {
+            "default": "single",
+            "description": "Nuovo evento durante l'esecuzione: si ignora, oppure si ricomincia da capo",
+            "enum": [
+              "single",
+              "restart"
+            ],
+            "title": "Mode",
+            "type": "string"
           }
         },
         "title": "RoutineOptions",
@@ -5857,6 +5904,11 @@
             "title": "Display Pin Set",
             "type": "boolean"
           },
+          "history_keep_days": {
+            "description": "Giorni di conservazione di ogni lettura dei sensori",
+            "title": "History Keep Days",
+            "type": "integer"
+          },
           "home_name": {
             "anyOf": [
               {
@@ -5894,7 +5946,8 @@
           "location",
           "display",
           "display_pin_set",
-          "clips_keep_days"
+          "clips_keep_days",
+          "history_keep_days"
         ],
         "title": "SettingsOut",
         "type": "object"
@@ -5923,6 +5976,19 @@
                 "type": "null"
               }
             ]
+          },
+          "history_keep_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 7.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Keep Days"
           },
           "home_name": {
             "anyOf": [
@@ -16566,6 +16632,108 @@
           }
         },
         "summary": "Cambia la pagina dell'e-ink",
+        "tags": [
+          "nodi"
+        ]
+      }
+    },
+    "/api/v1/nodes/{node_id}/radio": {
+      "get": {
+        "operationId": "radio_credentials_api_v1_nodes__node_id__radio_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoraCredentials"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Richiesta non valida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Accesso richiesto"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Permesso negato"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Non trovato"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflitto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dati non validi"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Troppi tentativi"
+          }
+        },
+        "summary": "Credenziali radio, chieste dal nodo quando passa a LoRa (token del nodo)",
         "tags": [
           "nodi"
         ]

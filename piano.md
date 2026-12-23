@@ -295,12 +295,12 @@ Una sola connessione WebSocket, `/api/v1/ws`. Alla connessione arriva una fotogr
 - Console web con cookie `HttpOnly` e protezione CSRF. iPhone con token nel Keychain.
 - Collegamento dell'iPhone con un QR sul display: contiene l'indirizzo dell'API e un codice monouso.
 - Ruoli: **amministratore** (tutto), **persona di casa** (dispositivi, routine, liste), **ospite** (dispositivi scelti), **display** (account del kiosk).
-- Sul display le impostazioni chiedono un PIN.
+- Sul display le impostazioni chiedono un PIN. Le routine no: si creano, si modificano e si eliminano liberamente (deciso il 23/12).
 - Registro di chi ha cambiato cosa, visibile in console.
 
 ### Dati
 
-- Lettura grezza per 30 giorni, media di 15 minuti per un anno, media giornaliera senza scadenza.
+- Lettura grezza per 6 mesi (si cambia dalla console), media di 15 minuti per almeno un anno, media giornaliera senza scadenza. Le letture grezze stanno in partizioni settimanali di PostgreSQL, senza estensioni.
 - Scritture raggruppate per consumare meno la memoria dell'hub.
 - Segreti dei connettori cifrati nel database, con la chiave in un file dell'host. La console può sovrascriverli ma non rileggerli.
 - Backup cifrato scaricabile e ripristinabile dalla console.

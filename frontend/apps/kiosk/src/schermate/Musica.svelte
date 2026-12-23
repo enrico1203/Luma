@@ -40,8 +40,8 @@
 
   function playPausa() {
     if (!m) return;
-    const play = !m.playing;
-    luma.musica({ action: play ? 'play' : 'pause' }, { playing: play, position_ms: posizione, position_at: new Date().toISOString() });
+    if (!m.playing) return luma.riproduci();
+    luma.musica({ action: 'pause' }, { playing: false, position_ms: posizione, position_at: new Date().toISOString() });
   }
 
   let coda = $state(false);
@@ -95,7 +95,7 @@
       <h1 class="luma-titolo">Musica</h1>
       <p class="luma-sottotitolo">{luma.stato?.connectors?.spotify?.status === 'ok' ? 'Niente in riproduzione' : 'Spotify non è collegato. Si collega dalla console.'}</p>
       {#if luma.stato?.connectors?.spotify?.status === 'ok'}
-        <div><Pulsante onclick={() => luma.musica({ action: 'play' })}>Riprendi</Pulsante></div>
+        <div><Pulsante onclick={() => luma.riproduci()}>Riprendi</Pulsante></div>
       {/if}
     </div>
   {:else}

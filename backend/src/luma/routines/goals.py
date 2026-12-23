@@ -16,7 +16,6 @@ NAMES = {
     "temperature": "un sensore di temperatura",
     "waste": "il calendario della raccolta",
     "weather": "il meteo",
-    "calendar": "il calendario",
 }
 
 
@@ -128,7 +127,7 @@ GOALS: dict[str, Goal] = {
         Goal("visitor", "Avviso all’ingresso", "Avvisami quando c’è qualcuno all’ingresso", ("motion",), _visitor),
         Goal("dark", "Luce quando fa buio", "Accendi la luce quando fa buio", ("illuminance", "brightness"), _dark),
         Goal("waste", "Raccolta", "Ricordami i rifiuti la sera prima", ("waste",), _waste),
-        Goal("wake_up", "Buongiorno", "Svegliami con meteo e calendario", ("weather", "calendar"), _wake_up),
+        Goal("wake_up", "Buongiorno", "Svegliami con meteo e calendario", ("weather",), _wake_up),
         Goal("frost", "Gelo in giardino", "Avvisami se in giardino sta per gelare", ("temperature",), _frost),
         Goal("silent_device", "Dispositivo fermo", "Avvisami se un nodo smette di rispondere", (), _silent_device),
     )

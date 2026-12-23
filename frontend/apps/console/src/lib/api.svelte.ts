@@ -10,9 +10,16 @@ function csrf() {
   return document.cookie.match(/(?:^|;\s*)luma_csrf=([^;]+)/)?.[1];
 }
 
+/** Le schede aperte condividono i cookie: una sola rinnova, le altre trovano la sessione già valida. */
+async function rinnovaUnaVolta() {
+  if ((await fetch('/api/v1/auth/me')).ok) return;
+  await sessione.POST('/api/v1/auth/refresh', { body: {} });
+}
+
 async function rinnova() {
   try {
-    await sessione.POST('/api/v1/auth/refresh', { body: {} });
+    // senza HTTPS il browser non offre i blocchi tra schede
+    await (navigator.locks ? navigator.locks.request('luma-rinnovo', rinnovaUnaVolta) : rinnovaUnaVolta());
     generazione++;
     return true;
   } catch {

@@ -47,11 +47,22 @@ CAPABILITIES: dict[str, Capability] = {
         Capability("uv_index", "Indice UV", False, "number", "uv_index", None, 0),
         Capability("voc_index", "Indice VOC", False, "number", "voc_index", None, 0),
         Capability("motion", "Movimento", False, "boolean", "motion"),
+        Capability("room_dark", "Stanza buia", False, "boolean", "room_dark"),
         Capability("camera", "Telecamera", True, "object", "camera"),
     ]
 }
 
 SENSOR_METRICS = ("temperature", "humidity", "pressure", "illuminance", "uv_index", "voc_index")
+
+
+PYTHON_TYPES = {"boolean": bool, "integer": int, "number": (int, float), "rgb": list, "string": str, "object": dict}
+
+
+def matches_type(capability: Capability, value: Any) -> bool:
+    """Il valore è del tipo della capacità. In Python True è anche un intero, qui no."""
+    if isinstance(value, bool):
+        return capability.value_type == "boolean"
+    return isinstance(value, PYTHON_TYPES[capability.value_type])
 
 
 def validate_value(capability: str, value: Any, options: dict[str, Any] | None = None) -> Any:

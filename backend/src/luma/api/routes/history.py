@@ -68,6 +68,10 @@ async def query(
         raise LumaError("history_series_not_found")
     end = to.timestamp() if to else time.time()
     start = from_.timestamp() if from_ else end - 86400
+    if node := ctx.nodes.find(device_id):
+        # gli id si riusano: le letture di un nodo tolto non sono di quello nuovo.
+        # Un'ora di margine per quelle prese poco prima dell'abbinamento.
+        start = min(max(start, node.created_at.timestamp() - 3600), end - 1)
     out = await ctx.history.query(device_id, metric, start, end, resolution, limit)
     out["from_"] = out.pop("from")
     return out

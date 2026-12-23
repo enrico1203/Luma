@@ -69,7 +69,23 @@ class TelegramConnector(Connector):
         triggers=(TriggerSpec("telegram_message", "Messaggio ricevuto"),),
         actions=(
             ActionSpec("send_message", "Manda un messaggio", SEND_SCHEMA),
-            ActionSpec("send_photo", "Manda il fotogramma della telecamera", SEND_SCHEMA),
+            ActionSpec(
+                "send_photo",
+                "Manda il fotogramma della telecamera",
+                {
+                    **SEND_SCHEMA,
+                    "properties": {
+                        **SEND_SCHEMA["properties"],
+                        "camera_id": {
+                            "type": ["string", "null"],
+                            "title": "Telecamera",
+                            "description": "Vuoto = la prima",
+                            "maxLength": 32,
+                            "default": None,
+                        },
+                    },
+                },
+            ),
             ActionSpec(
                 "send_video",
                 "Manda una clip della telecamera",
@@ -235,7 +251,8 @@ class TelegramConnector(Connector):
             case "send_message":
                 await self._send(params["text"], chat_id=params["chat_id"])
             case "send_photo":
-                await self._send(params["text"], await self.ctx.camera_frame(), params["chat_id"])
+                photo = await self.ctx.camera_frame(params["camera_id"])
+                await self._send(params["text"], photo, params["chat_id"])
             case "send_video":
                 if self.ctx.clip_video is None:
                     raise RuntimeError("Clip non disponibili")

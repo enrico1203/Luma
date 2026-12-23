@@ -77,7 +77,7 @@ export function createClient(options: HttpOptions | Http = {}) {
       update: (id: string, body: S<'RoutinePatch'>) =>
         r('PATCH', '/api/v1/routines/{routine_id}', { routine_id: id }, { body }),
       remove: (id: string) => r('DELETE', '/api/v1/routines/{routine_id}', { routine_id: id }),
-      test: (id: string) => r('POST', '/api/v1/routines/{routine_id}/test', { routine_id: id }, { idempotent: true }),
+      test: (id: string) => r('POST', '/api/v1/routines/{routine_id}/test', { routine_id: id }, { idempotent: true, timeoutMs: 200000 }), // una prova può registrare un video
       goals: () => r('GET', '/api/v1/routines/goals'),
       draft: (goalId: string) => r('POST', '/api/v1/routines/goals/{goal_id}/draft', { goal_id: goalId }),
     },

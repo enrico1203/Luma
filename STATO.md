@@ -1,6 +1,6 @@
 # Stato dei lavori
 
-Aggiornato il 21 dicembre 2026. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
+Aggiornato il 23 dicembre 2026. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
 
 Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, Client ID di Spotify, ID client di Google (con chiave segreta) o di Microsoft per il calendario. Si inseriscono dalla console.
 
@@ -42,7 +42,7 @@ Sul Pi sono passati tutti i 55 test con Python 3.13, compresa l’integrazione c
 
 Con due nodi in Compose ho abbinato il ponte e il nodo 2, attivato l’umidità dalla console e verificato la revisione applicata e le due serie nello storico. Il nodo 2 parla via radio con il nodo 1, che inoltra i dati via MQTT. 
 
-La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` (confronto dei fotogrammi), `hub_upload.py` (diretta e clip verso l'hub) e `drivers/camera.py` (`rpicam-vid` oppure un file). Serve `ffmpeg`. Il driver vero non è mai stato eseguito.
+La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` (confronto dei fotogrammi), `hub_upload.py` (diretta e clip verso l'hub) e `drivers/camera.py` (`rpicam-vid` oppure un file). Serve `ffmpeg`. Provata sul nodo 1 il 23/12 con una OV5647.
 
 ### `simulators/`
 
@@ -134,6 +134,8 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Cronologia
 
+- 23/12, sera, nodi veri: il nodo 2 manda le letture solo via radio, una al minuto, anche dopo un riavvio. Il passaggio da WiFi a LoRa era impossibile senza riabbinare: ora il nodo chiede la chiave all'hub. La telecamera del nodo 1 (OV5647) gira nel container con radio ed e-ink: diretta e clip a 1280 × 720, circa 29% di un core, 2,3 Mbit/s, 49 °C. A 480p banda e CPU sono uguali, quindi resta 720p. H-11 resta aperto: manca la prova di un'ora. Riconoscimento degli oggetti provato sul Pi Zero con EfficientDet-Lite0: 127 ms a immagine con 4 core, 218 con 2, 62 MB. Non è collegato al programma.
+- 23/12, sera, hub: storico in partizioni settimanali con durata configurabile (migrazione 0005, provata prima su una copia dei dati), grafici in Casa e in Clima, vista di tutte le telecamere, nuovi blocchi delle routine, routine modificabili sul display senza PIN, scelta del dispositivo a ogni play di Spotify. Corretti: video grigio fuori casa, nome del dispositivo che non seguiva quello del nodo, uscita dalla console con due schede aperte. Da provare: Spotify con le casse vere, le routine nuove con i sensori veri, il video WebRTC del nodo in casa.
 - 23/12, pagina di stato e Docker sui nodi: nuova pagina e-ink `status` (WiFi e indirizzo, hub, radio, ultimi dati ricevuti via radio) nello schema, nell'API, in console e nel codice radio. Si ridisegna ogni 30 minuti o quando cambia un collegamento, non per una variazione dei sensori. Il ponte ricorda l'elenco dei nodi anche senza hub (`peers.json`, permessi 0600). Un nodo LoRa senza risposta ora riprova al massimo ogni 2 minuti, non più ogni 10. Corretto l'abbinamento, che teneva occupati i pin dello schermo. Sui nodi si usa Docker (D-05 cambiata); il WiFi del nodo 2 resta acceso (`LUMA_WIFI_OFF=false`) finché serve accedere via SSH. Hub di sviluppo aggiornato (backend e web). Test verdi: nodi, protocollo, `test_nodes`, `test_contracts` e `test_mqtt_integration` del backend, console. Sul nodo 1 il programma parte e chiede l'abbinamento. Da provare dopo l'abbinamento: pagina di stato con dati veri, perdita di WiFi, hub e radio, tempo dall'accensione alla prima schermata.
 - 23/12, e-ink del nodo 1: è un Waveshare 2.13" (B) V4 a tre colori. Nuovo driver `eink_2in13b.py` (`LUMA_EINK=waveshare-2in13b-v4`), provato sul nodo con la pagina normale: 21 secondi per aggiornamento, e il modulo LoRa risponde con lo schermo collegato. Gli aggiornamenti automatici sono distanziati di almeno 180 secondi; una pagina identica non si ridisegna. Durante l'abbinamento il disegno non blocca più il programma. Le pagine usano solo il nero. Test di `nodes` e `shared` verdi sul Pi con Python 3.13. Da provare: schermo e radio in uso insieme con `luma-node`, con il nodo 2.
 - 23/12: primo accesso SSH ai due nodi Pi Zero 2 W e controllo in sola lettura di sistema e hardware. Sul nodo 1 non risulta nessuna telecamera.

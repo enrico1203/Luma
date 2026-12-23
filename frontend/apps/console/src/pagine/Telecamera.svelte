@@ -4,13 +4,15 @@
   import { Diretta, Icon, Interruttore, Rilevamenti } from '@luma/ui';
   import { api, stato as hub } from '../lib/api.svelte';
   import { operazione } from '../lib/operazione.svelte';
+  import Mosaico from '../componenti/Mosaico.svelte';
   import Avviso from '../componenti/Avviso.svelte';
   import ZoneEscluse from '../componenti/ZoneEscluse.svelte';
 
   let { admin }: { admin: boolean } = $props();
 
   const telecamere = $derived(Object.values(hub.valore?.devices ?? {}).filter((d) => d.capabilities.includes('camera')));
-  let scelta = $state('');
+  let scelta = $state(''); // vuota = tutte, se ce n'è più di una
+  const tutte = $derived(telecamere.length > 1 && !telecamere.some((d) => d.id === scelta));
   const camera = $derived(telecamere.find((d) => d.id === scelta) ?? telecamere[0]);
   const id = $derived(camera?.id);
   const registra = $derived(camera?.state.record_motion === true);
@@ -21,7 +23,7 @@
   // Debug della webcam dell'hub: la richiesta vale 30 secondi e si rinnova finché resta aperto.
   let debug = $state(false);
   $effect(() => {
-    if (!debug || !webcamHub || !id) return;
+    if (!debug || !webcamHub || !id || tutte) return;
     const device_id = id;
     const rinnova = () =>
       api
@@ -100,14 +102,18 @@
   <fieldset class="moduli" disabled={stato.occupato}>
     {#if telecamere.length > 1}
       <div class="scelte" role="group" aria-label="Telecamera">
+        <button aria-pressed={tutte} onclick={() => (scelta = '')}>Tutte</button>
         {#each telecamere as t (t.id)}
-          <button aria-pressed={t.id === camera.id} onclick={() => (scelta = t.id)}>
+          <button aria-pressed={!tutte && t.id === camera.id} onclick={() => (scelta = t.id)}>
             <Icon name="camera" size={18} />{t.name}
           </button>
         {/each}
       </div>
     {/if}
 
+    {#if tutte}
+      <Mosaico {telecamere} {negozia} {fotogramma} onerrore={rinnovaAccesso} onapri={(id) => (scelta = id)} />
+    {:else}
     <div class="palco" class:con-clip={movimenti}>
       <section class="scheda">
         <div class="testa-scheda">
@@ -250,6 +256,7 @@
 
     {#if admin && camera.online && movimenti && !webcamHub}
       {#key camera.id}<ZoneEscluse nodo={camera.id} />{/key}
+    {/if}
     {/if}
   </fieldset>
 {/if}

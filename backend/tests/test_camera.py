@@ -158,7 +158,7 @@ def test_hub_webcam(tmp_path, monkeypatch) -> None:
     with TestClient(app, base_url="http://hub.test") as client:
         admin = setup_admin(client)
         hub = client.get("/api/v1/devices/hub", headers=admin).json()
-        assert hub["capabilities"] == ["camera", "motion"] and hub["state"]["record_motion"] is True
+        assert hub["capabilities"] == ["camera", "motion", "room_dark"] and hub["state"]["record_motion"] is True
         assert client.get("/api/v1/camera/hub/frame", headers=admin).status_code == 200
         r = client.get("/api/v1/camera/hub/stream.mjpeg", headers=admin)
         assert r.status_code == 200 and r.content == b"\xff\xd8\xff"

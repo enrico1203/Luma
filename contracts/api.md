@@ -64,6 +64,7 @@ Un nodo con il modulo `camera` attivo è un dispositivo con le capacità `camera
 Il nodo usa `Authorization: Bearer <api_token>`, il token ricevuto all'abbinamento:
 
 - `POST /nodes/{id}/video`: corpo MPEG-TS senza fine, aperto finché la telecamera è accesa;
+- `GET /nodes/{id}/radio`: indirizzo e chiave LoRa, per un nodo abbinato via WiFi che passa alla radio;
 - `POST /nodes/{id}/clips`: modulo `multipart` con `id`, `started_at`, `duration_s`, `video`, `thumbnail`. La stessa clip si può rimandare: resta una sola.
 
 ## Routine
@@ -101,7 +102,7 @@ Google e Microsoft si collegano come Spotify: `connectors.<id>.data.login_url` a
 
 ## Musica
 
-Il brano in riproduzione è nello stato, sotto `media`; `null` vuol dire che non suona niente. I comandi vanno a `POST /media/command`, con `action` e il suo valore. `GET /media/queue`, `/media/outputs` e `/media/search` leggono coda, dispositivi e catalogo. La posizione nel brano si calcola da `position_ms` e `position_at`.
+Il brano in riproduzione è nello stato, sotto `media`; `null` vuol dire che non suona niente. I comandi vanno a `POST /media/command`, con `action` e il suo valore. `play` accetta `output_id` (da `/media/outputs`) e `volume`: la musica si ferma, passa su quel dispositivo, il volume si regola e poi riparte. Senza `output_id` si usa il dispositivo attivo. `GET /media/queue`, `/media/outputs` e `/media/search` leggono coda, dispositivi e catalogo. La posizione nel brano si calcola da `position_ms` e `position_at`.
 
 Spotify si collega dalla console: `connectors.spotify.data.login_url` apre l'accesso, e l'indirizzo a cui si torna va passato all'azione `connect` del connettore.
 
@@ -120,3 +121,7 @@ Spotify si collega dalla console: `connectors.spotify.data.login_url` apre l'acc
 A `confirm` si risponde con `POST /agent/conversations/{id}/confirm` e `{"confirmation_id","approve"}`; la risposta è un'altra sequenza di eventi. Un nuovo messaggio annulla l'azione in attesa. Se il client si scollega, l'agente finisce comunque il lavoro e il risultato si legge dalla conversazione. Chi mostra una conferma deve far vedere `operation` e `path`, perché `summary` è scritto dal modello.
 
 `system.voice` dice se l'hub ascolta "Hey Luma": `status` vale `off`, `starting`, `ok` o `error`. Solo il display riceve gli eventi `voice`, con `phase` uguale a `listening` (ha sentito "Hey Luma"), `phrase` (con il testo in `text`) oppure `idle` (nessuno ha parlato). Il display manda poi la frase all'agente come se fosse stata scritta. Se nella configurazione c'è `display_user_id`, l'agente sul display agisce con quell'account.
+
+## Storico
+
+`GET /history` restituisce le letture di un dispositivo per una misura. Le letture grezze restano per `history_keep_days` giorni (`/settings`, da 7 a 3650, 180 se non si cambia), le medie di 15 minuti almeno un anno, quelle giornaliere senza scadenza. Le letture più vecchie dell'abbinamento di un nodo non compaiono: gli id si riusano.

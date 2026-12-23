@@ -5,10 +5,11 @@ from pydantic import BaseModel, Field
 
 from luma.api.common import ERROR_RESPONSES
 from luma.api.deps import get_ctx, require
-from luma.camera.clips import KEEP_DAYS_SETTING
+from luma.camera.clips import KEEP_DAYS_SETTING as CLIPS_KEEP_DAYS
 from luma.context import AppContext
 from luma.core.permissions import P, Principal
 from luma.core.settings_store import GENERAL_KEY, DisplaySettings
+from luma.history.service import KEEP_DAYS_SETTING as HISTORY_KEEP_DAYS
 
 router = APIRouter(prefix="/settings", tags=["impostazioni"], responses=ERROR_RESPONSES)
 
@@ -27,6 +28,7 @@ class SettingsOut(BaseModel):
     display: DisplaySettings
     display_pin_set: bool
     clips_keep_days: int = Field(description="Giorni di conservazione delle clip della telecamera")
+    history_keep_days: int = Field(description="Giorni di conservazione di ogni lettura dei sensori")
 
 
 class SettingsPatch(BaseModel):
@@ -35,6 +37,7 @@ class SettingsPatch(BaseModel):
     location: Location | None = None
     display: DisplaySettings | None = None
     clips_keep_days: int | None = Field(None, ge=1, le=365)
+    history_keep_days: int | None = Field(None, ge=7, le=3650)
 
 
 class PinSet(BaseModel):
@@ -50,6 +53,7 @@ def _out(ctx: AppContext) -> SettingsOut:
         display=ctx.store.display(),
         display_pin_set=ctx.auth.pin_set,
         clips_keep_days=ctx.clips.keep_days,
+        history_keep_days=ctx.history.keep_days,
     )
 
 
@@ -81,8 +85,11 @@ async def patch_settings(
         await ctx.store.set(GENERAL_KEY, general)
         ctx.state.set("system/display", ctx.store.display().model_dump())
     if fields.get("clips_keep_days"):
-        await ctx.store.set(KEEP_DAYS_SETTING, fields["clips_keep_days"])
+        await ctx.store.set(CLIPS_KEEP_DAYS, fields["clips_keep_days"])
         await ctx.clips.prune()
+    if fields.get("history_keep_days"):
+        await ctx.store.set(HISTORY_KEEP_DAYS, fields["history_keep_days"])
+        await ctx.history.prune()
     await ctx.audit.record(principal, "settings.update", "hub", {"fields": sorted(fields)})
     return _out(ctx)
 

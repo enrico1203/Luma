@@ -423,6 +423,15 @@ def test_spotify_login_player_and_commands(client: TestClient, monkeypatch: pyte
         "PUT /me/player/pause",
         "PUT /me/player/play {'device_id': 'd1'} {\"context_uri\":\"spotify:playlist:p1\"}",
     ]
+    # dispositivo scelto: la musica si ferma, si sposta e il volume si abbassa prima del play
+    fake.playing, fake.calls = True, []
+    command(action="play", output_id="d2", volume=30)
+    assert fake.calls == [
+        "PUT /me/player/pause",
+        'PUT /me/player  {"device_ids":["d2"],"play":false}',
+        "PUT /me/player/volume {'volume_percent': '30', 'device_id': 'd2'}",
+        "PUT /me/player/play {'device_id': 'd2'} {}",
+    ]
     found = client.get("/api/v1/media/search?q=sera", headers=admin).json()
     assert [(f["kind"], f["title"], f["artist"]) for f in found] == [
         ("track", "Brano t1", "Anna, Bruno"),

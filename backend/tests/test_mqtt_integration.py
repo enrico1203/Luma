@@ -137,14 +137,15 @@ def test_lora_node_through_gateway_with_dedup(mclient: TestClient, broker: dict[
 
     # il ponte pubblica a nome di n2, anche due volte lo stesso pacchetto
     reading = {
-        "ts": time.time(),
+        "ts": time.time() - 5,
         "seq": 7,
         "values": {"temperature": 4.25, "humidity": 91.0},
         "via": {"gateway": "n1", "rssi": -101, "snr": 3.0},
     }
     gw.publish("luma/nodes/n2/telemetry", reading)
     gw.publish("luma/nodes/n2/telemetry", reading)
-    gw.publish("luma/nodes/n2/telemetry", {**reading, "seq": 8, "values": {"temperature": 4.5}})
+    later = {**reading, "ts": reading["ts"] + 1, "seq": 8, "values": {"temperature": 4.5}}
+    gw.publish("luma/nodes/n2/telemetry", later)
     wait_for(lambda: c.get("/api/v1/devices/n2", headers=admin).json()["state"].get("temperature") == 4.5)
     ctx = ctx_of(c)
     assert ctx.nodes.seen.duplicates == 1

@@ -4,6 +4,7 @@
   import type { Clip } from '@luma/api-client';
   import { luma } from '../lib/luma.svelte';
   import { orologio } from '../lib/orologio.svelte';
+  import Mosaico from '../componenti/Mosaico.svelte';
   import { giorniDa, quando, secondi } from '../lib/formato';
 
   interface Props {
@@ -17,7 +18,8 @@
       .filter((d) => d.capabilities.includes('camera'))
       .sort((a, b) => Number(b.capabilities.includes('motion')) - Number(a.capabilities.includes('motion'))),
   );
-  let sceltaCam = $state('');
+  let sceltaCam = $state(''); // vuota = tutte, se ce n'è più di una
+  const tutte = $derived(telecamere.length > 1 && !telecamere.some((d) => d.id === sceltaCam));
   const cam = $derived(telecamere.find((d) => d.id === sceltaCam) ?? telecamere[0]);
   const movimenti = $derived(!!cam?.capabilities.includes('motion'));
   const registra = $derived(!!cam?.state.record_motion);
@@ -27,7 +29,7 @@
   let debug = $state(false);
   const conDebug = $derived(cam?.source.type === 'hub');
   $effect(() => {
-    if (!debug || !conDebug || !attiva || !cam) return;
+    if (!debug || !conDebug || !attiva || !cam || tutte) return;
     const id = cam.id;
     const rinnova = () => luma.client.camera.debug(id, 30).catch(() => (debug = false));
     void rinnova();
@@ -47,7 +49,7 @@
   $effect(() => {
     const id = cam?.id;
     void cam?.state.last_clip_at;
-    if (attiva && id && movimenti) caricaClip(id);
+    if (attiva && id && movimenti && !tutte) caricaClip(id);
     else clip = [];
   });
 
@@ -73,27 +75,38 @@
   {:else}
     <div class="testata">
       <div>
-        <h1 class="luma-titolo">{cam.name}</h1>
-        <p class="luma-sottotitolo">{movimenti ? 'I video restano sull’hub' : 'Solo diretta, senza registrazioni'}</p>
+        <h1 class="luma-titolo">{tutte ? 'Telecamere' : cam.name}</h1>
+        <p class="luma-sottotitolo">{tutte ? 'Tocca un video per aprirlo' : movimenti ? 'I video restano sull’hub' : 'Solo diretta, senza registrazioni'}</p>
       </div>
       {#if telecamere.length > 1}
         <SelettoreSegmenti
           label="Telecamera"
-          segmenti={telecamere.map((t) => ({ id: t.id, label: t.name }))}
-          valore={cam.id}
+          segmenti={[{ id: '', label: 'Tutte' }, ...telecamere.map((t) => ({ id: t.id, label: t.name }))]}
+          valore={tutte ? '' : cam.id}
           onchange={(id) => {
             sceltaCam = id;
             scelta = null;
           }}
         />
       {/if}
-      {#if movimenti}
+      {#if movimenti && !tutte}
         <div class="registra">
           <span>Registra i movimenti</span>
           <Interruttore checked={registra} label="Registra i movimenti" onchange={cambiaRegistrazione} disabled={!cam.online} />
         </div>
       {/if}
     </div>
+    {#if tutte}
+      <Mosaico
+        {telecamere}
+        {attiva}
+        onapri={(id, c) => {
+          sceltaCam = id;
+          erroreVideo = false;
+          scelta = c ?? null;
+        }}
+      />
+    {:else}
     <div class="pannelli">
       <div class="video" class:largo={!movimenti}>
         {#if scelta}
@@ -168,6 +181,7 @@
       </Scheda>
       {/if}
     </div>
+    {/if}
   {/if}
 </div>
 

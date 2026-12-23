@@ -1,0 +1,15 @@
+# Da aggiungere a compose.yaml sul nodo con la telecamera (install.sh lo fa da solo).
+services:
+  nodo:
+    image: luma/nodo-telecamera:dev
+    build:
+      target: telecamera
+    # libcamera usa molti dispositivi, con numeri che cambiano a ogni avvio. Elencarli
+    # fermerebbe tutto il nodo, schermo compreso, se la telecamera si stacca.
+    privileged: true
+    volumes:
+      # con privileged Docker non crea i collegamenti come /dev/serial0: serve la cartella intera
+      - /dev:/dev
+      - /run/udev:/run/udev:ro
+    tmpfs:
+      - /tmp  # i pezzi di video da un secondo non consumano la scheda SD

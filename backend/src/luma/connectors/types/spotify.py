@@ -233,7 +233,7 @@ class SpotifyConnector(Connector):
     async def _command(self, c: dict[str, Any]) -> None:
         match c["action"]:
             case "play":
-                await self._play(c.get("uri"))
+                await self._play(c.get("uri"), c.get("output_id"), c.get("volume"))
             case "pause":
                 await self._call("PUT", "/me/player/pause")
             case "next" | "previous":
@@ -257,19 +257,32 @@ class SpotifyConnector(Connector):
         await asyncio.sleep(SETTLE_S)
         self._next_refresh = 0
 
-    async def _play(self, address: str | None) -> None:
+    async def _play(self, address: str | None, output_id: str | None = None, volume: int | None = None) -> None:
         body: dict[str, Any] = {}
         if address:
             uri = to_uri(address)
             body = {"uris": [uri]} if uri.startswith(("spotify:track:", "spotify:episode:")) else {"context_uri": uri}
         outputs = await self._outputs()
-        device_id = None
-        if not any(o["active"] for o in outputs):
+        device_id = output_id
+        if output_id:
+            await self._prepare(output_id, volume)
+        elif not any(o["active"] for o in outputs):
             if not outputs:
                 raise RuntimeError(ERRORS["NO_ACTIVE_DEVICE"])
             wanted = self.config["default_output"].casefold()
             device_id = next((o for o in outputs if o["name"].casefold() == wanted), outputs[0])["id"]
         await self._call("PUT", "/me/player/play", json=body, device_id=device_id)
+
+    async def _prepare(self, output_id: str, volume: int | None) -> None:
+        """Sposta la musica, ferma, sul dispositivo e regola il volume: così non parte forte."""
+        player = await self._call("GET", "/me/player")
+        if player and player["is_playing"]:
+            await self._call("PUT", "/me/player/pause")
+        await self._call("PUT", "/me/player", json={"device_ids": [output_id], "play": False})
+        devices = (await self._call("GET", "/me/player/devices"))["devices"]
+        if volume is not None and any(d["id"] == output_id and d.get("supports_volume", True) for d in devices):
+            await asyncio.sleep(SETTLE_S)
+            await self._call("PUT", "/me/player/volume", volume_percent=volume, device_id=output_id)
 
     async def _queue(self) -> list[dict[str, Any]]:
         return [_track(item) for item in (await self._call("GET", "/me/player/queue"))["queue"]]

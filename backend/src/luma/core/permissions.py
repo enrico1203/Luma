@@ -97,6 +97,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[P]] = {
             P.nodes_read,
             P.history_read,
             P.routines_read,
+            P.routines_write,
             P.connectors_read,
             P.lists_read,
             P.lists_write,

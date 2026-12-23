@@ -101,7 +101,7 @@ class ConnectorContext:
     # ascolta gli eventi interni; restituisce la funzione per smettere
     subscribe: Callable[[str, Callable[[Any], Awaitable[None]]], Callable[[], None]]
     # fotogramma JPEG della telecamera
-    camera_frame: Callable[[], Awaitable[bytes]]
+    camera_frame: Callable[[str | None], Awaitable[bytes]]
     sessions: async_sessionmaker[AsyncSession]
     timezone: ZoneInfo
     # indirizzo della console da fuori casa

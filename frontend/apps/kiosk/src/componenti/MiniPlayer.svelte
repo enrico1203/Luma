@@ -61,7 +61,8 @@
 
   function comando(e: MouseEvent, azione: 'previous' | 'next' | 'play' | 'pause') {
     e.stopPropagation();
-    if (azione === 'play' || azione === 'pause') luma.musica({ action: azione }, { playing: azione === 'play' });
+    if (azione === 'play') luma.riproduci();
+    else if (azione === 'pause') luma.musica({ action: azione }, { playing: false });
     else luma.musica({ action: azione });
   }
 

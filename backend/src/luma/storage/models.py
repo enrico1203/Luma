@@ -10,9 +10,9 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    DateTime,
     Float,
     ForeignKey,
-    Index,
     Integer,
     LargeBinary,
     MetaData,
@@ -245,13 +245,14 @@ class SeenSeq(Base):
 
 
 class HistoryRaw(Base):
-    __tablename__ = "history_raw"
-    __table_args__ = (Index("ix_history_raw_series_ts", "device_id", "metric", "ts"),)
+    """Ogni lettura. Partizioni settimanali: luma/history/partitions.py."""
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    device_id: Mapped[str] = mapped_column(String(64))
-    metric: Mapped[str] = mapped_column(String(32))
-    ts: Mapped[float] = mapped_column(Float)  # secondi Unix
+    __tablename__ = "history_raw"
+    __table_args__ = {"postgresql_partition_by": "RANGE (ts)"}
+
+    device_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    metric: Mapped[str] = mapped_column(String(32), primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
     value: Mapped[float] = mapped_column(Float)
 
 

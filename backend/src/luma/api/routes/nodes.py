@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from luma.api.common import ERROR_RESPONSES, CommandAccepted, Page, paginate
-from luma.api.deps import IdempotencyKey, client_ip, get_ctx, require
+from luma.api.deps import IdempotencyKey, client_ip, get_ctx, require, require_node
 from luma.context import AppContext
 from luma.core.permissions import P, Principal
 from luma.nodes.config import EinkPage, NodeConfigBody
@@ -225,6 +225,18 @@ async def get_node(
 ) -> NodeDetail:
     ctx.nodes.get(node_id)
     return _detail(ctx, node_id)
+
+
+@router.get(
+    "/nodes/{node_id}/radio",
+    response_model=LoraCredentials,
+    summary="Credenziali radio, chieste dal nodo quando passa a LoRa (token del nodo)",
+)
+async def radio_credentials(
+    response: Response, node_id: str = Depends(require_node), ctx: AppContext = Depends(get_ctx)
+) -> dict[str, Any]:
+    response.headers["Cache-Control"] = "no-store"
+    return ctx.nodes.radio_credentials(node_id)
 
 
 @router.put(

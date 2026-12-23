@@ -1,9 +1,15 @@
 import asyncio
 import copy
+import dataclasses
 import json
 
-from conftest import NodeHarness, run, wait_for
+from conftest import KEY_N2, N1_CONFIG, N2_CONFIG, NodeHarness, run, wait_for
 from luma_node.drivers.env_sim import SimEnvSensors
+from luma_node.identity import Identity, load_identity
+from luma_node.main import run_node
+from luma_node.settings import Settings
+from luma_proto.config import NodeConfig
+from luma_proto.enroll import LoraCredentials
 
 CFG = {
     "rev": 1,
@@ -186,3 +192,55 @@ def test_sensor_error_events(tmp_path, broker):
         await h.stop()
 
     run(main())
+
+
+def test_wifi_node_gets_radio_credentials_when_it_moves_to_lora(tmp_path, broker, monkeypatch):
+    """Abbinato via WiFi, senza chiave radio: la chiede all'hub e la conserva."""
+    asked = []
+
+    def fetch(identity):
+        asked.append(identity.api_token)
+        return LoraCredentials(1, 2, KEY_N2)
+
+    monkeypatch.setattr("luma_node.runtime.fetch_radio_credentials", fetch)
+
+    async def go():
+        node = NodeHarness(tmp_path, "n2", broker, config=N1_CONFIG, hub_url="http://hub")
+        rt = await node.start()
+        result = await rt.apply_config({**N2_CONFIG, "rev": 2})
+        assert result.ok and result.restart, result.error
+        assert rt.config.uplink_type == "lora" and rt.trial["kind"] == "uplink"
+        assert load_identity(node.data).lora.key == KEY_N2
+        await node.stop()
+
+    run(go())
+    assert asked == ["token-di-prova"]
+
+
+def test_node_restarts_on_lora_with_the_credentials_it_just_received(tmp_path, monkeypatch):
+    """Dopo il cambio di uplink il programma riparte con la nuova identità, non con quella letta all'avvio."""
+    seen = []
+    stop = asyncio.Event()
+
+    class FakeRuntime:
+        def __init__(self, settings, identity, *args, **kwargs):
+            self.identity = identity
+            self.config = NodeConfig.from_dict(N1_CONFIG)
+            seen.append(identity.lora)
+
+        async def start(self):
+            if len(seen) == 2:
+                stop.set()
+
+        async def run(self):
+            self.identity = dataclasses.replace(self.identity, lora=LoraCredentials(1, 2, KEY_N2))
+            return "uplink cambiato"
+
+        async def stop(self):
+            pass
+
+    monkeypatch.setattr("luma_node.main.NodeRuntime", FakeRuntime)
+    monkeypatch.setattr("luma_node.main.load_identity", lambda data: Identity("n2", None, None))
+    settings = Settings(data_dir=str(tmp_path), drivers="sim")
+    run(asyncio.wait_for(run_node(settings, stop), 10))
+    assert [lora.key if lora else None for lora in seen] == [None, KEY_N2]

@@ -18,12 +18,17 @@
   const conMjpeg = $derived(!!mjpeg && !mjpegFallito);
 
   const FOTOGRAMMA_MS = 2000;
-  const CONTROLLO_MS = 10000;
+  const CONTROLLO_MS = 1000;
+  const FERMO_MS = 3000; // senza immagini nuove per questo tempo tornano i fotogrammi
+  const ATTESA_MIN_MS = 10000;
+  const ATTESA_MAX_MS = 300000;
 
   let video = $state<HTMLVideoElement>();
   let visibile = $state(false);
   let tentativo = $state(0);
   let t = $state(Date.now());
+  // Fuori casa WebRTC non arriva mai, e ogni tentativo fa ricodificare il video all'hub: si diradano.
+  let attesa = ATTESA_MIN_MS;
 
   async function collega(connessione: RTCPeerConnection) {
     connessione.addTransceiver('video', { direction: 'recvonly' });
@@ -46,11 +51,27 @@
     if (conMjpeg) return;
     const connessione = new RTCPeerConnection();
     collega(connessione).catch(() => undefined); // ci pensa il prossimo controllo
-    let ultimo = 0;
+    // L'evento "playing" arriva anche senza immagini: conta solo se il video ha una misura e avanza.
+    let posizione = 0;
+    let avanzato = Date.now();
     const controllo = setInterval(() => {
-      const adesso = video?.currentTime ?? 0;
-      if (adesso === ultimo) tentativo++;
-      ultimo = adesso;
+      if (document.hidden) {
+        avanzato = Date.now(); // in secondo piano il browser ferma il video
+        return;
+      }
+      if (video?.videoWidth && video.currentTime !== posizione) {
+        posizione = video.currentTime;
+        avanzato = Date.now();
+        visibile = true;
+        attesa = ATTESA_MIN_MS;
+        return;
+      }
+      const fermo = Date.now() - avanzato;
+      if (fermo > FERMO_MS) visibile = false;
+      if (fermo > attesa) {
+        attesa = Math.min(attesa * 2, ATTESA_MAX_MS);
+        tentativo++;
+      }
     }, CONTROLLO_MS);
     return () => {
       clearInterval(controllo);
@@ -76,7 +97,6 @@
   autoplay
   muted
   playsinline
-  onplaying={() => (visibile = true)}
 ></video>
 
 <style>

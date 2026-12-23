@@ -69,7 +69,7 @@ class ConnectorService:
         state: StateStore,
         bus: EventBus,
         store: SettingsStore,
-        camera_frame: Callable[[], Awaitable[bytes]],
+        camera_frame: Callable[[str | None], Awaitable[bytes]],
         timezone: str,
         public_url: str,
         clip_video: Callable[[str], Awaitable[bytes]] | None = None,

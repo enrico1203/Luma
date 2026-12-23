@@ -21,6 +21,9 @@ const iconaCapacita: Record<string, NomeIcona> = {
   voc_index: 'air',
 };
 
+/** "per almeno 10 minuti", oppure niente */
+const durata = (p: Parametri) => (p.for_min ? ` per almeno ${p.for_min} minuti` : '');
+
 const vocale = /^[aeiouàèéìòù]/i;
 
 /** "all’ingresso", "al giardino", "alla cucina" */
@@ -57,6 +60,8 @@ function voceSensore(s: State | null, p: Parametri, [sotto, sopra]: [string, str
   };
 }
 
+const conDurata = (v: Voce, p: Parametri): Voce => ({ ...v, dettaglio: v.dettaglio + durata(p) });
+
 const voceStato = (s: State | null, p: Parametri): Voce => ({
   icona: 'check',
   titolo: dispositivo(s, p.device_id)?.name ?? 'Dispositivo',
@@ -76,14 +81,31 @@ export const nomiGesti: Record<string, string> = {
 /** Cosa può riconoscere la webcam dell'hub (trigger camera_detection). */
 export const nomiRiconosciuti: Record<string, string> = { persona: 'una persona', mano: 'una mano', ...nomiGesti };
 
+const nomiMeteo: Record<string, string> = {
+  temperature_c: 'Temperatura fuori',
+  humidity: 'Umidità fuori',
+  wind_kmh: 'Vento',
+  rain_percent: 'Probabilità di pioggia',
+  uv_index: 'Indice UV',
+  max_c: 'Massima di oggi',
+  min_c: 'Minima di oggi',
+};
+
 export function voceTrigger(s: State | null, { type, params }: Block): Voce {
   const p: Parametri = params ?? {};
   const d = dispositivo(s, p.device_id);
   switch (type) {
     case 'sensor_value':
-      return voceSensore(s, p, ['scende sotto', 'sale sopra']);
+      return p.for_min
+        ? conDurata(voceSensore(s, p, ['sotto', 'sopra']), p)
+        : voceSensore(s, p, ['scende sotto', 'sale sopra']);
+    case 'sensor_change': {
+      const unita = unitaSensori[p.capability] ?? '';
+      const dettaglio = `${p.direction === 'up' ? 'sale' : 'scende'} di ${numero(p.delta, p.delta % 1 ? 1 : 0)}${unita} in ${p.minutes} minuti`;
+      return { ...voceSensore(s, { ...p, value: 0 }, ['', '']), dettaglio };
+    }
     case 'device_state':
-      return voceStato(s, p);
+      return conDurata(voceStato(s, p), p);
     case 'time':
       return { icona: 'clock', titolo: 'Orario', dettaglio: `alle ${p.at}` };
     case 'motion':
@@ -95,7 +117,9 @@ export function voceTrigger(s: State | null, { type, params }: Block): Voce {
     case 'sun':
       return { icona: 'sun', titolo: 'Sole', dettaglio: p.event === 'sunrise' ? 'all’alba' : 'al tramonto' };
     case 'device_unreachable':
-      return { icona: 'radio', titolo: d?.name ?? 'Un dispositivo', dettaglio: 'smette di rispondere' };
+      return { icona: 'radio', titolo: d?.name ?? 'Un dispositivo', dettaglio: p.for_min ? `non risponde da ${p.for_min} minuti` : 'smette di rispondere' };
+    case 'device_online':
+      return { icona: 'radio', titolo: d?.name ?? 'Un dispositivo', dettaglio: 'torna in linea' };
     case 'waste':
       return { icona: 'recycle', titolo: 'Raccolta', dettaglio: `la sera prima, ${p.at}` };
     case 'calendar_event':
@@ -134,6 +158,12 @@ export function voceCondizione(s: State | null, { type, params }: Block): Voce {
       return voceSensore(s, p, ['sotto', 'sopra']);
     case 'presence':
       return { icona: 'motion', titolo: p.present ? 'Movimento recente' : 'Nessun movimento', dettaglio: `negli ultimi ${p.minutes} minuti` };
+    case 'device_connected':
+      return { icona: 'radio', titolo: dispositivo(s, p.device_id)?.name ?? 'Dispositivo', dettaglio: p.online === false ? 'non risponde' : 'in linea' };
+    case 'daylight':
+      return { icona: 'sun', titolo: 'Luce del giorno', dettaglio: p.is_day === false ? 'di notte' : 'di giorno' };
+    case 'weather':
+      return { icona: 'air', titolo: nomiMeteo[p.field] ?? 'Meteo', dettaglio: `${p.op === 'lt' ? 'sotto' : 'sopra'} ${numero(p.value, p.value % 1 ? 1 : 0)}` };
     default:
       return { icona: 'check', titolo: 'Condizione', dettaglio: type };
   }

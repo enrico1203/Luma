@@ -116,6 +116,7 @@ async def run_node(
             if t not in done:
                 t.cancel()
         await rt.stop()
+        identity = rt.identity  # può avere ricevuto le credenziali radio
         if run_task in done and not stop.is_set():
             log.info("ripartenza: %s", run_task.result())
             await asyncio.sleep(0.5)

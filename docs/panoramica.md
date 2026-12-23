@@ -75,7 +75,11 @@ Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console,
 
 La pagina **Stato** dell'e-ink mostra WiFi e indirizzo IP, collegamento all'hub (anche via Tailscale), radio e ultimi dati del nodo 2 ricevuti via radio. Compare all'accensione, poi si aggiorna ogni 30 minuti o quando un collegamento cade o torna. La disegna `eink_render.py`; quando ridisegnarla lo decide `modules/eink.py`; lo stato della radio viene da `modules/lora_gateway.py`.
 
-Sui nodi il programma gira in Docker e parte da solo: `nodes/Dockerfile`, `nodes/compose.yaml` e `nodes/install.sh`, che prepara il Raspberry (bus, Docker, impostazioni in `nodes/.env`). Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) è in `shared/luma_proto` e funziona da Python 3.13 in su.
+Sui nodi il programma gira in Docker e parte da solo: `nodes/Dockerfile`, `nodes/compose.yaml` e `nodes/install.sh`, che prepara il Raspberry (bus, Docker, impostazioni in `nodes/.env`). `scripts/aggiorna-nodo.sh NOME_SSH` manda al nodo solo il codice nuovo, senza l'immagine intera. Sul nodo con la telecamera si aggiunge `nodes/compose.telecamera.yaml`, con `rpicam-vid` e `ffmpeg`.
+
+Un nodo abbinato via WiFi può passare a LoRa dalla console: chiede all'hub la chiave radio con il suo token (`GET /nodes/{id}/radio`), prova il collegamento e, se non riceve conferma, torna al WiFi. `LUMA_WIFI_OFF=false` lascia acceso il WiFi per SSH.
+
+Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) è in `shared/luma_proto` e funziona da Python 3.13 in su.
 
 ## Interfacce
 
@@ -91,25 +95,31 @@ Sui nodi il programma gira in Docker e parte da solo: `nodes/Dockerfile`, `nodes
 | `admin` | tutto |
 | `member` | dispositivi, routine, liste, sveglie, calendario, musica, agente |
 | `guest` | solo i dispositivi scelti dall'amministratore |
-| `display` | uso quotidiano del display; il PIN sblocca per poco i permessi di amministratore |
+| `display` | uso quotidiano del display, routine comprese; il PIN sblocca per poco i permessi di amministratore |
 
 ## Funzioni
 
 ### Casa
 
-- Dispositivi con capacità (`switch`, `brightness`, `color`, `temperature`...), stanze, storico delle misure con grafici.
+- Dispositivi con capacità (`switch`, `brightness`, `color`, `temperature`...), stanze.
+- Storico delle misure. In console i grafici sono nella pagina Casa, uno per misura, da 6 ore a un anno (`componenti/Sensori.svelte`, `Andamento.svelte`). Sul display sono in Clima: toccando una misura, il suo grafico passa nella scheda grande. Le letture stanno in una tabella PostgreSQL divisa per settimane (`history/partitions.py`). Si conservano 6 mesi, durata che si cambia nella pagina Casa; poi restano le medie.
 - Striscia LED WLED: accensione, colore, effetti, modalità suono.
 - Nodi: abbinamento con QR, sensori attivabili dalla console, segnale LoRa.
 
 ### Telecamere
 
 - Nodo 1: movimento e clip caricate sull'hub.
+- Con più telecamere si vedono tutte insieme e un tocco ne apre una (`componenti/Mosaico.svelte`, in console e sul display). Sul display, con due telecamere, sotto ci sono gli ultimi movimenti.
 - Webcam dell'hub, con il servizio `vision`: movimento, clip di almeno 30 secondi, persone, volti, mani e gesti. Una persona, una mano o un gesto possono far partire una routine (trigger `camera_detection`, `camera/hub.py` e `routines/engine.py`), che può mandare su Telegram il messaggio, la foto o il video dell'evento (`routines/actions.py`). Vede qualcuno e accende lo schermo; stima la luce della stanza e, con il tema automatico, rende scuro il display quando la stanza è buia. Lo schermo di sviluppo non permette di regolare la luminosità via software: si usano i suoi tasti. "Mostra debug" disegna i riquadri di quello che riconosce.
-- Diretta: WebRTC o MJPEG in casa, un fotogramma ogni due secondi da fuori.
+- Diretta: WebRTC o MJPEG in casa, un fotogramma ogni due secondi da fuori. Il video sostituisce i fotogrammi solo quando avanza davvero (`packages/ui/src/componenti/Diretta.svelte`).
 
 ### Routine
 
 "SE trigger ALLORA azioni", con condizioni. In console le routine sono elencate a sinistra e l'editor è a destra: ogni blocco si aggiunge da un catalogo con icone e le scelte brevi, come il gesto da aspettare, sono pulsanti (`pagine/Routine.svelte`, `componenti/ModuloSchema.svelte`). Trigger: sensore, movimento, orario, alba e tramonto, evento del calendario, gesto, persona o mano davanti alla webcam, messaggio Telegram, dispositivo non raggiungibile. Si possono anche creare da un obiettivo ("voglio sapere se piove prima di uscire"): LUMA propone cosa collegare.
+
+Un trigger su un sensore può chiedere che il valore duri alcuni minuti, oppure una variazione in un certo tempo. Ci sono anche il ritorno in linea di un dispositivo e le condizioni su collegamento, luce del giorno e meteo. Le condizioni possono valere tutte o ne può bastare una; se arriva un altro evento la routine lo ignora o ricomincia. Nei testi si possono usare `{valore}`, `{dispositivo}`, `{meteo}`, `{impegni}` o una misura come `{n2.temperature}`.
+
+Sul display le routine si creano, si modificano, si spengono e si eliminano senza PIN (`schermate/Routine.svelte`).
 
 ### Calendario
 
@@ -132,7 +142,7 @@ Ogni connettore si configura dalla console e pubblica i suoi dati nello stato co
 | Raccolta differenziata | i giorni di raccolta del comune |
 | Pacchi | stato delle spedizioni (17TRACK facoltativo) |
 | Telegram | uno o più bot per avvisi e foto in chat private, gruppi e canali, trigger delle routine (`connectors/types/telegram.py`) |
-| Spotify | musica sui dispositivi Spotify |
+| Spotify | musica sui dispositivi Spotify. A ogni play display e console chiedono dove ascoltare e con che volume partire, 30% se non si cambia (`componenti/SceltaUscita.svelte`) |
 | Speed test | velocità di internet ogni 30 minuti, la prima volta 5 minuti dopo l'accensione |
 
 Lo speed test usa i server di Cloudflare: ogni misura scarica fino a 25 MB e ne carica fino a 10, circa 1,7 GB al giorno.

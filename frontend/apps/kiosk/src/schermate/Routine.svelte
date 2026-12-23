@@ -1,12 +1,11 @@
 <script lang="ts">
-  // Routine: elenco con interruttori e creazione SE/ALLORA, da un sensore o da
-  // un obiettivo. Le scelte si fanno in fogli che salgono dal basso.
+  // Routine: elenco con interruttori; toccandone una si modifica a destra. Una nuova
+  // si crea con SE/ALLORA, da un sensore o da un obiettivo. Il PIN non serve. Le scelte si fanno in fogli che salgono dal basso.
   import { Scheda, Interruttore, SelettoreSegmenti, SelettorePassi, Pulsante, Icon, Foglio, Tastiera, Campo } from '@luma/ui';
   import type { Block, Capability, RoutineSummary, S } from '@luma/api-client';
 
   type Obiettivo = S<'GoalOut'>;
   import { luma } from '../lib/luma.svelte';
-  import { nav } from '../lib/navigazione.svelte';
   import { nomiRiconosciuti, quandoParte, voceCondizione, voceTrigger, vociAzioni, type Voce } from '../lib/routine';
   import { effetti } from '../lib/effetti';
   import { nomiSensori, unitaSensori } from '../lib/sensori';
@@ -18,34 +17,60 @@
   let { attiva }: Props = $props();
 
   interface Bozza {
+    /** assente finché la routine non è stata salvata */
+    id?: string;
+    /** nuova: si attiva al primo “Salva” */
+    daAttivare: boolean;
     name: string;
     mode: 'sensor' | 'goal';
     goal: string | null;
     triggers: Block[];
     conditions: Block[];
     actions: Block[];
+    options?: S<'RoutineDefinition'>['options'];
   }
-  const nuova = (): Bozza => ({ name: 'Nuova routine', mode: 'sensor', goal: null, triggers: [], conditions: [], actions: [] });
+  const nuova = (): Bozza => ({ daAttivare: true, name: 'Nuova routine', mode: 'sensor', goal: null, triggers: [], conditions: [], actions: [] });
   let bozza = $state<Bozza>(nuova());
   let salvataggio = $state(false);
   let prova = $state(false);
 
   const routine = $derived(Object.values(luma.stato?.routines ?? {}).sort((a, b) => a.name.localeCompare(b.name, 'it')));
 
-  // Lo stato contiene solo nomi e interruttori: i trigger si leggono dall'API,
+  // Lo stato contiene solo nomi e interruttori: le definizioni si leggono dall'API,
   // di nuovo quando una routine cambia.
-  let trigger = $state<Record<string, Block[]>>({});
+  let definizioni = $state.raw<Record<string, S<'RoutineDefinition'>>>({});
   const versioni = $derived(routine.map((r) => r.id + r.updated_at).join());
   $effect(() => {
-    if (attiva && versioni) caricaTrigger();
+    if (attiva && versioni) caricaDefinizioni();
   });
-  async function caricaTrigger() {
+  async function caricaDefinizioni() {
     try {
       const { items } = await luma.client.routines.list();
-      trigger = Object.fromEntries(items.map((r) => [r.id, r.definition.triggers]));
+      definizioni = Object.fromEntries(items.map((r) => [r.id, r.definition]));
     } catch {
-      // Senza trigger l'elenco dice solo se la routine è attiva.
+      // Senza definizioni l'elenco dice solo se la routine è attiva.
     }
+  }
+
+  function modifica(r: RoutineSummary) {
+    const d = definizioni[r.id];
+    if (!d) return luma.avviso('Routine non ancora caricata, riprova', 'errore');
+    obiettivoScelto = null;
+    bozza = {
+      id: r.id,
+      daAttivare: false,
+      name: r.name,
+      mode: 'sensor',
+      goal: d.goal ?? null,
+      triggers: d.triggers,
+      conditions: d.conditions ?? [],
+      actions: d.actions,
+      options: d.options,
+    };
+  }
+  function creaNuova() {
+    obiettivoScelto = null;
+    bozza = nuova();
   }
 
   // --- interruttori delle routine esistenti (ottimistici) ---
@@ -83,12 +108,14 @@
       const { definition: d } = await luma.client.routines.draft(g.id);
       obiettivoScelto = g;
       bozza = {
+        daAttivare: true,
         name: g.name,
         mode: 'goal',
         goal: g.id,
         triggers: d?.triggers ?? [],
         conditions: d?.conditions ?? [],
         actions: d?.actions ?? [],
+        options: d?.options,
       };
     } catch (e) {
       luma.avviso((e as Error).message, 'errore');
@@ -117,13 +144,15 @@
 
   // --- foglio "Aggiungi condizione" ---
   let fSe = $state(false);
-  let seTipo = $state<'sensore' | 'orario' | 'movimento' | 'telecamera' | 'sole'>('sensore');
+  let seTipo = $state<'sensore' | 'orario' | 'movimento' | 'telecamera' | 'sole' | 'dispositivo'>('sensore');
   let seOggetto = $state('persona');
   const webcamHub = $derived(!!luma.stato?.devices?.hub);
   let seDispositivo = $state<string | null>(null);
   let seCapacita = $state<Capability>('temperature');
   let seOp = $state<'lt' | 'gt'>('lt');
   let seValore = $state(20);
+  let seDurata = $state(0); // minuti
+  let seCollegamento = $state<'device_unreachable' | 'device_online'>('device_unreachable');
   let seOraModo = $state<'alle' | 'dopo' | 'prima'>('dopo');
   let seMinuti = $state(16 * 60);
   let seSole = $state<'sunset' | 'sunrise'>('sunset');
@@ -134,6 +163,8 @@
     ),
   );
   const conMovimento = $derived(Object.values(luma.stato?.devices ?? {}).filter((d) => d.capabilities.includes('motion')));
+  // il movimento si chiede solo a chi lo rileva: il sensore scelto prima potrebbe non farlo
+  const seMovimento = $derived(conMovimento.find((d) => d.id === seDispositivo)?.id ?? conMovimento[0]?.id);
   const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
   function apriSe() {
@@ -144,17 +175,21 @@
       seValore = Math.round(Number(primo.d.state[primo.c] ?? 20));
     }
     seTipo = sensori.length ? 'sensore' : 'orario';
+    seDurata = 0;
     fSe = true;
   }
 
   function aggiungiSe() {
-    if (seTipo === 'sensore' && seDispositivo) {
-      bozza.triggers = [...bozza.triggers, { type: 'sensor_value', params: { device_id: seDispositivo, capability: seCapacita, op: seOp, value: seValore } }];
+    if (seTipo === 'sensore' && sensori.some(({ d, c }) => d.id === seDispositivo && c === seCapacita)) {
+      bozza.triggers = [...bozza.triggers, { type: 'sensor_value', params: { device_id: seDispositivo, capability: seCapacita, op: seOp, value: seValore, for_min: seDurata } }];
     } else if (seTipo === 'orario') {
       if (seOraModo === 'alle') bozza.triggers = [...bozza.triggers, { type: 'time', params: { at: hhmm(seMinuti) } }];
       else bozza.conditions = [...bozza.conditions, { type: 'time_range', params: { [seOraModo === 'dopo' ? 'after' : 'before']: hhmm(seMinuti) } }];
-    } else if (seTipo === 'movimento' && conMovimento[0]) {
-      bozza.triggers = [...bozza.triggers, { type: 'motion', params: { device_id: seDispositivo ?? conMovimento[0].id } }];
+    } else if (seTipo === 'dispositivo') {
+      const durata = seCollegamento === 'device_unreachable' ? { for_min: seDurata } : {};
+      bozza.triggers = [...bozza.triggers, { type: seCollegamento, params: { device_id: null, ...durata } }];
+    } else if (seTipo === 'movimento' && seMovimento) {
+      bozza.triggers = [...bozza.triggers, { type: 'motion', params: { device_id: seMovimento } }];
     } else if (seTipo === 'telecamera' && webcamHub) {
       bozza.triggers = [...bozza.triggers, { type: 'camera_detection', params: { object: seOggetto } }];
     } else if (seTipo === 'sole') {
@@ -203,6 +238,21 @@
     fAllora = false;
   }
 
+  // --- eliminazione ---
+  let fElimina = $state(false);
+  async function elimina() {
+    const id = bozza.id;
+    fElimina = false;
+    if (!id) return;
+    try {
+      await luma.client.routines.remove(id);
+      creaNuova();
+      luma.avviso('Routine eliminata', 'ok');
+    } catch (e) {
+      luma.avviso((e as Error).message || 'Routine non eliminata', 'errore');
+    }
+  }
+
   // --- nome ---
   let fNome = $state(false);
   let nomeTemp = $state('');
@@ -210,32 +260,30 @@
   // --- prova e salvataggio ---
   const completa = $derived(bozza.triggers.length > 0 && bozza.actions.length > 0 && bozza.name.trim().length > 0);
 
-  // Il backend prova solo routine salvate: "Prova" salva la bozza disattivata,
-  // "Salva" poi la aggiorna e la attiva.
-  let salvataId: string | null = null;
-
-  function corpo(enabled: boolean): S<'RoutineIn'> {
-    const { name, triggers, conditions, actions, goal } = $state.snapshot(bozza);
-    return { name: name.trim(), enabled, definition: { triggers, conditions, actions, goal } };
-  }
-
-  async function salvaBozza(enabled: boolean): Promise<string> {
-    if (salvataId) return (await luma.client.routines.update(salvataId, corpo(enabled))).id;
-    salvataId = (await luma.client.routines.create(corpo(enabled))).id;
-    return salvataId;
+  // Il backend prova solo routine salvate: "Prova" salva prima la bozza. Una routine
+  // nuova resta disattivata finché non si preme "Salva"; una già fatta non cambia stato.
+  async function salvaBozza(attivaNuova: boolean) {
+    const { id, daAttivare, name, triggers, conditions, actions, goal, options } = $state.snapshot(bozza) as Bozza;
+    const enabled = daAttivare ? attivaNuova : (luma.stato?.routines[id!]?.enabled ?? true);
+    const corpo: S<'RoutineIn'> = { name: name.trim(), enabled, definition: { triggers, conditions, actions, goal, options } };
+    const r = id ? await luma.client.routines.update(id, corpo) : await luma.client.routines.create(corpo);
+    bozza.id = r.id;
+    if (enabled) bozza.daAttivare = false;
+    return r.id;
   }
 
   async function esegui() {
     prova = true;
     try {
       const r = await luma.client.routines.test(await salvaBozza(false));
-      const azioni = r.actions as Array<{ status?: string }>;
+      const azioni = r.actions as Array<{ status?: string; error?: string }>;
       const condizioni = r.conditions as Array<{ met?: boolean }>;
-      const ok = azioni.filter((a) => a.status === 'done').length;
+      const ok = azioni.filter((a) => a.status !== 'failed').length;
+      const errori = azioni.flatMap((a) => (a.status === 'failed' ? [a.error ?? 'azione non riuscita'] : []));
       const vere = condizioni.filter((c) => c.met).length;
       luma.avviso(
-        `Prova: ${plurale(ok, 'azione eseguita', 'azioni eseguite')}${condizioni.length ? `, condizioni vere ${vere} su ${condizioni.length}` : ''}`,
-        'ok',
+        `Prova: ${plurale(ok, 'azione eseguita', 'azioni eseguite')}${condizioni.length ? `, condizioni vere ${vere} su ${condizioni.length}` : ''}${errori.length ? `. ${errori.join('. ')}` : ''}`,
+        errori.length ? 'errore' : 'ok',
       );
     } catch (e) {
       luma.avviso((e as Error).message || 'Prova non riuscita', 'errore');
@@ -248,10 +296,8 @@
     try {
       await salvaBozza(true);
       luma.avviso('Routine salvata', 'ok');
-      bozza = nuova();
-      salvataId = null;
       obiettivoScelto = null;
-      nav.vai('home');
+      bozza.mode = 'sensor';
     } catch (e) {
       luma.avviso((e as Error).message || 'Routine non salvata', 'errore');
     }
@@ -275,24 +321,20 @@
 <div class="routine">
   <div class="testata">
     <h1 class="luma-titolo">Routine</h1>
-    <p class="luma-sottotitolo">{!luma.sbloccato ? 'Per modificare le routine, sblocca il display in Impostazioni.' : bozza.mode === 'goal' ? 'Nuova routine da un obiettivo' : 'Nuova routine da un sensore'}</p>
+    <p class="luma-sottotitolo">{bozza.id ? 'Modifica la routine' : bozza.mode === 'goal' ? 'Nuova routine da un obiettivo' : 'Nuova routine da un sensore'}</p>
   </div>
 
   <div class="pannelli">
     <div class="elenco" role="list">
-      {#if !routine.length}
-        <Scheda pad={16} style="height:90px;display:flex;align-items:center">
-          <span class="nota">Nessuna routine. Creane una qui accanto.</span>
-        </Scheda>
-      {/if}
+      <div role="listitem" class="crea"><Pulsante icona="plus" largo onclick={creaNuova} disabled={!bozza.id && !obiettivoScelto && !vociSe.length && !vociAllora.length}>Nuova routine</Pulsante></div>
       {#each routine as r (r.id)}
         <div role="listitem">
-          <Scheda pad={16} style="height:90px;display:flex;align-items:center;justify-content:space-between;gap:12px">
-            <div class="rt">
+          <Scheda pad={16} class={bozza.id === r.id ? 'scelta-routine' : ''} style="height:90px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <button type="button" class="rt" aria-label="Modifica {r.name}" aria-pressed={bozza.id === r.id} onclick={() => modifica(r)}>
               <strong>{r.name}</strong>
-              <span>{quandoParte(luma.stato, trigger[r.id] ?? []) || (r.enabled ? 'Attiva' : 'Disattivata')}</span>
-            </div>
-            <Interruttore disabled={!luma.sbloccato} checked={r.enabled} label="Attiva {r.name}" onchange={(v) => abilita(r, v)} />
+              <span>{quandoParte(luma.stato, definizioni[r.id]?.triggers ?? []) || (r.enabled ? 'Attiva' : 'Disattivata')}</span>
+            </button>
+            <Interruttore checked={r.enabled} label="Attiva {r.name}" onchange={(v) => abilita(r, v)} />
           </Scheda>
         </div>
       {/each}
@@ -303,6 +345,9 @@
         <button type="button" class="nome" onclick={() => ((nomeTemp = bozza.name), (fNome = true))} aria-label="Cambia il nome della routine">
           {bozza.name}
         </button>
+        {#if bozza.id}
+          <Pulsante onclick={() => (fElimina = true)}>Elimina</Pulsante>
+        {:else}
         <SelettoreSegmenti
           label="Modalità"
           segmenti={[
@@ -312,6 +357,7 @@
           valore={bozza.mode}
           onchange={cambiaModo}
         />
+        {/if}
       </div>
 
       {#if bozza.mode === 'goal' && !obiettivoScelto}
@@ -353,12 +399,24 @@
         {#if obiettivoScelto?.missing.length}
           <span class="manca">Per questo obiettivo manca: {obiettivoScelto.missing.join(', ')}</span>
         {/if}
-        <Pulsante icona="play" onclick={esegui} attesa={prova} disabled={!completa || !luma.sbloccato}>Prova</Pulsante>
-        <Pulsante variante="primario" icona="check" onclick={salva} attesa={salvataggio} disabled={!completa || !luma.sbloccato}>Salva routine</Pulsante>
+        <Pulsante icona="play" onclick={esegui} attesa={prova} disabled={!completa}>Prova</Pulsante>
+        <Pulsante variante="primario" icona="check" onclick={salva} attesa={salvataggio} disabled={!completa}>Salva routine</Pulsante>
       </div>
     </Scheda>
   </div>
 </div>
+
+<Foglio aperto={fElimina} titolo="Eliminare “{bozza.name}”?" onchiudi={() => (fElimina = false)} altezza={230}>
+  <p class="nota">La routine si cancella anche dalla console. Per fermarla per un po’ basta l’interruttore.</p>
+  {#snippet azioni()}
+    <Pulsante onclick={() => (fElimina = false)}>Annulla</Pulsante>
+    <Pulsante variante="pericolo" onclick={elimina}>Elimina</Pulsante>
+  {/snippet}
+</Foglio>
+
+{#snippet durata()}
+  <SelettorePassi label="Da almeno" valore={seDurata} min={0} max={120} passo={5} formato={(v) => (v ? `per ${v} min` : 'subito')} onchange={(v) => (seDurata = v)} />
+{/snippet}
 
 <Foglio aperto={fSe} titolo="Quando" onchiudi={() => (fSe = false)} altezza={430}>
   {#snippet azioni()}
@@ -373,6 +431,7 @@
         { id: 'movimento', label: 'Movimento' },
         ...(webcamHub ? [{ id: 'telecamera', label: 'Telecamera' }] : []),
         { id: 'sole', label: 'Alba e tramonto' },
+        { id: 'dispositivo', label: 'Collegamento' },
       ]}
       valore={seTipo}
       onchange={(v) => (seTipo = v as typeof seTipo)}
@@ -416,6 +475,7 @@
             formato={(v) => `${v}${unitaSensori[seCapacita] ?? ''}`}
             onchange={(v) => (seValore = v)}
           />
+          {@render durata()}
         </div>
       {/if}
     {:else if seTipo === 'orario'}
@@ -439,7 +499,7 @@
       {:else}
         <div class="scelte">
           {#each conMovimento as d (d.id)}
-            <button type="button" class="scelta" class:attiva={(seDispositivo ?? conMovimento[0].id) === d.id} onclick={() => (seDispositivo = d.id)}>{d.name}</button>
+            <button type="button" class="scelta" class:attiva={seMovimento === d.id} onclick={() => (seDispositivo = d.id)}>{d.name}</button>
           {/each}
         </div>
       {/if}
@@ -450,6 +510,20 @@
         {/each}
       </div>
       <p class="nota">La routine parte quando la webcam dell’hub vede: {nomiRiconosciuti[seOggetto]}. Una persona conta solo dopo almeno 30 secondi senza nessuno davanti.</p>
+    {:else if seTipo === 'dispositivo'}
+      <div class="riga">
+        <SelettoreSegmenti
+          label="Collegamento"
+          segmenti={[
+            { id: 'device_unreachable', label: 'Non risponde' },
+            { id: 'device_online', label: 'Torna in linea' },
+          ]}
+          valore={seCollegamento}
+          onchange={(v) => (seCollegamento = v as typeof seCollegamento)}
+        />
+        {#if seCollegamento === 'device_unreachable'}{@render durata()}{/if}
+      </div>
+      <p class="nota">Vale per qualsiasi dispositivo. Per sceglierne uno usa la console.</p>
     {:else}
       <SelettoreSegmenti
         label="Momento"
@@ -588,7 +662,17 @@
     scrollbar-width: none;
     border-radius: 24px;
   }
+  .crea {
+    flex: none;
+  }
+  .elenco :global(.scelta-routine) {
+    box-shadow: inset 0 0 0 2px var(--luma-accent);
+  }
   .rt {
+    flex: 1;
+    align-self: stretch;
+    justify-content: center;
+    text-align: left;
     display: flex;
     flex-direction: column;
     gap: 2px;

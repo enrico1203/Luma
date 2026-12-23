@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Casa: dispositivi con stato e comandi, stanze, storico, ultimi comandi.
+  // Casa: dispositivi con stato e comandi, stanze, sensori con i grafici, ultimi comandi.
   import type { S } from '@luma/api-client';
   import { Icon } from '@luma/ui';
   import { api } from '../lib/api.svelte';
   import { mostraDettaglio } from '../lib/dettaglio';
   import Esito from '../componenti/Esito.svelte';
+  import Sensori from '../componenti/Sensori.svelte';
 
   let { ruolo }: { ruolo: S<'MeOut'>['role'] } = $props();
   function errore(e: Error) {
@@ -138,52 +139,7 @@
       .then((r) => (stanzaAperta = r.data!))
       .catch(errore);
 
-  // --- storico ---
-  let serie = $state<S<'SeriesInfo'>[]>([]);
-  let punti = $state<S<'Point'>[]>([]);
-  let sceltaSerie = $state('');
-  async function caricaSerie() {
-    serie = (await api.GET('/api/v1/history/series')).data!;
-    if (!sceltaSerie && serie.length) {
-      sceltaSerie = `${serie[0].device_id}|${serie[0].metric}`;
-      await leggiStorico();
-    }
-  }
-  async function leggiStorico() {
-    if (!sceltaSerie) return (punti = []);
-    const [device_id, metric] = sceltaSerie.split('|');
-    const a = new Date();
-    const da = new Date(a.getTime() - 24 * 3600 * 1000);
-    const r = await api.GET('/api/v1/history', {
-      params: { query: { device_id, metric, from: da.toISOString(), to: a.toISOString(), resolution: '15m' } },
-    });
-    punti = r.data!.points;
-  }
-
-  const unitaSerie = $derived(infoCapacita(sceltaSerie.split('|')[1] ?? '')?.unit);
   const ora = (ts: string) => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-
-  // linea dei valori e banda tra minimo e massimo, in un riquadro 100×100
-  const grafico = $derived.by(() => {
-    if (punti.length < 2) return null;
-    const bassi = punti.map((p) => p.min ?? p.value);
-    const alti = punti.map((p) => p.max ?? p.value);
-    const min = Math.min(...bassi);
-    const max = Math.max(...alti);
-    const t0 = new Date(punti[0].ts).getTime();
-    const durata = new Date(punti[punti.length - 1].ts).getTime() - t0 || 1;
-    const x = (p: S<'Point'>) => ((new Date(p.ts).getTime() - t0) / durata) * 100;
-    const y = (v: number) => 96 - ((v - min) / (max - min || 1)) * 92;
-    const sopra = punti.map((p) => `${x(p)},${y(p.max ?? p.value)}`);
-    const sotto = punti.map((p) => `${x(p)},${y(p.min ?? p.value)}`).reverse();
-    return {
-      linea: punti.map((p) => `${x(p)},${y(p.value)}`).join(' '),
-      banda: [...sopra, ...sotto].join(' '),
-      min,
-      max,
-      ultimo: punti[punti.length - 1].value,
-    };
-  });
 
   // --- ultimi comandi ---
   const statiComando: Record<string, string> = {
@@ -205,12 +161,13 @@
 
   $effect(() => {
     carica().catch(errore);
-    if (ruolo !== 'guest') caricaSerie().catch(errore);
   });
 </script>
 
 <h1>Casa</h1>
 <Esito {esito} />
+
+{#if ruolo !== 'guest'}<Sensori {capacita} admin={ruolo === 'admin'} />{/if}
 
 <div class="due-colonne">
   <aside class="colonna" aria-label="Dispositivi">
@@ -316,67 +273,6 @@
   </section>
 </div>
 
-{#if ruolo !== 'guest'}
-  <section class="scheda">
-    <div class="testa-scheda storico">
-      <h2>Storico</h2>
-      {#if serie.length}
-        <label class="serie">
-          <span>Serie</span>
-          <select aria-label="Serie" bind:value={sceltaSerie} onchange={() => leggiStorico().catch(errore)}>
-            <option value="">Scegli una serie</option>
-            {#each serie as s (`${s.device_id}|${s.metric}`)}
-              <option value="{s.device_id}|{s.metric}">{nomeDispositivo(s.device_id)} · {etichetta(s.metric)}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
-    </div>
-    {#if !serie.length}
-      <p class="nota">Nessuna misura salvata. I valori dei sensori compaiono qui dopo qualche minuto.</p>
-    {:else if grafico}
-      <div class="valori">
-        <div class="valore"><span>Ultimo</span><strong>{testoValore(grafico.ultimo, unitaSerie)}</strong></div>
-        <div class="valore"><span>Minimo</span><strong>{testoValore(grafico.min, unitaSerie)}</strong></div>
-        <div class="valore"><span>Massimo</span><strong>{testoValore(grafico.max, unitaSerie)}</strong></div>
-      </div>
-      <figure class="grafico">
-        <div class="asse-y" aria-hidden="true">
-          <span>{grafico.max.toLocaleString('it-IT')}</span>
-          <span>{grafico.min.toLocaleString('it-IT')}</span>
-        </div>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Andamento nelle ultime 24 ore">
-          <line x1="0" x2="100" y1="4" y2="4" />
-          <line x1="0" x2="100" y1="50" y2="50" />
-          <line x1="0" x2="100" y1="96" y2="96" />
-          <polygon class="banda" points={grafico.banda} />
-          <polyline class="tratto" points={grafico.linea} />
-        </svg>
-        <figcaption>
-          <span>{ora(punti[0].ts)}</span>
-          <span class="spiega">Ultime 24 ore, un punto ogni 15 minuti</span>
-          <span>{ora(punti[punti.length - 1].ts)}</span>
-        </figcaption>
-      </figure>
-      <details>
-        <summary>Valori</summary>
-        <table>
-          <thead><tr><th>Ora</th><th>Valore</th><th>Min</th><th>Max</th></tr></thead>
-          <tbody>
-            {#each punti as p (p.ts)}
-              <tr>
-                <td>{new Date(p.ts).toLocaleString('it-IT')}</td><td>{p.value}</td><td>{p.min ?? ''}</td><td>{p.max ?? ''}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </details>
-    {:else if sceltaSerie}
-      <p class="nota">Nessun valore nelle ultime 24 ore.</p>
-    {/if}
-  </section>
-{/if}
-
 <div class="affiancate">
   {#if ruolo === 'admin'}
     <section class="scheda">
@@ -466,67 +362,6 @@
   }
   .tecnico {
     margin: 22px 0 0;
-  }
-  .storico > h2 {
-    white-space: nowrap;
-  }
-  .serie {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    min-width: 0;
-  }
-  .serie > select {
-    min-width: 0;
-  }
-  .grafico {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 4px 10px;
-    margin: 16px 0 12px;
-  }
-  .asse-y {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--luma-alpha-text-60);
-    text-align: right;
-  }
-  .grafico svg {
-    width: 100%;
-    height: 220px;
-  }
-  .grafico line {
-    stroke: var(--luma-alpha-text-8);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-  }
-  .banda {
-    fill: var(--luma-alpha-accent-18);
-  }
-  .tratto {
-    fill: none;
-    stroke: var(--luma-accent);
-    stroke-width: 2.5;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
-  }
-  figcaption {
-    grid-column: 2;
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--luma-alpha-text-60);
-    white-space: nowrap;
-  }
-  @media (max-width: 500px) {
-    .spiega {
-      display: none;
-    }
   }
   .stanza {
     display: flex;

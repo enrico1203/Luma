@@ -80,7 +80,7 @@ test('il display accetta otto cifre, blocca la sessione e aggiorna la Home dalla
   await expect(page.getByTestId('scheda')).toBeVisible();
   await expect(page.getByText('Alle 07:15')).toBeVisible();
   await premi('Routine');
-  await expect(page.getByRole('switch', { name: 'Attiva Giardino' })).toBeDisabled();
+  await expect(page.getByRole('switch', { name: 'Attiva Giardino' })).toBeEnabled();
   await page.getByRole('radio', { name: 'Da un obiettivo' }).click();
   await expect(page.getByText('Non ci sono obiettivi disponibili.')).toBeVisible();
   await premi('Impostazioni');
@@ -218,7 +218,9 @@ test('notifiche, agente con la tastiera e routine da un obiettivo', async ({ pag
     };
     return r.fulfill({ json: risposte[path] ?? {} });
   });
+  const lette = page.waitForResponse('**/api/v1/notifications*');
   await page.goto('/');
+  await (await lette).finished(); // l'elenco iniziale non deve coprire quella che arriva dopo
   const premi = (name: string) => page.getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Notifiche', exact: true })).toBeVisible();
   notifica!();

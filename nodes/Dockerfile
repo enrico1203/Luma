@@ -9,7 +9,7 @@ COPY shared /src/shared
 COPY nodes /src/nodes
 RUN PYPI=1 pip wheel --no-cache-dir --wheel-dir /wheel /src/shared "/src/nodes[hardware,discovery]"
 
-FROM python:3.13-slim
+FROM python:3.13-slim AS nodo
 RUN apt-get update \
     && apt-get install -y --no-install-recommends dbus-bin fonts-dejavu-core tzdata \
     && rm -rf /var/lib/apt/lists/*
@@ -20,3 +20,15 @@ ENV PYTHONUNBUFFERED=1 LUMA_DATA_DIR=/data
 VOLUME /data
 WORKDIR /data
 CMD ["luma-node", "run"]
+
+# Con la telecamera: rpicam-vid arriva dal deposito di Raspberry Pi, ffmpeg da Debian.
+#   docker build -f nodes/Dockerfile --target telecamera -t luma/nodo-telecamera:dev .
+FROM nodo AS telecamera
+# Chiave pubblica dal pacchetto raspberrypi-archive-keyring: quella sul sito ha ancora una
+# firma SHA-1, che Debian trixie rifiuta. L'impronta è la stessa.
+COPY nodes/raspberrypi-archive-keyring.pgp /etc/apt/keyrings/
+RUN echo "deb [signed-by=/etc/apt/keyrings/raspberrypi-archive-keyring.pgp] https://archive.raspberrypi.com/debian trixie main" \
+        > /etc/apt/sources.list.d/raspberrypi.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends rpicam-apps ffmpeg \
+    && rm -rf /var/lib/apt/lists/*

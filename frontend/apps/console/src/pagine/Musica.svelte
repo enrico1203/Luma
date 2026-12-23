@@ -48,6 +48,21 @@
   };
 
   const manda = (body: S<'MediaCommand'>) => esegui(() => api.POST('/api/v1/media/command', { body }));
+  // la ricerca sta più in basso della domanda
+  const inVista = (el: HTMLElement) => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+  // Play chiede sempre dove ascoltare. `uri` vuoto = riprende l'ultimo ascolto.
+  let daRiprodurre = $state<{ titolo: string; uri?: string } | null>(null);
+  let partenza = $state(30);
+  async function chiedi(titolo: string, uri?: string) {
+    daRiprodurre = { titolo, uri };
+    await esegui(async () => (uscite = (await api.GET('/api/v1/media/outputs')).data!));
+  }
+  async function riproduciSu(output_id: string) {
+    const uri = daRiprodurre?.uri;
+    daRiprodurre = null;
+    await manda({ action: 'play', uri, output_id, volume: partenza });
+  }
   const leggi = () =>
     esegui(async () => {
       uscite = (await api.GET('/api/v1/media/outputs')).data!;
@@ -81,6 +96,28 @@
   </section>
 {:else}
   <fieldset class="moduli" disabled={stato.occupato}>
+    {#if daRiprodurre}
+      <section class="scheda" aria-label="Dove vuoi ascoltare?" use:inVista>
+        <div class="testa-scheda">
+          <h2 class="sezione">Dove vuoi ascoltare?</h2>
+          <button class="leggero" onclick={() => (daRiprodurre = null)}>Annulla</button>
+        </div>
+        <p class="nota">{daRiprodurre.titolo}</p>
+        <label class="volume">
+          <Icon name="volume" size={22} />
+          <span class="etichetta-volume">Volume di partenza</span>
+          <input type="range" min="0" max="100" bind:value={partenza} style:--pieno="{partenza}%" />
+          <span class="percento">{partenza}%</span>
+        </label>
+        <div class="scelte">
+          {#each uscite as u (u.id)}
+            <button onclick={() => riproduciSu(u.id)}><Icon name="speaker" size={18} />{u.name}</button>
+          {:else}
+            <p class="nota">{stato.occupato ? 'Cerco i dispositivi…' : 'Nessun dispositivo acceso con Spotify.'}</p>
+          {/each}
+        </div>
+      </section>
+    {/if}
     <section class="scheda lettore">
       {@render copertina(m?.track?.art_url, true)}
       <div class="brano">
@@ -120,7 +157,7 @@
             {@render comando('prev', 'Brano precedente', { action: 'previous' })}
           {/if}
           {#if m?.playing}{@render comando('pause', 'Pausa', { action: 'pause' }, 'principale')}
-          {:else}{@render comando('play', 'Riproduci', { action: 'play' }, 'principale')}{/if}
+          {:else}<button class="tondo principale" aria-label="Riproduci" title="Riproduci" onclick={() => chiedi(m?.track?.title ?? 'Ultimo ascolto')}><Icon name="play" size={28} /></button>{/if}
           {#if m}
             {@render comando('next', 'Brano successivo', { action: 'next' })}
           {/if}
@@ -189,7 +226,7 @@
               <strong>{t.title}</strong>
               <span>{tipi[t.kind]}{t.artist ? ` · ${t.artist}` : ''}</span>
             </div>
-            <button class="tondo" aria-label="Riproduci {t.title}" title="Riproduci" onclick={() => manda({ action: 'play', uri: t.uri })}>
+            <button class="tondo" aria-label="Riproduci {t.title}" title="Riproduci" onclick={() => chiedi(t.title, t.uri)}>
               <Icon name="play" size={20} />
             </button>
           </div>
@@ -233,6 +270,9 @@
 {/if}
 
 <style>
+  .etichetta-volume {
+    white-space: nowrap;
+  }
   /* lettore: copertina a sinistra, brano e comandi a destra, barra sotto */
   .lettore {
     display: grid;

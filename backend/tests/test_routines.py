@@ -145,6 +145,159 @@ def test_cycle_between_routines_is_blocked(client: TestClient) -> None:
     assert len(runs(client, admin, on)) == 1
 
 
+def go_online(client: TestClient, device_id: str, online: bool) -> None:
+    async def change() -> None:
+        ctx_of(client).registry.set_online(device_id, online)
+
+    run(client, change)
+
+
+def tick(client: TestClient, after_min: float = 0) -> None:
+    """Il giro dell'orologio, come se da ogni inizio fossero passati altri `after_min` minuti."""
+
+    async def go() -> None:
+        engine = ctx_of(client).routines.engine
+        for active in engine._active.values():
+            active.since = {key: since - after_min * 60 for key, since in active.since.items()}
+        engine.tick(datetime.now(ROME))
+
+    run(client, go)
+    settle(client)
+
+
+def statuses(client: TestClient, admin: dict[str, str], routine_id: str) -> list[str]:
+    return [r["status"] for r in runs(client, admin, routine_id)]
+
+
+def test_threshold_retries_after_the_pause_without_new_readings(client: TestClient) -> None:
+    """Soglia superata durante la pausa e misura ferma: parte finita la pausa."""
+    admin = setup_admin(client)
+    add_sensor(client)
+    go_online(client, "n2", True)
+    feed(client, "n2", illuminance=100)
+    rid = create(client, admin, dark(), options={"cooldown_s": 3600})
+    for value in (10, 100, 10):
+        feed(client, "n2", illuminance=value)
+        settle(client)
+    assert statuses(client, admin, rid) == ["done"]
+    ctx_of(client).routines.engine._active[rid].last_run = 0
+    tick(client)
+    assert statuses(client, admin, rid) == ["done", "done"]
+    tick(client)
+    assert statuses(client, admin, rid) == ["done", "done"]
+
+
+def test_situation_must_last(client: TestClient) -> None:
+    admin = setup_admin(client)
+    add_sensor(client)
+    go_online(client, "n2", True)
+    feed(client, "n2", illuminance=100)
+    trigger = dark()
+    trigger["params"]["for_min"] = 10
+    rid = create(client, admin, trigger)
+    offline = create(client, admin, {"type": "device_unreachable", "params": {"for_min": 5}})
+    feed(client, "n2", illuminance=5)
+    settle(client)
+    tick(client, after_min=9)
+    assert statuses(client, admin, rid) == []
+    feed(client, "n2", illuminance=100)  # torna la luce: il conto ricomincia
+    feed(client, "n2", illuminance=5)
+    settle(client)
+    tick(client, after_min=9)
+    assert statuses(client, admin, rid) == []
+    tick(client, after_min=2)
+    assert statuses(client, admin, rid) == ["done"]
+    go_online(client, "n2", False)
+    settle(client)
+    assert statuses(client, admin, offline) == []
+    tick(client, after_min=6)
+    assert statuses(client, admin, offline) == ["done"]
+
+
+def test_back_online_and_silent_sensor(client: TestClient) -> None:
+    admin = setup_admin(client)
+    add_sensor(client)
+    feed(client, "n2", illuminance=5)
+    rid = create(client, admin, {"type": "device_online", "params": {"device_id": "n2"}}, conditions=[dark()])
+    go_online(client, "n2", True)  # primo collegamento dopo l'avvio dell'hub: non conta
+    settle(client)
+    assert statuses(client, admin, rid) == []
+    go_online(client, "n2", False)
+    go_online(client, "n2", True)
+    wait_for(lambda: statuses(client, admin, rid) == ["done"])
+    go_online(client, "n2", False)
+    report = client.post(f"/api/v1/routines/{rid}/test", headers=admin).json()
+    assert report["conditions"][0]["met"] is False, "il valore di un sensore muto è vecchio"
+
+
+def test_sensor_change(client: TestClient) -> None:
+    from collections import deque
+
+    from luma.routines.engine import changed
+
+    falling = {"direction": "down", "delta": 2, "minutes": 10}
+    samples: deque[tuple[float, float]] = deque()
+    assert not changed(samples, 21, 0, falling)
+    assert not changed(samples, 19.5, 300, falling)
+    assert not changed(samples, 18.9, 1000, falling), "21 gradi erano più di dieci minuti fa"
+    assert changed(samples, 17.4, 1100, falling)
+
+    admin = setup_admin(client)
+    add_sensor(client, "n2", ("temperature",))
+    params = {"device_id": "n2", "capability": "temperature", **falling}
+    text = notify("{dispositivo}: {valore}, {n2.temperature}, {boh}")
+    rid = create(client, admin, {"type": "sensor_change", "params": params}, actions=[text])
+    for value in (21.0, 20.5, 18.5, 18.0):
+        feed(client, "n2", temperature=value)
+        settle(client)
+    assert statuses(client, admin, rid) == ["done"]
+    [notification] = client.get("/api/v1/notifications", headers=admin).json()["items"]
+    assert notification["text"] == "Giardino: 18,5 °C, 18,5 °C, {boh}"
+
+
+def test_any_condition_daylight_and_weather(client: TestClient) -> None:
+    admin = setup_admin(client)
+    ctx = ctx_of(client)
+
+    async def weather() -> None:
+        ctx.state.set("connectors/weather/data", {"wind_kmh": 5, "days": [{"rain_percent": 80}]})
+
+    run(client, weather)
+    rain = {"type": "weather", "params": {"field": "rain_percent", "op": "gt", "value": 50}}
+    wind = {"type": "weather", "params": {"field": "wind_kmh", "op": "gt", "value": 50}}
+    day = {"type": "daylight", "params": {}}
+    at = {"type": "time", "params": {"at": "07:00"}}
+    rid = create(client, admin, at, conditions=[rain, wind, day])
+    met = [c["met"] for c in client.post(f"/api/v1/routines/{rid}/test", headers=admin).json()["conditions"]]
+    assert met == [True, False, False]  # senza la posizione non si sa se è giorno
+    engine = ctx.routines.engine
+    assert not engine._conditions_met({"conditions": [rain, wind]})
+    assert engine._conditions_met({"conditions": [rain, wind], "options": {"match": "any"}})
+
+
+def test_restart_mode_starts_the_wait_again(client: TestClient) -> None:
+    admin = setup_admin(client)
+    add_sensor(client, "n1", ("motion",))
+    wait = [notify("inizio"), {"type": "wait", "params": {"seconds": 3600}}]
+    rid = create(client, admin, {"type": "motion"}, actions=wait, options={"cooldown_s": 60, "mode": "restart"})
+    for value in (True, False, True):
+        feed(client, "n1", motion=value)
+        settle(client)
+    assert len(client.get("/api/v1/notifications", headers=admin).json()["items"]) == 2
+    task = ctx_of(client).routines.engine._active[rid].task
+    client.patch(f"/api/v1/routines/{rid}", headers=admin, json={"name": "Altro nome"})
+    assert not task.done(), "cambiare nome non interrompe l'attesa"
+
+
+def test_impossible_blocks(client: TestClient) -> None:
+    admin = setup_admin(client)
+    read_only = {"type": "device_command", "params": {"device_id": "n2", "capability": "temperature", "value": 20}}
+    wrong_value = {"type": "device_state", "params": {"device_id": "led", "capability": "brightness"}}
+    body = {"name": "Rotta", "definition": {"triggers": [wrong_value], "actions": [read_only]}}
+    errors = client.post("/api/v1/routines", headers=admin, json=body).json()["error"]["details"]["errors"]
+    assert {e["path"] for e in errors} == {"triggers/0/value", "actions/0/capability"}
+
+
 def test_clock_triggers(client: TestClient) -> None:
     admin = setup_admin(client)
     ctx = ctx_of(client)
@@ -182,6 +335,9 @@ def test_time_range() -> None:
     assert not in_time_range(now, {"after": "06:00", "before": "22:00"})
     assert in_time_range(now, {"after": "16:00"})
     assert not in_time_range(now, {"after": "16:00", "days": [0]})
+    friday_night = datetime(2026, 12, 19, 2, 0, tzinfo=ROME)  # sabato alle 2
+    assert in_time_range(friday_night, {"after": "22:00", "before": "06:00", "days": [4]})
+    assert not in_time_range(friday_night, {"after": "22:00", "before": "06:00", "days": [5]})
 
 
 def test_invalid_blocks_are_rejected_with_their_path(client: TestClient) -> None:

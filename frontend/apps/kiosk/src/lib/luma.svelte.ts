@@ -261,6 +261,14 @@ export class StatoLuma {
     );
   }
 
+  /** è aperta la richiesta “Dove vuoi ascoltare?” */
+  chiediUscita = $state(false);
+
+  /** Play passa sempre da qui: prima si sceglie il dispositivo, poi parte la musica. */
+  riproduci() {
+    this.chiediUscita = true;
+  }
+
   musica(azione: S<'MediaCommand'>, chiaviStato: Record<string, unknown> = {}) {
     const percorsi = Object.entries(chiaviStato).map(([k, v]) => [`media/${k}`, v] as [string, unknown]);
     return this.ottimistico(percorsi, () => this.client.media.command(azione), `media/${azione.action}`);

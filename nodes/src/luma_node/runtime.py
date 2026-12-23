@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import dataclasses
 import logging
 import time
 from dataclasses import dataclass
@@ -29,7 +30,8 @@ from luma_proto.topics import COMMAND_NAMES
 from . import __version__
 from .drivers.factory import Drivers
 from .drivers.radio import RadioParams
-from .identity import Identity
+from .hub_upload import fetch_radio_credentials
+from .identity import Identity, save_identity
 from .modules import Module, ModuleError
 from .modules.camera import CameraModule
 from .modules.eink import EinkModule
@@ -359,6 +361,8 @@ class NodeRuntime:
         if self.trial:
             return ApplyResult(False, active, rev, "prova dei nuovi parametri radio in corso: riprovare dopo")
         new = NodeConfig.from_dict(raw)
+        if new.uplink_type == "lora" and self.identity.lora is None and self.identity.api_token:
+            await self._get_radio_credentials()
         if err := self._check_constraints(new):
             return ApplyResult(False, active, rev, err)
         old = self.config
@@ -401,6 +405,16 @@ class NodeRuntime:
         self.state_changed()
         radio_switch = not uplink_changed and radio_changed and new.uplink_type == "lora"
         return ApplyResult(True, rev, radio_switch=radio_switch, restart=uplink_changed)
+
+    async def _get_radio_credentials(self) -> None:
+        try:
+            lora = await asyncio.to_thread(fetch_radio_credentials, self.identity)
+        except (OSError, ValueError, KeyError) as exc:
+            log.warning("credenziali radio non ricevute dall'hub: %s", exc)
+            return
+        self.identity = dataclasses.replace(self.identity, lora=lora)
+        save_identity(self.data, self.identity)
+        log.info("credenziali radio ricevute dall'hub")
 
     def uplink_confirmed(self) -> None:
         """L'uplink ha avuto una risposta: conferma la prova in corso."""
