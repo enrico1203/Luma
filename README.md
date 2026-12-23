@@ -22,7 +22,7 @@ Gli screenshot sono dell'interfaccia vera, a 1024 × 600, con dati d'esempio.
 ## Cosa fa
 
 - **Casa**: dispositivi, stanze, storico delle misure, striscia LED.
-- **Nodi**: due Raspberry Pi Zero 2 W con sensori ed e-ink. Il secondo sta all'esterno e parla via LoRa con il primo, che inoltra all'hub.
+- **Nodi**: due Raspberry Pi Zero 2 W. Il primo ha lo schermo e-ink; il secondo ha i sensori, sta all'esterno e parla via LoRa con il primo, che inoltra all'hub.
 - **Telecamere**: movimento e clip dal nodo; la webcam dell'hub riconosce persone, volti, mani e gesti, accende lo schermo quando vede qualcuno e misura la luce della stanza.
 - **Routine**: trigger da sensori, orari, alba e tramonto, calendario, gesti, Telegram.
 - **Calendario**: locale, senza account, più Google e Microsoft in lettura e scrittura, anche insieme.

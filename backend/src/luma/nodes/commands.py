@@ -8,7 +8,7 @@ from luma.errors import LumaError
 
 # Per ogni argomento i valori ammessi: un intervallo oppure un elenco.
 COMMANDS: dict[str, dict[str, range | tuple[str, ...]]] = {
-    "eink_page": {"page": ("normal", "debug", "pairing", "error")},
+    "eink_page": {"page": ("normal", "status", "debug", "pairing", "error")},
     "eink_refresh": {},
     "reboot": {},
     "wifi_window": {"minutes": range(1, 61)},

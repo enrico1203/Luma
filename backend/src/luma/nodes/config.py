@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Sensor = Literal["temperature", "humidity", "pressure", "illuminance", "uv_index", "voc_index"]
-EinkPage = Literal["normal", "debug", "pairing", "error"]
+EinkPage = Literal["normal", "status", "debug", "pairing", "error"]
 
 
 class _Strict(BaseModel):

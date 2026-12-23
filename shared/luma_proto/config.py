@@ -26,7 +26,7 @@ __all__ = [
 ]
 
 SENSORS = ("temperature", "humidity", "pressure", "illuminance", "uv_index", "voc_index")
-PAGES = ("normal", "debug", "pairing", "error")
+PAGES = ("normal", "status", "debug", "pairing", "error")
 MODULE_NAMES = ("env_hat", "eink", "camera", "lora_gateway")
 
 

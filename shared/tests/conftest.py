@@ -58,7 +58,7 @@ def random_config(rng: random.Random, rev: int = 1) -> dict:
             k: v
             for k, v in {
                 "enabled": rng.random() < 0.5,
-                "page": rng.choice(["normal", "debug", "pairing", "error"]),
+                "page": rng.choice(["normal", "status", "debug", "pairing", "error"]),
                 "refresh_s": rng.randint(60, 86400),
             }.items()
             if rng.random() < 0.7

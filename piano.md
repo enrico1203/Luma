@@ -52,9 +52,9 @@ Fonti: **C** chat del 16/12, **F** pagina Infrastruttura e note di Figma, **M** 
 | ID | Requisito | Fonte | Fase |
 |---|---|---|---|
 | R-20 | Nodo 1: Pi Zero 2 W con WiFi, LoRa, e-ink e telecamera. Manda i dati all'hub | C, F | 2, 7 |
-| R-21 | Nodo 2: Pi Zero 2 W all'esterno, solo LoRa, con e-ink ed Environment Sensor HAT | C, F | 2 |
+| R-21 | Nodo 2: Pi Zero 2 W all'esterno, solo LoRa, con Environment Sensor HAT (l'e-ink è stato tolto il 23/12) | C, F | 2 |
 | R-22 | Configurazione semplice e dinamica dei nodi: si aggiungono dall'hub e si scelgono i sensori attivi | C, F, M | 2, 4 |
-| R-23 | E-ink sui due nodi, con modalità debug che mostra almeno l'indirizzo IP | C | 2 |
+| R-23 | E-ink sul nodo 1, con modalità debug che mostra almeno l'indirizzo IP | C | 2 |
 | R-24 | Rilevamento del movimento e registrazione automatica sull'hub o su un server esterno | F, M | 7 |
 | R-25 | ESP32 con striscia LED via WiFi: accensione, colore, animazioni RGB, modalità suono con microfono sull'ESP32 | F | 6 |
 
@@ -171,7 +171,7 @@ Comandi previsti: stato rete, scansione WiFi, connessione, rimozione rete, lumin
 | D-02 | Il codice condiviso con i nodi deve girare anche su Python 3.13 | È la versione di Raspberry Pi OS Trixie, dove girano i nodi |
 | D-03 | Nodo 1 come ponte LoRa, e il ponte è un modulo attivabile da configurazione | Il modulo LoRa funziona solo sul Pi Zero 2 W. Se un giorno funzionasse sul Pi 5, si sposta il ruolo senza riscrivere nulla |
 | D-04 | PostgreSQL in un container (`db`), con SQLAlchemy e asyncpg | Scelto dall'utente il 16/12 al posto di SQLite in WAL. Il Pi 5 ha memoria a sufficienza; backup con `pg_dump` |
-| D-05 | Sui nodi il codice gira come servizio systemd, senza Docker | Il Pi Zero 2 W ha 512 MB di RAM e il nodo 1 gestisce anche la telecamera |
+| D-05 | Sui nodi il codice gira in Docker (`nodes/compose.yaml`), con avvio automatico. Cambiata il 23/12: prima era un servizio systemd | Stesso modo di installare e aggiornare dell'hub. `luma-node` usa circa 30 MB, ma anche Docker occupa memoria: con la telecamera va misurato (H-11) |
 | D-06 | Alpine 3.15 come sistema operativo è escluso | È fuori supporto dal 1° novembre 2023 ed è precedente a Mesa 23.3, la prima versione con la GPU del Pi 5 |
 | D-07 | Il riferimento per l'interfaccia è `docs/design`, non Figma | Chi sviluppa sul Raspberry, persona o agente, deve trovare tutto nella repository. Se Figma cambia, si esporta di nuovo |
 | D-10 | Frontend in Svelte 5 con Vite e TypeScript, workspace npm | Proposta accettata il 16/12 |
@@ -481,7 +481,7 @@ Un solo programma, `luma-node`, per tutti i nodi. Cosa fa dipende dalla configur
 | | Nodo 1 | Nodo 2 |
 |---|---|---|
 | Uplink | `mqtt` via WiFi | `lora` verso il nodo 1 |
-| Moduli | `lora_gateway`, `camera`, `eink` | `env_hat`, `eink` |
+| Moduli | `lora_gateway`, `camera`, `eink` | `env_hat` |
 
 ### Configurazione dinamica
 
@@ -505,7 +505,9 @@ Anche il nodo 2 ha il WiFi integrato nel Pi Zero 2 W, quindi l'abbinamento si fa
 
 ### E-ink
 
-Pagine: **normale** (valori principali, ora dell'ultimo invio), **debug**, **abbinamento** (codice), **errore**. La pagina debug mostra nome, indirizzo IP o "solo LoRa", uplink, segnale, ultimo invio confermato, versione, revisione della configurazione, tempo di accensione, ultimo errore. Si attiva dalla console, anche via LoRa.
+Lo schermo c'è solo sul nodo 1. Pagine: **normale** (valori principali, ora dell'ultimo invio), **stato** (WiFi con indirizzo, hub, radio e ultimi dati ricevuti via radio), **debug**, **abbinamento** (codice), **errore**. La pagina debug mostra nome, indirizzo IP o "solo LoRa", uplink, segnale, ultimo invio confermato, versione, revisione della configurazione, tempo di accensione, ultimo errore. Si attiva dalla console, anche via LoRa.
+
+La pagina di stato si ridisegna ogni `refresh_s` (30 minuti sul nodo 1) oppure quando cambia un collegamento: WiFi, hub, radio. Il nuovo stato deve reggere 10 secondi. Una variazione dei sensori o del segnale non basta. La radio si considera persa dopo tre letture mancate e comunque non prima di 5 minuti.
 
 ### Telecamera sul nodo 1
 
@@ -615,7 +617,7 @@ I driver stanno dietro un'interfaccia: il codice che li usa non sa se parla con 
 | **H-05** | Uscita audio e microfono. Il microfono c'è: la webcam UGREEN compare come scheda audio USB (verificato il 16/12). Manca l'altoparlante: USB, HDMI o altro | Registrazione dal microfono della webcam a 1–3 metri, riproduzione con l'altoparlante scelto (serve solo a sveglie e musica: l'agente risponde a schermo) | Sveglia solo visiva |
 | **H-06** | Passaggio da Ethernet a WiFi e comportamento di NetworkManager sul Pi 5 | Staccare il cavo, password errata, rete nascosta, router riavviato | `sim-hostd` |
 | **H-07** | Portata LoRa, durata reale di un messaggio, segnale nel punto del nodo 2 | Prova sul posto con 500 pacchetti, misurando perdite e segnale | Valori prudenti della sezione 11 |
-| **H-08** | Modello dei due e-ink, pin, aggiornamento parziale e intervallo minimo | Disegno di prova insieme al modulo LoRa, che usa GPIO 14, 15, 22 e 27 | `sim-eink` |
+| **H-08** | Nodo 1 (23/12): Waveshare 2.13" (B) V4 a tre colori, 250 × 122, SPI con GPIO 8, 10, 11, 17, 18, 24 e 25, senza conflitti con il modulo LoRa (GPIO 4, 14, 15, 22 e 27). Un aggiornamento dura 21 secondi, non c'è quello parziale e tra due aggiornamenti automatici passano almeno 180 secondi, tranne quando nella pagina di stato cambia un collegamento. Il nodo 2 non avrà uno schermo (deciso il 23/12) | Fatto sul nodo 1 | |
 | **H-09** | Alimentazione del nodo 2 e tenuta all'esterno | Assorbimento su 24 ore, temperatura nel contenitore | Si assume alimentazione da rete |
 | **H-10** | Errore di temperatura dell'Environment HAT vicino al Pi | Confronto con un termometro, HAT montato e poi distanziato con un cavetto | Correzione configurabile, valore zero |
 | **H-11** | Se il Pi Zero 2 W regge insieme telecamera, movimento, LoRa ed e-ink con 512 MB | Un'ora di video e radio, misurando memoria, temperatura e pacchetti persi | Risoluzione massima 720p |

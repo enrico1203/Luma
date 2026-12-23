@@ -2033,6 +2033,7 @@
             "default": "normal",
             "enum": [
               "normal",
+              "status",
               "debug",
               "pairing",
               "error"
@@ -2056,6 +2057,7 @@
           "page": {
             "enum": [
               "normal",
+              "status",
               "debug",
               "pairing",
               "error"

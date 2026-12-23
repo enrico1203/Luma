@@ -92,6 +92,9 @@ class Peer:
     wake: asyncio.Event = field(default_factory=asyncio.Event)
     task: asyncio.Task | None = None
     config_attempts: int = 0
+    values: dict[str, Any] = field(default_factory=dict)  # ultima lettura, per l'e-ink
+    rssi: int | None = None
+    added: float = field(default_factory=time.monotonic)
 
     def is_seen(self, seq: int) -> bool:
         return seq in self.seen or seq <= self.max_seq - SEEN_KEEP
@@ -134,6 +137,7 @@ class LoraGatewayModule(Module):
         self._short_id = random.randrange(0x10000)
         self._state_path = runtime.data.gateway
         self._saved = read_json(self._state_path, {}) or {}
+        self._peers_path = runtime.data.path("peers.json")
         self._subscribed: set[str] = set()
 
     # --- avvio e arresto ------------------------------------------------------
@@ -169,6 +173,9 @@ class LoraGatewayModule(Module):
         self.status = "ok"
         self.error = None
         await self._sub(topics.gateway_peers(self.rt.node_id), self._on_peers)
+        # senza hub il ponte riparte dall'ultimo elenco ricevuto
+        if saved := read_json(self._peers_path):
+            await self._set_peers(saved)
         self._tasks = [asyncio.create_task(self._stats_loop()), asyncio.create_task(self._offline_loop())]
 
     async def stop(self) -> None:
@@ -221,11 +228,15 @@ class LoraGatewayModule(Module):
     async def _on_peers(self, msg: Message) -> None:
         try:
             body = msg.json() or {}
-            items = body.get("peers", [])
-            network = body.get("network")
+            await self._set_peers(body)
         except (ValueError, AttributeError):
             log.error("elenco dei peer non valido")
             return
+        write_json(self._peers_path, body, private=True)  # contiene le chiavi radio
+
+    async def _set_peers(self, body: dict[str, Any]) -> None:
+        items = body.get("peers", [])
+        network = body.get("network")
         if network is not None and self.network is not None and int(network) != self.network:
             self.set_error(f"rete dei peer {network} diversa da quella radio {self.network}")
         wanted: dict[str, tuple[int, bytes]] = {}
@@ -282,6 +293,29 @@ class LoraGatewayModule(Module):
         await self._unsub(topics.cmd(pid))
         if peer.task:
             peer.task.cancel()
+
+    def peer_status(self) -> list[dict[str, Any]]:
+        """Ultimi dati di ogni peer. ``online`` è None se si aspetta ancora il primo pacchetto."""
+        now = time.monotonic()
+        out = []
+        for peer in self.peers.values():
+            cfg = peer.desired or peer.confirmed or {}
+            env = (cfg.get("modules") or {}).get("env_hat") or {}
+            interval = env.get("interval_s", 60) if env.get("enabled") else self.rt.timing.presence_interval_s
+            limit = max(self.rt.timing.peer_silent_s, 3 * interval) * self.rt.settings.interval_scale
+            if now - (peer.last_heard or peer.added) > limit:
+                online = False
+            else:
+                online = None if peer.last_heard is None else True
+            out.append(
+                {
+                    "name": cfg.get("name") or peer.id,
+                    "online": online,
+                    "rssi": peer.rssi,
+                    "values": peer.values,
+                }
+            )
+        return out
 
     # --- messaggi dall'hub per i peer --------------------------------------------
 
@@ -467,6 +501,7 @@ class LoraGatewayModule(Module):
         if peer is None:
             return
         peer.last_heard = time.monotonic()
+        peer.rssi = rx.rssi
         if peer.offline_sent:
             peer.offline_sent = False
         try:
@@ -493,6 +528,7 @@ class LoraGatewayModule(Module):
         t = decode_telemetry(rx.packet.payload)
         newest_ts = rx.ts - t.age_s
         delivered = True
+        peer.values = dict(t.readings[0].values)
         # dalla più vecchia alla più recente
         for i in range(len(t.readings) - 1, -1, -1):
             seq = t.seq_of(i)

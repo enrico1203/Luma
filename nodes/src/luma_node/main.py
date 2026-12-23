@@ -19,6 +19,7 @@ import signal
 import sys
 
 from . import __version__
+from .drivers.eink import EinkDisplay
 from .drivers.factory import Drivers
 from .eink_render import render_page
 from .enroll import EnrollClient, EnrollRejected, discover_hub
@@ -41,6 +42,14 @@ async def enroll_flow(settings: Settings, data: DataDir, drivers: Drivers, syste
     except Exception as exc:
         log.warning("e-ink non disponibile per l'abbinamento: %s", exc)
         display = None
+    try:
+        return await _enroll(settings, data, system, display)
+    finally:
+        if display:  # i pin servono al modulo e-ink, che parte subito dopo
+            await asyncio.to_thread(display.close)
+
+
+async def _enroll(settings: Settings, data: DataDir, system: System, display: EinkDisplay | None) -> Identity:
     hub = None
     delay = 5.0
     while hub is None:
@@ -54,7 +63,7 @@ async def enroll_flow(settings: Settings, data: DataDir, drivers: Drivers, syste
                     display.width,
                     display.height,
                 )
-                display.show(img)
+                await asyncio.to_thread(display.show, img)
             await asyncio.sleep(delay)
             delay = min(delay * 2, 120)
 
@@ -81,7 +90,7 @@ async def run_node(
     mqtt_factory=None,
 ) -> None:
     data = DataDir(settings.data_dir)
-    system = system or (SimSystem() if settings.simulated else RealSystem())
+    system = system or (SimSystem() if settings.simulated else RealSystem(settings.wifi_off))
     drivers = drivers or Drivers(settings)
     stop = stop or asyncio.Event()
     identity = load_identity(data)
@@ -138,6 +147,25 @@ def _cmd_render(settings: Settings, page: str, path: str) -> int:
         "snr": 6.5,
         "code": "482913",
         "last_error": "nessun errore",
+        "wifi_ip": "192.0.2.10",
+        "hub": True,
+        "tailscale": True,
+        "radio": "ok",
+        "peers": [
+            {
+                "name": "Esterno",
+                "online": True,
+                "rssi": -87,
+                "values": {
+                    "temperature": 7.4,
+                    "humidity": 81.2,
+                    "pressure": 1016.3,
+                    "illuminance": 5400,
+                    "uv_index": 0.4,
+                    "voc_index": 104,
+                },
+            }
+        ],
         "values": {"temperature": 7.4, "humidity": 81.2, "pressure": 1016.3, "illuminance": 5400, "voc_index": 104},
     }
     import time
@@ -168,7 +196,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("run")
     sub.add_parser("status")
     r = sub.add_parser("render")
-    r.add_argument("page", choices=["normal", "debug", "pairing", "error"])
+    r.add_argument("page", choices=["normal", "status", "debug", "pairing", "error"])
     r.add_argument("path")
     f = sub.add_parser("forget")
     f.add_argument("--yes", action="store_true")

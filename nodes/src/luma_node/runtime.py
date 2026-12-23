@@ -18,6 +18,7 @@ import copy
 import logging
 import time
 from dataclasses import dataclass
+from ipaddress import ip_address, ip_network
 from typing import Any
 
 from luma_proto.config import MODULE_NAMES, NodeConfig
@@ -37,6 +38,7 @@ from .settings import Settings
 from .storage import DataDir, read_json, write_json
 from .system import RestartRequested, System
 
+TAILSCALE = ip_network("100.64.0.0/10")
 log = logging.getLogger(__name__)
 
 __all__ = ["NodeRuntime", "ApplyResult", "default_config"]
@@ -267,9 +269,24 @@ class NodeRuntime:
             msg["last_error"] = self.last_error
         return msg
 
+    def connections(self) -> dict[str, Any]:
+        """WiFi, hub e radio per la pagina di stato."""
+        wifi_ip = self.system.wifi_ip()
+        client = getattr(self.uplink, "client", None)
+        ip = self.ip()
+        gateway = self.modules.get("lora_gateway")
+        return {
+            "wifi_ip": wifi_ip,
+            "hub": bool(wifi_ip and client is not None and client.connected),
+            "tailscale": bool(ip and ip_address(ip) in TAILSCALE),
+            "radio": gateway.status if gateway else "off",
+            "peers": gateway.peer_status() if gateway else [],
+        }
+
     def snapshot(self) -> dict[str, Any]:
         """Dati per le pagine dell'e-ink."""
         return {
+            **self.connections(),
             "name": self.config.name,
             "node_id": self.node_id,
             "now": self.clock(),

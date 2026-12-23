@@ -1,0 +1,38 @@
+# luma-node su un Raspberry Pi. Le impostazioni del singolo nodo stanno in .env,
+# creato da install.sh. Parte da solo a ogni accensione.
+name: luma-nodo
+
+services:
+  nodo:
+    image: ${LUMA_NODO_IMAGE:-luma/nodo:dev}
+    build:
+      context: ..
+      dockerfile: nodes/Dockerfile
+    restart: unless-stopped
+    # Rete dell'host: la pagina di stato mostra l'indirizzo vero del WiFi.
+    network_mode: host
+    extra_hosts:
+      - "luma.local:${LUMA_HUB_IP:?indirizzo dell'hub mancante: lancia install.sh}"
+    environment:
+      TZ: ${TZ:-Europe/Rome}
+      LUMA_HARDWARE: ${LUMA_HARDWARE:-Raspberry Pi}
+      LUMA_EINK: ${LUMA_EINK:-none}
+      LUMA_WIFI_OFF: ${LUMA_WIFI_OFF:-false}
+      LUMA_LOG_LEVEL: ${LUMA_LOG_LEVEL:-INFO}
+    devices:
+      - /dev/gpiochip0
+      - /dev/serial0
+      - /dev/spidev0.0
+      - /dev/i2c-1
+    volumes:
+      - dati:/data
+      # Serve ai comandi "riavvia" e "WiFi" mandati dall'hub.
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "2" }
+
+volumes:
+  dati:

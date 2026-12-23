@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from typing import Any
 
 from luma_proto.config import PAGES, EinkConfig, NodeConfig
@@ -13,6 +14,14 @@ from ..eink_render import render_page
 from . import CommandResult, Module, ModuleError
 
 log = logging.getLogger(__name__)
+
+CHECK_S = 5.0
+
+
+def _connection_key(info: dict[str, Any]) -> tuple:
+    """Ciò che fa ridisegnare la pagina di stato: i valori dei sensori non contano."""
+    peers = tuple((p["name"], p["online"], tuple(sorted(p["values"]))) for p in info["peers"])
+    return info["wifi_ip"], info["hub"], info["radio"], peers
 
 
 class EinkModule(Module):
@@ -26,6 +35,8 @@ class EinkModule(Module):
         self._task: asyncio.Task | None = None
         self._wake = asyncio.Event()
         self.last_page: str | None = None
+        self._drawn_at = 0.0
+        self._drawn_state: tuple | None = None
 
     async def start(self, cfg: NodeConfig) -> None:
         self.cfg = cfg.eink
@@ -73,21 +84,44 @@ class EinkModule(Module):
             except Exception as exc:
                 log.exception("aggiornamento e-ink fallito")
                 self.set_error(str(exc))
-            self._wake.clear()
-            try:
-                await asyncio.wait_for(
-                    self._wake.wait(), max(0.05, self.cfg.refresh_s * self.rt.settings.interval_scale)
-                )
-            except TimeoutError:
-                pass
+            await self._wait_next()
+
+    async def _wait_next(self) -> None:
+        """Aspetta il prossimo aggiornamento automatico.
+
+        La pagina di stato cambia solo con ``refresh_s`` o quando WiFi, hub o radio
+        cambiano davvero: il nuovo stato deve reggere per due controlli di fila.
+        """
+        assert self.display is not None
+        scale = self.rt.settings.interval_scale
+        pause = self.display.min_refresh_s
+        previous = None
+        while True:
+            await asyncio.sleep(max(0.05, CHECK_S * scale))
+            age = time.monotonic() - self._drawn_at
+            if age >= max(pause, self.cfg.refresh_s * scale):
+                return
+            if self.page == "status":
+                state = _connection_key(self.rt.connections())
+                if state != self._drawn_state and state == previous:
+                    return
+                previous = state
+            elif self._wake.is_set() and age >= pause:
+                return
 
     async def draw(self) -> None:
         if self.display is None:
             return
         info: dict[str, Any] = self.rt.snapshot()
-        img = render_page(self.page, info, self.display.width, self.display.height)
-        await asyncio.to_thread(self.display.show, img)
-        self.last_page = self.page
+        self._wake.clear()
+        self._drawn_state = _connection_key(info)
+        page = self.page
+        img = render_page(page, info, self.display.width, self.display.height)
+        try:
+            await asyncio.to_thread(self.display.show, img)
+        finally:
+            self._drawn_at = time.monotonic()
+        self.last_page = page
         if self.error:
             self.set_error(None)
 

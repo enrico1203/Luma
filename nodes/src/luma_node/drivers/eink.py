@@ -1,8 +1,8 @@
 """Display e-ink: interfaccia e driver.
 
-Il modello dei due e-ink non è ancora noto (H-08): la misura predefinita
-250x122 è provvisoria e si cambia nel file di installazione. Finché il modello
-non c'è, sul nodo vero si usa ``PngEink`` (``sim-eink``) oppure ``NullEink``.
+Il nodo 1 ha il Waveshare 2.13" (B) V4, in ``eink_2in13b.py``. Il modello del
+nodo 2 non è ancora noto (H-08): fino ad allora si usa ``PngEink``
+(``sim-eink``) oppure ``NullEink``.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ class EinkError(RuntimeError):
 class EinkDisplay(Protocol):
     width: int
     height: int
+    min_refresh_s: float  # pausa minima tra due aggiornamenti automatici
 
     def open(self) -> None: ...
 
@@ -37,6 +38,8 @@ class PngEink:
     ``current.png`` è sempre l'ultima pagina; con ``keep`` > 0 si tengono anche
     le ultime ``keep`` immagini numerate.
     """
+
+    min_refresh_s = 0.0
 
     def __init__(self, directory: str | os.PathLike, width: int = 250, height: int = 122, keep: int = 20):
         self.dir = Path(directory)
@@ -74,6 +77,8 @@ class PngEink:
 class NullEink:
     """Nessun display: le pagine si generano ma non si mostrano."""
 
+    min_refresh_s = 0.0
+
     def __init__(self, width: int = 250, height: int = 122):
         self.width = width
         self.height = height
@@ -95,4 +100,8 @@ def make_display(kind: str, width: int, height: int, png_dir: str | None = None)
             return PngEink(png_dir or "/var/lib/luma-node/eink", width, height)
         case "none" | "":
             return NullEink(width, height)
-    raise EinkError(f"driver e-ink {kind!r} non disponibile: il modello del display non è ancora noto (H-08)")
+        case "waveshare-2in13b-v4":
+            from .eink_2in13b import Waveshare2in13B
+
+            return Waveshare2in13B()
+    raise EinkError(f"driver e-ink {kind!r} sconosciuto")

@@ -16,7 +16,7 @@ Broker: Mosquitto sull'hub, solo rete locale, porta 1883 con utente e password p
 | `luma/nodes/<id>/cmd` | hub → nodo | no | `{"id":"<uuid>","name","args":{},"expires_ts"}` |
 | `luma/nodes/<id>/cmd/result` | nodo → hub | no | `{"id","status":"done"\|"failed"\|"rejected","detail"?}` |
 
-Nomi dei comandi: `eink_page` (`{"page":"normal"\|"debug"\|"pairing"\|"error"}`), `eink_refresh`, `reboot`, `wifi_window` (`{"minutes":15}`, solo nodi LoRa), `read_now`, `camera_record` (`{"seconds":15}`, da 5 a 60).
+Nomi dei comandi: `eink_page` (`{"page":"normal"\|"status"\|"debug"\|"pairing"\|"error"}`), `eink_refresh`, `reboot`, `wifi_window` (`{"minutes":15}`, solo nodi LoRa), `read_now`, `camera_record` (`{"seconds":15}`, da 5 a 60).
 
 `seq` cresce a ogni messaggio del nodo e sopravvive ai riavvii. L'hub scarta un `(id, seq)` già visto: è questo che impedisce i duplicati quando il ponte ritrasmette.
 

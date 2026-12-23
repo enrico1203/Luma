@@ -7,11 +7,15 @@ simulati e i test.
 from __future__ import annotations
 
 import asyncio
+import fcntl
 import logging
 import socket
+import struct
 import subprocess
 
 log = logging.getLogger(__name__)
+
+SIOCGIFADDR = 0x8915
 
 __all__ = ["System", "RealSystem", "SimSystem", "RestartRequested"]
 
@@ -37,6 +41,15 @@ class System:
         except OSError:
             return None
 
+    def wifi_ip(self) -> str | None:
+        """Indirizzo di wlan0, o None se il WiFi non è collegato."""
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                reply = fcntl.ioctl(s.fileno(), SIOCGIFADDR, struct.pack("256s", b"wlan0"))
+            return socket.inet_ntoa(reply[20:24])
+        except OSError:
+            return None
+
     def hardware(self) -> str:
         try:
             with open("/proc/device-tree/model", encoding="utf-8") as fh:
@@ -53,18 +66,37 @@ class System:
             return None
 
 
+def _dbus(*args: str) -> None:
+    # dbus-send funziona anche dal container, che non ha systemctl né nmcli
+    subprocess.run(["dbus-send", "--system", "--print-reply", *args], check=True, stdout=subprocess.DEVNULL)
+
+
 class RealSystem(System):
     def __init__(self, allow_wifi_off: bool = True):
         self.allow_wifi_off = allow_wifi_off
 
     async def reboot(self) -> None:
         log.warning("riavvio richiesto dall'hub")
-        await asyncio.to_thread(subprocess.run, ["systemctl", "reboot"], check=False)
+        await asyncio.to_thread(
+            _dbus,
+            "--dest=org.freedesktop.login1",
+            "/org/freedesktop/login1",
+            "org.freedesktop.login1.Manager.Reboot",
+            "boolean:false",
+        )
 
     async def wifi(self, on: bool) -> None:
-        if not on and not self.allow_wifi_off:
-            return
-        await asyncio.to_thread(subprocess.run, ["nmcli", "radio", "wifi", "on" if on else "off"], check=False)
+        if not self.allow_wifi_off:
+            return  # il WiFi è sempre acceso
+        await asyncio.to_thread(
+            _dbus,
+            "--dest=org.freedesktop.NetworkManager",
+            "/org/freedesktop/NetworkManager",
+            "org.freedesktop.DBus.Properties.Set",
+            "string:org.freedesktop.NetworkManager",
+            "string:WirelessEnabled",
+            f"variant:boolean:{'true' if on else 'false'}",
+        )
 
 
 class SimSystem(System):
@@ -80,6 +112,9 @@ class SimSystem(System):
     async def wifi(self, on: bool) -> None:
         self.actions.append(("wifi", on))
         self.wifi_on = on
+
+    def wifi_ip(self) -> str | None:
+        return "192.0.2.10" if self.wifi_on else None
 
     def hardware(self) -> str:
         return self._hardware

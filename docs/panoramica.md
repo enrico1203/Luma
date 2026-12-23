@@ -16,7 +16,7 @@ LUMA è un hub per la casa che gira su un Raspberry Pi 5 con un display touch da
 | Display touch 7" | interfaccia del kiosk in Chromium | HDMI e USB |
 | Webcam con microfono | movimento, persone, gesti, luce della stanza, "Hey Luma" | USB |
 | Nodo 1, Pi Zero 2 W | sensori, e-ink, telecamera, ponte LoRa | WiFi verso l'hub, LoRa verso il nodo 2 |
-| Nodo 2, Pi Zero 2 W | sensori all'esterno, e-ink | solo LoRa, verso il nodo 1 |
+| Nodo 2, Pi Zero 2 W | sensori all'esterno, senza schermo | solo LoRa, verso il nodo 1 |
 | ESP32 | striscia LED con WLED | WiFi |
 
 L'hub non ha LoRa: il nodo 2 parla con il nodo 1, che inoltra all'hub via MQTT. Modelli, pin e valori ancora da verificare sull'hardware sono i punti H in `piano.md`.
@@ -71,7 +71,11 @@ In sviluppo `compose.dev.yaml` aggiunge i simulatori (nodi, LoRa, WLED, modello 
 
 ### Nodi (`nodes/`, `shared/`)
 
-Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console, aggiorna l'e-ink e manda telemetria e clip. Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) è in `shared/luma_proto` e funziona da Python 3.13 in su.
+Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console, aggiorna l'e-ink e manda telemetria e clip. L'e-ink del nodo 1 è un Waveshare 2.13" (B) V4: il driver è in `nodes/src/luma_node/drivers/eink_2in13b.py` e si sceglie con `LUMA_EINK=waveshare-2in13b-v4`. Un aggiornamento dura circa 21 secondi, quindi quelli automatici sono distanziati di almeno 3 minuti.
+
+La pagina **Stato** dell'e-ink mostra WiFi e indirizzo IP, collegamento all'hub (anche via Tailscale), radio e ultimi dati del nodo 2 ricevuti via radio. Compare all'accensione, poi si aggiorna ogni 30 minuti o quando un collegamento cade o torna. La disegna `eink_render.py`; quando ridisegnarla lo decide `modules/eink.py`; lo stato della radio viene da `modules/lora_gateway.py`.
+
+Sui nodi il programma gira in Docker e parte da solo: `nodes/Dockerfile`, `nodes/compose.yaml` e `nodes/install.sh`, che prepara il Raspberry (bus, Docker, impostazioni in `nodes/.env`). Il protocollo radio comune (pacchetti cifrati AES-CCM, anti-replay, duty cycle) è in `shared/luma_proto` e funziona da Python 3.13 in su.
 
 ## Interfacce
 

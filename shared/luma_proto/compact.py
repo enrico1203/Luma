@@ -129,6 +129,7 @@ WORDS: tuple[str, ...] = (
     "high",  # 20
     "disconnected",
     "timeout",
+    "status",
 )
 _WORD_INDEX = {w: i for i, w in enumerate(WORDS)}
 

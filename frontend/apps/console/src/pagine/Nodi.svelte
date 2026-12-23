@@ -16,6 +16,7 @@
   // Pagine dell'e-ink, nell'ordine dello schema: servono al campo "page" e ai comandi
   const pagine = [
     { id: 'normal', nome: 'Normale' },
+    { id: 'status', nome: 'Stato' },
     { id: 'debug', nome: 'Debug' },
     { id: 'pairing', nome: 'Abbinamento' },
     { id: 'error', nome: 'Errore' },
@@ -104,7 +105,7 @@
   const iniziale = {
     name: 'Nuovo nodo',
     uplink: { type: 'mqtt' },
-    modules: { eink: { enabled: true, page: 'normal' } },
+    modules: { eink: { enabled: true, page: 'status', refresh_s: 1800 } },
   };
   let bozze = $state<Record<string, Record<string, unknown>>>({});
 
@@ -147,7 +148,7 @@
       'Configurazione inviata: resta "in attesa" finché il nodo non la conferma',
     );
 
-  let paginaEink = $state<'normal' | 'debug' | 'pairing' | 'error'>('debug');
+  let paginaEink = $state<'normal' | 'status' | 'debug' | 'pairing' | 'error'>('debug');
   const cambiaEink = (id: string) =>
     prova(
       () => api.POST('/api/v1/nodes/{node_id}/eink', { params: { path: { node_id: id } }, body: { page: paginaEink } }),

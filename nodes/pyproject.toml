@@ -12,7 +12,7 @@ license = "Apache-2.0"
 dependencies = ["luma-proto", "cryptography>=41", "paho-mqtt>=2", "pillow>=10.1"]
 
 [project.optional-dependencies]
-hardware = ["pyserial>=3.5", "smbus2>=0.4", "gpiozero>=2", "lgpio"]
+hardware = ["pyserial>=3.5", "smbus2>=0.4", "gpiozero>=2", "lgpio", "spidev"]
 discovery = ["zeroconf>=0.100"]
 sim = ["luma-sim-lora"]
 test = ["pytest>=8"]

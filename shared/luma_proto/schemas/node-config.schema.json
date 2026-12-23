@@ -42,7 +42,7 @@
           "type": "object", "additionalProperties": false,
           "properties": {
             "enabled": {"type": "boolean"},
-            "page": {"enum": ["normal", "debug", "pairing", "error"], "default": "normal"},
+            "page": {"enum": ["normal", "status", "debug", "pairing", "error"], "default": "normal"},
             "refresh_s": {"type": "integer", "minimum": 60, "maximum": 86400, "default": 300}
           }
         },

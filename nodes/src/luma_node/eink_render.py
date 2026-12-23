@@ -1,6 +1,6 @@
 """Pagine dell'e-ink disegnate con Pillow su un'immagine monocromatica.
 
-Pagine (piano, sezione 10): normale, debug, abbinamento, errore. Le misure
+Pagine (piano, sezione 10): normale, stato, debug, abbinamento, errore. Le misure
 sono relative alla dimensione dell'immagine, così il cambio di modello (H-08)
 non richiede di riscrivere le pagine.
 """
@@ -30,6 +30,10 @@ LABELS = {
 
 @cache
 def _font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+    try:
+        return ImageFont.truetype("DejaVuSans.ttf", size)  # il carattere di Pillow non ha le lettere accentate
+    except OSError:
+        pass
     try:
         return ImageFont.load_default(size=size)
     except (TypeError, OSError):  # Pillow senza FreeType
@@ -81,6 +85,8 @@ def render_page(page: str, info: dict[str, Any], width: int = 250, height: int =
             _pairing(draw, info, width, height)
         case "error":
             _error(draw, info, width, height)
+        case "status":
+            _status(draw, info, width, height)
         case "debug":
             _debug(draw, info, width, height)
         case _:
@@ -130,6 +136,61 @@ def _normal(draw, info, width, height) -> None:
     if info.get("pending"):
         status += f" · {info['pending']} in attesa"
     draw.text((pad, height - max(8, height // 10) - 3), _fit(draw, status, f, width - 2 * pad), font=f, fill=BLACK)
+
+
+def _status(draw, info, width, height) -> None:
+    y = _header(draw, info.get("name") or "LUMA", f"agg. {_time(info.get('now'))}", width, height)
+    pad = max(2, width // 60)
+    size = max(9, height // 9)
+    f = _font(size)
+    peers = info.get("peers") or []
+    ip = info.get("wifi_ip")
+    rows = [
+        ("WiFi", bool(ip), ip or "non collegato"),
+        ("Hub", bool(info.get("hub")), _hub_text(info)),
+        ("Radio", *_radio_text(info.get("radio"), peers)),
+    ]
+    for label, ok, text in rows:
+        draw.text((pad, y), label, font=f, fill=BLACK)
+        x = pad + width // 6
+        text = _fit(draw, text, f, width - x - 2 * pad)
+        if ok is False:  # un guasto si vede in negativo
+            draw.rectangle((x - 3, y, x + draw.textlength(text, font=f) + 3, y + size + 2), fill=BLACK)
+        draw.text((x, y), text, font=f, fill=WHITE if ok is False else BLACK)
+        y += size + 4
+    draw.line((0, y, width, y), fill=BLACK)
+    y += 3
+    values = next((p["values"] for p in peers if p["online"] and p["values"]), None)
+    if not values:
+        draw.text((pad, y + 4), "Nessun dato via radio", font=f, fill=BLACK)
+        return
+    left, cell_h = width * 5 // 9, (height - y) // 3  # a sinistra c'è la pressione, più lunga
+    f = _font(max(8, min(cell_h - 3, height // 10)))
+    for i, (name, value) in enumerate(list(values.items())[:6]):
+        text = f"{LABELS.get(name, (name,))[0]} {_fmt_value(name, value)}"
+        x, room = (pad, left - pad) if i % 2 == 0 else (left, width - left - pad)
+        draw.text((x, y + (i // 2) * cell_h), _fit(draw, text, f, room), font=f, fill=BLACK)
+
+
+def _hub_text(info: dict[str, Any]) -> str:
+    if not info.get("hub"):
+        return "non raggiungibile"
+    return "collegato via Tailscale" if info.get("tailscale") else "collegato"
+
+
+def _radio_text(module: str | None, peers: list[dict[str, Any]]) -> tuple[bool | None, str]:
+    """Esito e testo della riga Radio. None: non si sa ancora."""
+    if module == "error":
+        return False, "modulo guasto"
+    if lost := [p["name"] for p in peers if p["online"] is False]:
+        return False, f"persa: {', '.join(lost)}"
+    if not peers:
+        return None, "nessun nodo"
+    if waiting := [p["name"] for p in peers if p["online"] is None]:
+        return None, f"in attesa di {', '.join(waiting)}"
+    peer = peers[0]
+    signal = f" ({peer['rssi']} dBm)" if peer.get("rssi") is not None else ""
+    return True, ", ".join(p["name"] for p in peers) + (signal if len(peers) == 1 else "")
 
 
 def _debug(draw, info, width, height) -> None:

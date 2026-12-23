@@ -3017,7 +3017,7 @@ export interface components {
              * @default normal
              * @enum {string}
              */
-            page?: "normal" | "debug" | "pairing" | "error";
+            page?: "normal" | "status" | "debug" | "pairing" | "error";
             /**
              * Refresh S
              * @default 300
@@ -3030,7 +3030,7 @@ export interface components {
              * Page
              * @enum {string}
              */
-            page: "normal" | "debug" | "pairing" | "error";
+            page: "normal" | "status" | "debug" | "pairing" | "error";
             /**
              * Persist
              * @description Salva la pagina anche nella configurazione (nuova revisione)

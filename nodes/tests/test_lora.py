@@ -302,3 +302,29 @@ def test_presence_recovers_last_reading_when_sensor_stops(tmp_path, broker):
             await n1.stop()
 
     run(main())
+
+
+def test_status_of_peers_survives_without_hub(tmp_path, broker):
+    """Il ponte conosce lo stato della radio anche se riparte senza broker."""
+
+    async def main():
+        _, n1, n2, _ = await setup(tmp_path, broker)
+        gw = n1.rt.modules["lora_gateway"]
+        await wait_for(lambda: gw.peer_status() and gw.peer_status()[0]["values"])
+        peer = gw.peer_status()[0]
+        assert peer["name"] == "Giardino" and peer["online"] is True
+        assert set(peer["values"]) == {"temperature", "humidity"}
+        assert n1.rt.connections()["hub"] is True
+        assert (tmp_path / "n1" / "peers.json").stat().st_mode & 0o077 == 0
+
+        await n2.stop()
+        await n1.stop()
+        broker.retained.clear()
+        await n1.start()
+        gw = n1.rt.modules["lora_gateway"]
+        assert gw.peer_status()[0]["online"] is None
+        gw.peers["n2"].added -= 1000
+        assert gw.peer_status()[0]["online"] is False
+        await n1.stop()
+
+    run(main())

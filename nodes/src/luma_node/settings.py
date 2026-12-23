@@ -9,7 +9,7 @@ Variabili d'ambiente (hanno la precedenza sul file):
 ``LUMA_HUB_URL``          indirizzo dell'hub se mDNS e ``luma.local`` non rispondono
 ``LUMA_DRIVERS``          ``real`` oppure ``sim``
 ``LUMA_SIM_LORA``         ``host:porta`` del canale ``sim-lora`` (vuoto = nessuna radio)
-``LUMA_EINK``             ``png``, ``none``
+``LUMA_EINK``             ``png``, ``none``, ``waveshare-2in13b-v4``
 ``LUMA_EINK_DIR``         cartella delle immagini di ``sim-eink``
 ``LUMA_EINK_SIZE``        per esempio ``250x122``
 ``LUMA_SERIAL``           porta seriale del modulo LoRa
@@ -17,6 +17,7 @@ Variabili d'ambiente (hanno la precedenza sul file):
 ``LUMA_SIM_CAMERA_VIDEO`` video che fa da telecamera simulata
 ``LUMA_SIM_ERROR_RATE``   probabilità di errore dei sensori simulati
 ``LUMA_SIM_SEED``         seme dei valori simulati
+``LUMA_WIFI_OFF``         ``false`` per lasciare acceso il WiFi di un nodo solo LoRa
 ``LUMA_LOG_LEVEL``        ``INFO``, ``DEBUG``...
 
 Identità preimpostata, per i nodi simulati che saltano l'abbinamento:
@@ -61,7 +62,7 @@ class Timing:
     ack_timeout_s: float = 6.0
     ack_retries: int = 3
     offline_probe_min_s: float = 60.0
-    offline_probe_max_s: float = 600.0
+    offline_probe_max_s: float = 120.0  # il ponte riacceso deve sentire il nodo in fretta
     presence_interval_s: float = 600.0
     radio_trial_s: float = 600.0  # piano, sezione 10: 10 minuti
     radio_probe_s: float = 30.0
@@ -70,6 +71,7 @@ class Timing:
     gateway_stats_s: float = 60.0
     state_interval_s: float = 300.0
     peer_offline_s: float = 1800.0
+    peer_silent_s: float = 300.0  # silenzio minimo prima di dire che la radio è persa
     ack_every: int = 10  # piano, sezione 11: conferma ogni dieci letture
 
 
@@ -90,6 +92,7 @@ class Settings:
     eink_width: int = 250  # provvisorio, H-08
     eink_height: int = 122
     interval_scale: float = 1.0
+    wifi_off: bool = True  # spegne il WiFi di un nodo LoRa dopo la prima conferma via radio
     sim_error_rate: float = 0.0
     sim_seed: int | None = None
     sim_disconnect_every_s: float = 0.0
@@ -128,6 +131,7 @@ class Settings:
             "LUMA_INTERVAL_SCALE": "interval_scale",
             "LUMA_SIM_ERROR_RATE": "sim_error_rate",
             "LUMA_SIM_SEED": "sim_seed",
+            "LUMA_WIFI_OFF": "wifi_off",
             "LUMA_LOG_LEVEL": "log_level",
             "LUMA_HARDWARE": "hardware",
         }
