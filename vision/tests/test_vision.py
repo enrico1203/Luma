@@ -58,7 +58,8 @@ def test_gesture_needs_a_few_frames_and_does_not_repeat() -> None:
 
 def test_mjpeg_frames(monkeypatch) -> None:
     body = b"".join(
-        b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n%s\r\n" % (len(p), p) for p in (b"uno", b"due")
+        b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n%s\r\n" % (len(p), p)
+        for p in (b"uno", b"due")
     )
 
     class Response(io.BytesIO):
