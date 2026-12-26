@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 from typing import Any
 
 from luma_proto.config import EnvHatConfig, NodeConfig
@@ -12,6 +13,15 @@ from ..drivers.env_sensors import EnvSensors, SensorError
 from . import CommandResult, Module, ModuleError
 
 log = logging.getLogger(__name__)
+
+
+def humidity_at(humidity: float, measured_c: float, actual_c: float) -> float:
+    """Umidità relativa alla temperatura vera, a parità di vapore nell'aria (formula di Magnus)."""
+
+    def saturation(t: float) -> float:
+        return math.exp(17.62 * t / (243.12 + t))
+
+    return min(100.0, humidity * saturation(measured_c) / saturation(actual_c))
 
 
 class EnvHatModule(Module):
@@ -77,12 +87,16 @@ class EnvHatModule(Module):
         if not sensors or self.driver is None:
             return {}
         reading = await asyncio.to_thread(self.driver.read, sensors)
+        measured = reading.values.get("temperature")
+        offset = self.cfg.temperature_offset_c
         values: dict[str, Any] = {}
         for name in sensors:  # ordine della configurazione
             if name in reading.values:
                 v = reading.values[name]
                 if name == "temperature":
-                    v = v + self.cfg.temperature_offset_c
+                    v = v + offset
+                elif name == "humidity" and offset and measured is not None:
+                    v = humidity_at(v, measured, measured + offset)
                 values[name] = round(v, 2) if isinstance(v, float) else v
         await self._check_errors(reading.errors)
         if values:

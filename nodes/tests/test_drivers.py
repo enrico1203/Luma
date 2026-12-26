@@ -154,6 +154,35 @@ def test_env_hat_partial_failure():
     assert set(r.errors) == {"illuminance", "voc_index"}
 
 
+def test_env_hat_reopens_after_close(monkeypatch):
+    """Cambiando la configurazione il modulo chiude e riapre lo stesso driver."""
+
+    class ClosableBus(FakeBus):
+        closed = False
+
+        def _check(self, addr):
+            if self.closed:
+                raise TypeError("argument must be an int, or have a fileno() method.")
+            super()._check(addr)
+
+        def close(self):
+            self.closed = True
+
+    def new_bus(_number):
+        bus = ClosableBus()
+        bme_bus(bus)
+        bus.dead = {0x29, 0x53, 0x59}
+        return bus
+
+    monkeypatch.setattr("luma_node.drivers.env_sensors.SMBusAdapter", new_bus)
+    hat = EnvHat()
+    hat.open()
+    hat.close()
+    hat.open()
+    hat.bme.sleep = lambda s: None
+    assert "temperature" in hat.read(("temperature",)).values
+
+
 def test_env_hat_nothing_answers():
     bus = FakeBus()
     bus.dead = {0x76, 0x29, 0x53, 0x59}

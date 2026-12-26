@@ -73,6 +73,8 @@ In sviluppo `compose.dev.yaml` aggiunge i simulatori (nodi, LoRa, WLED, modello 
 
 Il programma `luma-node` gira sui Pi Zero. Legge i sensori scelti dalla console, aggiorna l'e-ink e manda telemetria e clip. L'e-ink del nodo 1 è un Waveshare 2.13" (B) V4: il driver è in `nodes/src/luma_node/drivers/eink_2in13b.py` e si sceglie con `LUMA_EINK=waveshare-2in13b-v4`. Un aggiornamento dura circa 21 secondi, quindi quelli automatici sono distanziati di almeno 3 minuti.
 
+Il calore del Raspberry alza la temperatura letta dall'Environment HAT. Nella pagina Nodi della console si imposta una correzione in gradi, da ricavare con un termometro vicino al nodo. Il nodo la somma alla temperatura e ricalcola l'umidità relativa di conseguenza (`modules/env_hat.py`). Lo storico già salvato non cambia.
+
 La pagina **Stato** dell'e-ink mostra WiFi e indirizzo IP, collegamento all'hub (anche via Tailscale), radio e ultimi dati del nodo 2 ricevuti via radio. Compare all'accensione, poi si aggiorna ogni 30 minuti o quando un collegamento cade o torna. La disegna `eink_render.py`; quando ridisegnarla lo decide `modules/eink.py`; lo stato della radio viene da `modules/lora_gateway.py`.
 
 Sui nodi il programma gira in Docker e parte da solo: `nodes/Dockerfile`, `nodes/compose.yaml` e `nodes/install.sh`, che prepara il Raspberry (bus, Docker, impostazioni in `nodes/.env`). `scripts/aggiorna-nodo.sh NOME_SSH` manda al nodo solo il codice nuovo, senza l'immagine intera. Sul nodo con la telecamera si aggiunge `nodes/compose.telecamera.yaml`, con `rpicam-vid` e `ffmpeg`.

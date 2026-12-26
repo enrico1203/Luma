@@ -383,6 +383,7 @@ class EnvHat:
             except (ImportError, OSError) as exc:
                 raise SensorError(f"bus I2C {self.bus_number} non disponibile: {exc}") from exc
         bus = self._bus
+        self.open_errors = {}
         for attr, cls in (("bme", BME280), ("tsl", TSL25911), ("ltr", LTR390), ("sgp", SGP40)):
             dev = cls(bus)
             try:
@@ -440,3 +441,6 @@ class EnvHat:
         close = getattr(self._bus, "close", None)
         if close:
             close()
+        # il driver viene riusato: la prossima open() deve aprire un bus nuovo
+        self._bus = None
+        self.bme = self.tsl = self.ltr = self.sgp = None
