@@ -7,7 +7,7 @@ routine al salvataggio e descrivono i parametri a console e agente
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -16,7 +16,7 @@ from luma.errors import LumaError
 
 TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 SensorName = Literal["temperature", "humidity", "pressure", "illuminance", "uv_index", "voc_index"]
-assert set(SensorName.__args__) == set(SENSOR_METRICS)
+assert set(get_args(SensorName)) == set(SENSOR_METRICS)
 
 
 class Params(BaseModel):

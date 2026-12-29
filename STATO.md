@@ -10,6 +10,7 @@ L'idea d'insieme sta in `docs/panoramica.md`. Regole e requisiti stanno in `AGEN
 
 - Test Python: una cartella alla volta, perché ognuna ha il suo `conftest` (vedi il job `python313` in `.github/workflows/ci.yml`). Il backend solo con `sh backend/scripts/test-docker.sh`.
 - Stile: `ruff check .` e `ruff format --check .` (configurazione in `ruff.toml`).
+- Tipi del backend: `mypy backend/src` dalla radice, con Python 3.14 (configurazione in `mypy.ini`).
 
 - Sul Mac non c'è Docker e il Python di sistema è il 3.9: build Docker e test Python si fanno sul Raspberry Pi 5 di sviluppo (`ssh luma-hub`, utente root; l'indirizzo non va mai scritto nella repository).
 - I due nodi Pi Zero 2 W sono accesi e si raggiungono con `ssh luma-nodo-1` e `ssh luma-nodo-2`. Hanno Debian 13 a 64 bit e Python 3.13.5. Seriale, I2C e SPI sono attivi su entrambi, senza la console di sistema sulla seriale (copie dei file originali con suffisso `.prima-di-luma` in `/boot/firmware`). `luma-node` gira in Docker: `~/luma/nodes/compose.yaml` sul nodo, installato con `sh nodes/install.sh INDIRIZZO_HUB [DRIVER_EINK]`; registri con `sudo docker logs luma-nodo-nodo-1`. L'immagine `luma/nodo:dev` si compila sull'hub (`docker build -f nodes/Dockerfile -t luma/nodo:dev .`) e si porta sul nodo con `docker save` e `docker load`. Sulle schede LoRa il selettore UART sta su B e i ponticelli M0 e M1 sono tolti. Indirizzi e utenti di hub e nodi stanno in `locale/dispositivi.md`, fuori da git.
@@ -144,6 +145,7 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Cronologia
 
+- 29/12: corretti gli errori della CI su tipi, script e installazione di ffmpeg.
 - 29/12: striscia LED vera al posto del simulatore, con WLED su una NodeMCU ESP8266. I numeri delle animazioni usati da Luma corrispondono a quelli di WLED 16.1.0.
 - 26/12, taratura del nodo 2 (H-10): un termometro vicino al nodo segnava 21,9 °C, il BME280 25,4 °C (media di 5 letture). La correzione è -3,5 °C (`temperature_offset_c`). È un confronto solo, in casa: va ripetuto con un'altra temperatura e quando il nodo cambia posto. Corretti due bug. Cambiando la configurazione dei sensori il driver riusava un bus I2C già chiuso e le letture si fermavano fino al riavvio. L'umidità non teneva conto della correzione: ora è ricalcolata alla temperatura corretta. Test di `nodes` e `shared` verdi sul Pi, nodo 2 aggiornato. Lo storico precedente non è stato corretto. Il nodo 1 ha ancora il codice di prima, ma non ha l'Environment HAT.
 - 23/12, app iPhone: su TestFlight per il solo gruppo interno, con il nome «LUMA Casa». La build 1 si installa su un iPhone 18 Pro; la 2 corregge l'icona invisibile nel pulsante «Inquadra il codice».

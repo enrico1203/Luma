@@ -115,7 +115,7 @@ def changed(samples: deque[tuple[float, float]], value: float, now: float, param
 
 def in_time_range(now: datetime, params: dict[str, Any]) -> bool:
     current = now.strftime("%H:%M")
-    after, before = params.get("after"), params.get("before")
+    after, before = params.get("after") or "", params.get("before") or ""
     overnight = bool(after and before and after > before)
     # dopo la mezzanotte conta il giorno in cui la fascia è cominciata
     day = now - timedelta(days=1) if overnight and current < before else now

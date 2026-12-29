@@ -15,12 +15,13 @@ import asyncio
 import math
 import time
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import structlog
-from sqlalchemy import delete, func, select
+from sqlalchemy import CursorResult, delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -201,7 +202,7 @@ class HistoryService:
             r2 = await s.execute(delete(History15m).where(History15m.bucket < m15_cut))
             await s.commit()
         self._weeks -= {week_of_partition(name) for name in expired}
-        return {"raw_weeks": len(expired), "15m": r2.rowcount or 0}
+        return {"raw_weeks": len(expired), "15m": cast(CursorResult[Any], r2).rowcount or 0}
 
     # --- lettura -----------------------------------------------------------
 
@@ -252,6 +253,7 @@ class HistoryService:
         now = time.time()
         res = self.choose(resolution, start, end, now)
         points: list[dict[str, Any]] = []
+        rows: Sequence[Any]
         async with self._sessions() as s:
             if res == "raw":
                 rows = (
@@ -323,7 +325,7 @@ class HistoryService:
         }
 
 
-def _regroup(rows: list[Any], size: int) -> list[tuple[int, float, float, float, int]]:
+def _regroup(rows: Sequence[Any], size: int) -> list[tuple[int, float, float, float, int]]:
     groups: dict[int, list[Any]] = {}
     for row in rows:
         groups.setdefault(_bucket(row[0], size), []).append(row)

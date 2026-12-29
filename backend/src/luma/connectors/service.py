@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
 import contextlib
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
@@ -174,7 +175,7 @@ class ConnectorService:
         return self._view(row)
 
     @staticmethod
-    def _clean_secrets(cls: type[Connector], secrets: dict[str, str | None]) -> dict[str, str]:
+    def _clean_secrets(cls: type[Connector], secrets: Mapping[str, str | None]) -> dict[str, str]:
         unknown = set(secrets) - set(cls.manifest.secret_fields)
         if unknown:
             raise LumaError("connector_config_invalid", details={"unknown_secrets": sorted(unknown)})
@@ -303,6 +304,9 @@ class ConnectorService:
         def publish(data: dict[str, Any]) -> None:
             self._state.set(f"connectors/{row.id}/data", data)
 
+        def publish_media(media: dict[str, Any] | None) -> None:
+            self._state.set("media", media)
+
         def emit(trigger: str, data: dict[str, Any]) -> None:
             self._bus.publish(
                 "connector_trigger", {"connector_id": row.id, "type": row.type, "trigger": trigger, "data": data}
@@ -315,7 +319,7 @@ class ConnectorService:
         return ConnectorContext(
             instance_id=row.id,
             publish=publish,
-            publish_media=lambda media: self._state.set("media", media),
+            publish_media=publish_media,
             emit=emit,
             load=lambda: self._store.get(data_key, {}),
             save=lambda data: self._store.set(data_key, data),
@@ -401,7 +405,7 @@ class ConnectorService:
         """Connettori in funzione: id dell'istanza e tipo."""
         return {i: rt.connector.manifest.type for i, rt in self._runtime.items() if rt.connector is not None}
 
-    def active_of(self, type_id: str) -> list[str]:
+    def active_of(self, type_id: str) -> builtins.list[str]:
         """Id delle istanze attive di un tipo, la prima con l'id uguale al tipo."""
         return sorted((i for i, t in self.active().items() if t == type_id), key=lambda i: (i != type_id, i))
 

@@ -25,10 +25,9 @@ class CameraService:
             return device
         cameras = [d for d in self._registry.all() if "camera" in d.capabilities]
         cameras.sort(key=lambda d: "motion" not in d.capabilities)
-        device = cameras[0] if cameras else None
-        if device is None:
+        if not cameras:
             raise LumaError("camera_unavailable", "Nessuna telecamera collegata")
-        return device
+        return cameras[0]
 
     async def frame(self, device_id: str | None = None) -> bytes:
         response = await self._ask("GET", "/api/frame.jpeg", params={"src": _stream(self.camera(device_id))})

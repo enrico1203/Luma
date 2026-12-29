@@ -120,7 +120,7 @@ jobs:
           done
       - run: pip install sherpa-onnx numpy && PYTHONPATH=voice python -m pytest -q voice/tests
       # I test di vision non usano MediaPipe; la clip vuole ffmpeg.
-      - run: sudo apt-get install -y -q ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install opencv-contrib-python-headless==5.1.0.95 numpy && PYTHONPATH=vision python -m pytest -q vision/tests
 
   frontend:

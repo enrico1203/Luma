@@ -90,12 +90,12 @@ class NodeService:
             node.online = False
             self._nodes[node.id] = node
         for rev in revs:
-            node = self._nodes.get(rev.node_id)
-            if node is None:
+            owner = self._nodes.get(rev.node_id)
+            if owner is None:
                 continue
-            if rev.rev == node.desired_rev:
-                self._desired[node.id] = {**rev.config, "rev": rev.rev}
-            self._rev_status[node.id] = (rev.rev, rev.status, rev.error)
+            if rev.rev == owner.desired_rev:
+                self._desired[owner.id] = {**rev.config, "rev": rev.rev}
+            self._rev_status[owner.id] = (rev.rev, rev.status, rev.error)
         for node in self._nodes.values():
             await self._sync_device(node.id)
             self._publish(node.id)
@@ -420,7 +420,7 @@ class NodeService:
             await self._publish_config(node_id)
             old_gw = (old.get("uplink") or {}).get("gateway")
             new_gw = body.uplink.gateway if body.uplink.type == "lora" else None
-            for gw in {old_gw, new_gw} - {None}:
+            for gw in {gw for gw in (old_gw, new_gw) if gw}:
                 await self._update_gateway(gw)
             if is_gateway(config_json) and not is_gateway(old):
                 await self._update_gateway(node_id)
@@ -584,7 +584,7 @@ class NodeService:
         node = self.get(node_id)
         if node.lora_addr is None or node.lora_key_enc is None:
             raise LumaError("node_not_found", "Questo nodo non usa la radio")
-        gateway = (self._desired[node_id].get("uplink") or {}).get("gateway")
+        gateway = (self._desired[node_id].get("uplink") or {}).get("gateway") or ""
         key = self._keys.box.decrypt(node.lora_key_enc, aad=node_id.encode())
         return {
             "network": self._lora_network(self._desired.get(gateway) or self._desired[node_id]),

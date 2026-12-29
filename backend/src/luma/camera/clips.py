@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
 import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -114,7 +115,7 @@ class ClipService:
         await self._remove(clips)
         return len(clips)
 
-    async def _remove(self, clips: list[Clip]) -> None:
+    async def _remove(self, clips: builtins.list[Clip]) -> None:
         async with self._sessions() as s:
             for clip in clips:
                 self.video_path(clip.id).unlink(missing_ok=True)

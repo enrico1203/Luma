@@ -30,7 +30,8 @@ Uplink = Annotated[MqttUplink | LoraUplink, Field(discriminator="type")]
 class Radio(_Strict):
     channel: int = Field(18, ge=0, le=83)
     power_dbm: Literal[10, 13] = 13
-    air_rate_kbps: Literal[0.3, 1.2, 2.4, 4.8, 9.6, 19.2, 38.4, 62.5] = 2.4
+    # Pydantic accetta i decimali in Literal, mypy no
+    air_rate_kbps: Literal[0.3, 1.2, 2.4, 4.8, 9.6, 19.2, 38.4, 62.5] = 2.4  # type: ignore[valid-type]
     network: int = Field(1, ge=0, le=255)
 
 

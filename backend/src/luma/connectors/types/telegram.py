@@ -29,7 +29,7 @@ MAX_WRONG_CODES = 5
 # ID numerico (i gruppi e i canali iniziano con -100) oppure @nome di un canale pubblico
 CHAT_REF = r"^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$"
 
-SEND_SCHEMA = {
+SEND_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "required": ["text"],

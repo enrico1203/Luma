@@ -6,6 +6,7 @@ contiene `alarms/ringing` e i client ricevono l'evento `alarm_ringing`.
 
 from __future__ import annotations
 
+import builtins
 import re
 from datetime import datetime, timedelta
 from typing import Any
@@ -286,7 +287,7 @@ class AlarmService:
         return alarm_dict(row, self.next_at(alarm_id))
 
     async def create(
-        self, label: str, time_s: str, days: list[int], enabled: bool, user_id: str | None
+        self, label: str, time_s: str, days: builtins.list[int], enabled: bool, user_id: str | None
     ) -> dict[str, Any]:
         self.validate(time_s, days)
         async with self._sessions() as s:
@@ -401,7 +402,7 @@ class AlarmService:
         self._state.event("reminder_due", data)
         self._bus.publish("reminder_due", data)
 
-    async def reminders(self, include_done: bool) -> list[dict[str, Any]]:
+    async def reminders(self, include_done: bool) -> builtins.list[dict[str, Any]]:
         async with self._sessions() as s:
             q = select(Reminder).order_by(
                 Reminder.done, Reminder.due_at.is_(None), Reminder.due_at, Reminder.created_at

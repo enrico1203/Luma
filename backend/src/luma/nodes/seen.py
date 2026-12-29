@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections import deque
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import delete, select
+from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -56,7 +56,7 @@ class SeenMessages:
         async with self._sessions() as s:
             result = await s.execute(delete(SeenSeq).where(SeenSeq.ts < utcnow() - KEEP))
             await s.commit()
-        return result.rowcount or 0
+        return cast(CursorResult[Any], result).rowcount or 0
 
     async def forget(self, node_id: str) -> None:
         self._recent.pop(node_id, None)

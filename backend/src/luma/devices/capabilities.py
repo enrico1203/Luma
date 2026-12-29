@@ -55,7 +55,14 @@ CAPABILITIES: dict[str, Capability] = {
 SENSOR_METRICS = ("temperature", "humidity", "pressure", "illuminance", "uv_index", "voc_index")
 
 
-PYTHON_TYPES = {"boolean": bool, "integer": int, "number": (int, float), "rgb": list, "string": str, "object": dict}
+PYTHON_TYPES: dict[str, type | tuple[type, ...]] = {
+    "boolean": bool,
+    "integer": int,
+    "number": (int, float),
+    "rgb": list,
+    "string": str,
+    "object": dict,
+}
 
 
 def matches_type(capability: Capability, value: Any) -> bool:

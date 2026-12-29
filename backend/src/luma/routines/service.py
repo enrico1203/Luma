@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from typing import Any
 
 from sqlalchemy import select
@@ -106,6 +107,6 @@ class RoutineService:
         routine = await self.get(routine_id)
         return await self.engine.test(routine)
 
-    async def runs(self, routine_id: str, limit: int) -> list[dict[str, Any]]:
+    async def runs(self, routine_id: str, limit: int) -> builtins.list[dict[str, Any]]:
         await self.get(routine_id)
         return await self.engine.runs(routine_id, limit)
