@@ -10,7 +10,7 @@ from pathlib import Path
 RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models"
 PARAKEET = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
 SHA256 = {
-    PARAKEET: "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
+    PARAKEET: "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d",
     "silero_vad.onnx": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
 }
 
@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with tarfile.open(archive) as tar:
         for member in tar:
             name = Path(member.name).name
-            if name.endswith((".onnx", "tokens.txt", "bpe.vocab")):
+            # encoder.int8.onnx legge i pesi da encoder.int8.weights, nella stessa cartella
+            if name.endswith((".onnx", ".weights", "tokens.txt", "bpe.vocab")):
                 member.name = name
                 tar.extract(member, models, filter="data")
