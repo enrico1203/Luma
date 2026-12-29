@@ -15,8 +15,8 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
 # Nomi delle animazioni usati dall'interfaccia -> id dell'effetto WLED (fx).
-# Valori provvisori presi dall'elenco degli effetti di WLED 0.15: vanno
-# verificati sull'ESP32 reale e si cambiano con LUMA_WLED_EFFECTS.
+# Numeri verificati con l'elenco degli effetti di WLED 16.1.0; si cambiano con
+# LUMA_WLED_EFFECTS.
 DEFAULT_WLED_EFFECTS: dict[str, int] = {
     "tinta": 0,  # Solid
     "respiro": 2,  # Breathe

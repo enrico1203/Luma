@@ -184,7 +184,7 @@ Ogni riga ha una proposta: se non c'è obiezione si procede con quella.
 | ID | Domanda | Proposta | Serve entro |
 |---|---|---|---|
 | D-12 | Video da fuori casa | Fotogrammi aggiornati ogni pochi secondi nel tunnel. Per il video continuo, WebRTC con Cloudflare Realtime TURN (sezione 9) | fase 7 |
-| D-13 | Firmware dell'ESP32 | WLED, controllato via MQTT. Da chiedere al professore, perché la mail dice "sviluppato da zero" | fase 6 |
+| D-13 | Firmware dell'ESP32 | WLED, controllato via MQTT. Da chiedere al professore, perché la mail dice "sviluppato da zero". Provato il 29/12 su un ESP8266, che non basta per la modalità suono di R-25 | fase 6 |
 | D-14 | Calendario | Calendario locale dell'hub sempre presente. Google e Microsoft con OAuth (PKCE), in lettura e scrittura, anche insieme; gli indirizzi iCal restano in sola lettura. Il backend unisce gli eventi in `calendar.events` | fase 6, rivista il 18/12 |
 | D-15 | Riproduzione Spotify | La Web API controlla i dispositivi Spotify già accesi (fatto). Per suonare dall'hub: Spotify Soloist, il client ufficiale, installato sull'host. Richiede un altoparlante (H-05), PipeWire e una chiave personale; non si può mettere in un'immagine Docker. Alternativa: librespot | con l'altoparlante |
 | D-16 | Obiettivi delle routine guidate | Elenco iniziale nella sezione 8 | fase 6 |

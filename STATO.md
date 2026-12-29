@@ -1,6 +1,6 @@
 # Stato dei lavori
 
-Aggiornato il 26 dicembre 2026. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
+Aggiornato il 29 dicembre 2026. Le fasi 6 e 7 sono complete con i simulatori. La fase 8 è scritta: restano le prove con una persona che parla, con un account Spotify e con un altoparlante. L'app iPhone è scritta e provata nel simulatore. Il registro delle prove è in fondo a `piano.md`.
 
 Servono dati che può dare solo chi possiede la casa: chiave del modello per Luma Agent, token del bot Telegram, Client ID di Spotify, ID client di Google (con chiave segreta) o di Microsoft per il calendario. Si inseriscono dalla console.
 
@@ -48,6 +48,16 @@ La telecamera è in `modules/camera.py` (cattura, movimento, clip), `motion.py` 
 
 - `sim_lora`: pronto, 5 test passati.
 - Ho usato `sim_hostd` per rete e backup, `sim_wled` per le luci e `sim_node` per i due nodi. Il Dockerfile del nodo è in `simulators/sim_node/`. `sim-node-n1` fa anche da telecamera, con un video in ciclo che si muove per 10 secondi ogni 30.
+
+### Striscia LED
+
+Provata il 29/12 su una NodeMCU con ESP8266 (4 MB) e WLED 16.1.0, comandata dall'hub via MQTT: accensione, luminosità, colore e animazioni. La striscia è una WS2812B da 5 V con 144 LED.
+
+- Collegamento: rosso su VIN, bianco su GND, verde (dati) su D4, cioè GPIO2. Per la prova l'alimentazione arriva dalla USB, con il limite di WLED a 400 mA. Alla massima luminosità la striscia può assorbire circa 8,6 A e serve un alimentatore da 5 V separato, con la massa in comune.
+- In WLED: broker MQTT dell'hub, utente `wled`, topic del dispositivo `luma/led`. La scheda deve stare sulla stessa rete dell'hub, a 2,4 GHz.
+- Il pulsante FLASH (GPIO0) va disattivato in WLED, tipo 0 in `hw.btn`. Tenuto premuto oltre 10 secondi cancella la configurazione, e sulla NodeMCU può attivarlo anche la porta seriale del computer. Il 29/12 la scheda ha perso le impostazioni durante la prova, probabilmente per questo. Dopo la modifica, GPIO0 tenuto basso per 13 secondi via seriale non ha cancellato nulla.
+- Prima di usare la scheda vera va fermato `sim-wled`, che risponde sugli stessi topic: `docker stop luma-sim-wled-1`. Un nuovo avvio dello stack di sviluppo lo riaccende.
+- Mancano l'alimentatore e un segnale WiFi migliore: nel punto della prova era tra -82 e -89 dBm, con circa il 20% dei pacchetti persi. La modalità suono con il microfono sulla scheda richiede un ESP32.
 
 ### `host/`: `luma-hostd`, kiosk, installazione
 
@@ -134,6 +144,7 @@ La prova della console scarica un backup cifrato e ne prepara il ripristino con 
 
 ## Cronologia
 
+- 29/12: striscia LED vera al posto del simulatore, con WLED su una NodeMCU ESP8266. I numeri delle animazioni usati da Luma corrispondono a quelli di WLED 16.1.0.
 - 26/12, taratura del nodo 2 (H-10): un termometro vicino al nodo segnava 21,9 °C, il BME280 25,4 °C (media di 5 letture). La correzione è -3,5 °C (`temperature_offset_c`). È un confronto solo, in casa: va ripetuto con un'altra temperatura e quando il nodo cambia posto. Corretti due bug. Cambiando la configurazione dei sensori il driver riusava un bus I2C già chiuso e le letture si fermavano fino al riavvio. L'umidità non teneva conto della correzione: ora è ricalcolata alla temperatura corretta. Test di `nodes` e `shared` verdi sul Pi, nodo 2 aggiornato. Lo storico precedente non è stato corretto. Il nodo 1 ha ancora il codice di prima, ma non ha l'Environment HAT.
 - 23/12, app iPhone: su TestFlight per il solo gruppo interno, con il nome «LUMA Casa». La build 1 si installa su un iPhone 18 Pro; la 2 corregge l'icona invisibile nel pulsante «Inquadra il codice».
 - 23/12, sera, audio nelle clip: la webcam dell'hub può registrare anche l'audio (spento se non si accende). Provato sull'hub: clip di 10 e 30 secondi con traccia AAC lunga come il video. Il microfono è diviso tra `voice` e `vision`; la prova con "Hey Luma" attivo insieme alle clip manca. Risolto il Nodo 1 senza immagini dopo ogni cambio di configurazione: la diretta si apriva prima del video e go2rtc non lo trovava più. Provato con due cambi di risoluzione. Il video nero o grigio dal web tornava perché il browser faceva avanzare il tempo senza immagini: ora contano i fotogrammi ricevuti (40 secondi di prova dal tunnel con due telecamere).

@@ -17,7 +17,7 @@ LUMA è un hub per la casa che gira su un Raspberry Pi 5 con un display touch da
 | Webcam con microfono | movimento, persone, gesti, luce della stanza, "Hey Luma" | USB |
 | Nodo 1, Pi Zero 2 W | sensori, e-ink, telecamera, ponte LoRa | WiFi verso l'hub, LoRa verso il nodo 2 |
 | Nodo 2, Pi Zero 2 W | sensori all'esterno, senza schermo | solo LoRa, verso il nodo 1 |
-| ESP32 | striscia LED con WLED | WiFi |
+| ESP32 (per ora una NodeMCU ESP8266) | striscia LED con WLED; la modalità suono con il microfono richiede l'ESP32 | WiFi |
 
 L'hub non ha LoRa: il nodo 2 parla con il nodo 1, che inoltra all'hub via MQTT. Modelli, pin e valori ancora da verificare sull'hardware sono i punti H in `piano.md`.
 
