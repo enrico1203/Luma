@@ -150,7 +150,7 @@ test('configura un hub vuoto e salva dati sul backend', async ({ page, browser }
   await scrivi('Password', passwordOspite);
   await premi('Entra');
   await expect(page.getByRole('button', { name: 'Striscia LED' })).toBeVisible();
-  await expect(page.getByRole('link')).toHaveText(['Casa', 'Persone']);
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Casa', 'Persone']);
   await page.goto(origine + '/#/sistema');
   await expect(page.getByRole('heading', { name: 'Casa', exact: true })).toBeVisible();
   await vai('Persone');
