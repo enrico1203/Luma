@@ -108,6 +108,20 @@ def test_simulated_node_appears_in_api(mclient: TestClient, broker: dict[str, An
     watcher.subscribe("luma/nodes/n1/config/set")
     _, current, _ = watcher.expect("luma/nodes/n1/config/set")
     assert current["rev"] == 1
+
+    # né scrivere fuori dai propri topic o leggere quelli della striscia
+    watcher.subscribe("luma/#")
+    n1.subscribe("luma/led/#")
+    time.sleep(0.5)
+    for topic in ("luma/nodes/n1/cmd", "luma/gateways/n1/peers", "luma/nodes/n3/telemetry", "luma/led/api"):
+        n1.publish(topic, "vietato")
+    n1.publish("luma/nodes/n1/fine", "permesso")
+    while (arrived := watcher.messages.get(timeout=5))[0] != "luma/nodes/n1/fine":
+        assert arrived[1] != b"vietato", arrived[0]
+    watcher.publish("luma/led/prova", "riservato")
+    time.sleep(0.5)
+    while not n1.messages.empty():
+        assert not n1.messages.get()[0].startswith("luma/led/")
     watcher.close()
 
     # testamento: il nodo sparisce senza salutare

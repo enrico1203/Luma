@@ -8,7 +8,7 @@
 # quando i loro Dockerfile esistono.
 #
 # Segreti in più rispetto a compose.yaml, creati da scripts/gen-secrets.sh --dev:
-#   $LUMA_SECRETS_DIR/mqtt-clients/{wled,n1}
+#   $LUMA_SECRETS_DIR/mqtt-clients/wled
 
 services:
   backend:

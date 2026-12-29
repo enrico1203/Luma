@@ -1,6 +1,7 @@
 #!/bin/sh
 # Prova i permessi del broker (contracts/mqtt.md) con i client di sviluppo
 # creati da mqtt/seed.dev.txt. I comandi girano dentro il container mqtt.
+# I permessi dei nodi li crea il backend e li prova backend/tests/test_mqtt_integration.py.
 #
 # Uso: MQTT_EXEC="docker compose -p luma exec -T mqtt" SECRETS_DIR=locale/secrets scripts/smoke/mqtt-acl.sh
 set -eu
@@ -10,7 +11,6 @@ SECRETS_DIR="${SECRETS_DIR:-locale/secrets}"
 
 BP="$(tr -d '\r\n' < "$SECRETS_DIR/mqtt_backend_password")"
 WP="$(tr -d '\r\n' < "$SECRETS_DIR/mqtt-clients/wled")"
-NP="$(tr -d '\r\n' < "$SECRETS_DIR/mqtt-clients/n1")"
 fails=0
 
 ex() {
@@ -34,44 +34,34 @@ expect_refused_conn() {
 }
 
 # Il backend ascolta tutto luma/# e registra cosa arriva davvero.
-ex sh -c "rm -f /tmp/acl-recv; mosquitto_sub -h 127.0.0.1 -u backend -P '$BP' -i acl-test-backend -t 'luma/#' -v -W 8 > /tmp/acl-recv 2>&1 &"
+ex sh -c "rm -f /tmp/acl-recv; mosquitto_sub -h 127.0.0.1 -u backend -P '$BP' -i acl-test-backend -t 'luma/#' -v -W 5 > /tmp/acl-recv 2>&1 &"
 sleep 1
 
 expect_pub "wled scrive luma/led/g" wled "$WP" luma/led/g 128
-expect_pub "n1 scrive la propria telemetria" n1 "$NP" luma/nodes/n1/telemetry '{"seq":1}'
-expect_pub "n1 scrive per conto di n2 (ponte)" n1 "$NP" luma/nodes/n2/telemetry '{"seq":1,"via":{"gateway":"n1"}}'
-expect_pub "n1 scrive config/applied" n1 "$NP" luma/nodes/n1/config/applied '{"rev":1,"ok":true}'
-expect_pub "n1 scrive le statistiche del ponte" n1 "$NP" luma/gateways/n1/stats '{"rx":1}'
+expect_pub "backend scrive config/set" backend "$BP" luma/nodes/n1/config/set '{"rev":2}'
 
 # Pubblicazioni vietate: con QoS 1 il broker le scarta in silenzio, quindi si
 # controlla che il backend non le abbia ricevute.
-pub n1 "$NP" luma/nodes/n1/config/set VIETATO-config-set || true
-pub n1 "$NP" luma/nodes/n1/cmd VIETATO-cmd || true
-pub n1 "$NP" luma/gateways/n1/peers VIETATO-peers || true
-pub n1 "$NP" luma/nodes/n3/telemetry VIETATO-altro-nodo || true
-pub wled "$WP" luma/nodes/n1/telemetry VIETATO-wled || true
+pub wled "$WP" luma/nodes/n1/telemetry VIETATO-nodo || true
+pub wled "$WP" luma/gateways/n1/peers VIETATO-ponte || true
 
 expect_refused_conn
 expect_refused_conn -u wled -P password-sbagliata
 
-expect_pub "backend scrive config/set" backend "$BP" luma/nodes/n1/config/set '{"rev":2}'
+# wled legge i propri comandi (retained) e non i messaggi dei nodi.
+ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/led/prova -r -m prova >/dev/null 2>&1
+got="$(ex mosquitto_sub -h 127.0.0.1 -u wled -P "$WP" -t luma/led/prova -C 1 -W 3 2>/dev/null || true)"
+if [ "$got" = prova ]; then ok "wled legge luma/led"; else ko "wled legge luma/led"; fi
+ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/led/prova -r -n >/dev/null 2>&1
 
-# n1 deve poter leggere config/set (retained) e non luma/led.
-ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/nodes/n1/config/set -r -m '{"rev":3}' >/dev/null 2>&1
-got="$(ex mosquitto_sub -h 127.0.0.1 -u n1 -P "$NP" -t luma/nodes/n1/config/set -C 1 -W 3 2>/dev/null || true)"
-case "$got" in *'"rev":3'*) ok "n1 legge la propria config/set" ;; *) ko "n1 legge la propria config/set" ;; esac
-ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/nodes/n1/config/set -r -n >/dev/null 2>&1
+ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/nodes/prova/state -r -m prova >/dev/null 2>&1
+got="$(ex mosquitto_sub -h 127.0.0.1 -u wled -P "$WP" -t 'luma/nodes/#' -C 1 -W 2 2>/dev/null || true)"
+if [ -z "$got" ]; then ok "wled non legge luma/nodes"; else ko "wled non legge luma/nodes"; fi
+ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/nodes/prova/state -r -n >/dev/null 2>&1
 
-ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/led/c -r -m '#FF0000' >/dev/null 2>&1
-got="$(ex mosquitto_sub -h 127.0.0.1 -u n1 -P "$NP" -t 'luma/led/#' -C 1 -W 2 2>/dev/null || true)"
-if [ -z "$got" ]; then ok "n1 non legge luma/led"; else ko "n1 non legge luma/led"; fi
-ex mosquitto_pub -h 127.0.0.1 -u backend -P "$BP" -t luma/led/c -r -n >/dev/null 2>&1
-
-sleep 8
+sleep 4
 recv="$(ex cat /tmp/acl-recv)"
-for want in "luma/led/g 128" "luma/nodes/n1/telemetry" "luma/nodes/n2/telemetry" "luma/gateways/n1/stats"; do
-    case "$recv" in *"$want"*) ok "il backend riceve $want" ;; *) ko "il backend riceve $want" ;; esac
-done
+case "$recv" in *"luma/led/g 128"*) ok "il backend riceve luma/led/g" ;; *) ko "il backend riceve luma/led/g" ;; esac
 case "$recv" in
     *VIETATO*) ko "nessuna pubblicazione vietata arriva al backend: $(echo "$recv" | grep VIETATO | tr '\n' ' ')" ;;
     *) ok "nessuna pubblicazione vietata arriva al backend" ;;
